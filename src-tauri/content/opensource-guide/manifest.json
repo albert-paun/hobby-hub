@@ -1,0 +1,89 @@
+{
+  "id": "opensource-guide",
+  "title": "Open Source Guides",
+  "short_title": "Open Source Guides",
+  "attribution": "the Open Source Guides authors (github.com/github/opensource.guide)",
+  "licence": "CC BY 4.0",
+  "licence_files": [
+    "LICENSE",
+    "notices.md"
+  ],
+  "changes": "English articles only, converted to plain Markdown: quote boxes shown as quotes, avatars and pictures left out, checklists as plain lists.",
+  "repo": "https://github.com/github/opensource.guide",
+  "commit": "e7ac98e94600c5eea834f9a026c000d26b28df24",
+  "base_url": "https://opensource.guide/",
+  "url_style": "dir",
+  "index_page": "index",
+  "toc": [
+    {
+      "page": "index",
+      "title": "Open Source Guides",
+      "depth": 0
+    },
+    {
+      "page": "accessibility-best-practices-for-your-project",
+      "title": "Accessibility Best Practices for Your Project",
+      "depth": 1
+    },
+    {
+      "page": "security-best-practices-for-your-project",
+      "title": "Security Best Practices for your Project",
+      "depth": 1
+    },
+    {
+      "page": "maintaining-balance-for-open-source-maintainers",
+      "title": "Maintaining Balance for Open Source Maintainers",
+      "depth": 1
+    },
+    {
+      "page": "how-to-contribute",
+      "title": "How to Contribute to Open Source",
+      "depth": 1
+    },
+    {
+      "page": "starting-a-project",
+      "title": "Starting an Open Source Project",
+      "depth": 1
+    },
+    {
+      "page": "finding-users",
+      "title": "Finding Users for Your Project",
+      "depth": 1
+    },
+    {
+      "page": "building-community",
+      "title": "Building Welcoming Communities",
+      "depth": 1
+    },
+    {
+      "page": "best-practices",
+      "title": "Best Practices for Maintainers",
+      "depth": 1
+    },
+    {
+      "page": "leadership-and-governance",
+      "title": "Leadership and Governance",
+      "depth": 1
+    },
+    {
+      "page": "getting-paid",
+      "title": "Getting Paid for Open Source Work",
+      "depth": 1
+    },
+    {
+      "page": "code-of-conduct",
+      "title": "Your Code of Conduct",
+      "depth": 1
+    },
+    {
+      "page": "metrics",
+      "title": "Open Source Metrics",
+      "depth": 1
+    },
+    {
+      "page": "legal",
+      "title": "The Legal Side of Open Source",
+      "depth": 1
+    }
+  ]
+}

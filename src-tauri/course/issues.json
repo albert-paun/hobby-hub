@@ -1,0 +1,39 @@
+[
+  {
+    "number": 1,
+    "title": "Add JSON output",
+    "labels": ["enhancement"],
+    "author": "priya-n",
+    "body": "I pipe tinyquery into other scripts. A `--json` flag that prints the rows as a JSON list would save me parsing the text columns.",
+    "assigned": null,
+    "claimable": false,
+    "comments": [
+      { "author": "maya-chen", "body": "Let's agree on the format here before anyone starts." }
+    ],
+    "reply": "Thanks for offering. We have not agreed on the format yet, so this one is not ready to pick up. I'll say here when it is."
+  },
+  {
+    "number": 2,
+    "title": "Crash on an empty CSV",
+    "labels": ["bug"],
+    "author": "maya-chen",
+    "body": "Running `python3 -m tinyquery top empty.csv` on a CSV with only the header line crashes with `ValueError: max() arg is an empty sequence` instead of printing nothing.",
+    "assigned": "sam-k",
+    "claimable": false,
+    "comments": [
+      { "author": "sam-k", "body": "I'm on this one." }
+    ],
+    "reply": "Sam is already working on this one. #3 is free if you want something to start with."
+  },
+  {
+    "number": 3,
+    "title": "top shows one more customer than asked for",
+    "labels": ["bug", "good first issue"],
+    "author": "priya-n",
+    "body": "Steps to reproduce:\n\n1. Run `python3 -m tinyquery top data/sales.csv 3`\n2. Count the rows it prints.\n\nExpected: 3 customers.\n\nActual: 4 customers.",
+    "assigned": null,
+    "claimable": true,
+    "comments": [],
+    "reply": "Thanks, it's yours. Read CONTRIBUTING.md before you start, and open a pull request when it's ready."
+  }
+]

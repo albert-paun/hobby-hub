@@ -1,0 +1,3 @@
+*.har
+!sample.har
+__pycache__/

@@ -1,0 +1,2678 @@
+{
+  "sections": [
+    {"id": "coding", "title": "Coding", "blurb": "Small programming projects that start from a working starter."},
+    {"id": "puzzles", "title": "Puzzles", "blurb": "Wargames, capture-the-flag puzzles and Advent of Code."},
+    {"id": "homelab", "title": "Homelab", "blurb": "If you have a home server (a Raspberry Pi or an old laptop), learn how it works by setting up and redoing parts of it by hand."},
+    {"id": "nand2tetris", "title": "Nand2Tetris", "blurb": "Build a computer from logic gates up, then write its software and a game for it."},
+    {"id": "geolocation", "title": "Geolocation", "blurb": "Work out where and when a photo or video was taken from what is in it.", "notice": {"title": "Rules", "items": ["Only work on published challenges and training material, such as the ones linked on these cards.", "Never use this to find where a real person lives, works or was photographed. Do not geolocate photos of people you know or posts by strangers.", "Never contact anyone shown in a challenge, and skip any challenge that asks you to identify a person."]}},
+    {"id": "repair", "title": "Electronics repair", "blurb": "Fix broken electronics people give away for free, with iFixit's free guides.", "notice": {"title": "Safety", "items": ["Unplug it first, and keep the charger unplugged while it is open.", "Never open microwaves, old tube (CRT) TVs or monitors, or anything with a mains power supply inside, such as a TV or a desktop PC's power unit. They can hold a dangerous charge after unplugging.", "Stop if a battery is swollen, dented, hot or leaking. Never puncture, bend or pry hard on a lithium battery, and keep metal tools away from it.", "If a battery smokes, hisses or catches fire, leave the room, close the door and call your local emergency number.", "Take old batteries to a battery recycling bin, never the household bin. A swollen or damaged one stays in its device and goes to your local household waste or battery recycling point."]}},
+    {"id": "opensource", "title": "Open source", "blurb": "Learn git by hand, practise a whole contribution on a pretend project, then test, report and fix things in real projects.", "notice": {"title": "Before you contribute", "items": ["Read the project's CONTRIBUTING file and follow it.", "Ask on the issue before you start, and wait for a maintainer to agree.", "Keep each pull request small and about one thing.", "Run the project's tests and checks on your computer before you push.", "Write the code and the pull request description yourself. Do not open AI-written pull requests.", "A few careful pull requests count for more on your GitHub profile than many rushed ones.", "If you have a job, check your employer's open source policy, and whether it needs approval, before posting anything on a real project (a bug report, a comment, a test result or a pull request)."]}}
+  ],
+  "activities": [
+    {
+      "id": "rust-book",
+      "section": "coding",
+      "track": "Rust",
+      "title": "The Rust Book, chapters 1-3",
+      "level": "beginner",
+      "time": "3-4 evenings",
+      "blurb": "Read chapters 1 to 3 of The Rust Book and type each example into your own Cargo project. You learn Rust variables, types, functions, if and loops.",
+      "links": [
+        {"label": "The Rust Book", "url": "https://doc.rust-lang.org/book/"},
+        {"label": "Rust by Example", "url": "https://doc.rust-lang.org/rust-by-example/"}
+      ],
+      "points": 30,
+      "unlock_points": 0,
+      "template": "rust-hello",
+      "setup": [
+        {"kind": "require_tool", "tool": "cargo", "check": ["cargo", "--version"], "install_note": "Install Rust with rustup: https://rustup.rs"},
+        {"kind": "scaffold"}
+      ],
+      "run_command": "cargo run",
+      "open_file": "src/main.rs",
+      "steps": [
+        {"text": "Press Run and check the terminal prints Hello from Hobby Hub! Cargo (Rust's build tool, like pip and python in one) compiled src/main.rs and ran it.", "check": {"argv": ["cargo", "run", "--quiet"], "timeout_secs": 180, "expect": {"exit": "success", "stdout_has": ["Hello from Hobby Hub!"]}, "hint": "src/main.rs should still have the println! line that came with the activity. If Rust shows an error, its first line names the file and line to look at."}},
+        {"text": "Read chapter 1.3, Hello, Cargo, in the Course pane on the right. Compare it with Cargo.toml in this folder, Rust's version of requirements.txt.", "read": "https://doc.rust-lang.org/book/ch01-03-hello-cargo.html"},
+        {"text": "Read chapter 3.1, Variables and Mutability. Skip the book's `cargo new` commands: this folder is already a Cargo project. Type each example into src/main.rs, save with Cmd+S and press Run.", "read": "https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html", "check": {"argv": ["cargo", "run", "--quiet"], "timeout_secs": 180, "expect": {"stdout_has": ["The value of x is: 6"]}, "hint": "Type the first example of chapter 3.1, Variables and Mutability, into fn main: x starts at 5, is marked mut, changes to 6, and is printed each time."}},
+        {"text": "Remove `mut` from a variable that changes and press Run. Read the compiler error: Rust only lets a value change when you mark it `mut`.", "read": "https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html", "check": {"argv": ["cargo", "run", "--quiet"], "timeout_secs": 180, "expect": {"exit": "failure", "output_has": ["cannot assign twice to immutable variable"]}, "hint": "Take the chapter 3.1 example that changes x and remove the word mut from the line that creates x. The build should then stop with an error about assigning twice.", "label": "Rust refuses to build it"}},
+        {"text": "Work through chapters 3.2 to 3.5 (data types, functions, comments, if and loops) the same way: type, save, run.", "read": "https://doc.rust-lang.org/book/ch03-02-data-types.html"},
+        {"text": "Write one small program of your own in src/main.rs: a loop that prints the first ten square numbers, one per line (1, 4, 9 … 100).", "read": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#looping-through-a-collection-with-for", "check": {"argv": ["cargo", "run", "--quiet"], "timeout_secs": 180, "expect": {"exit": "success", "stdout_lines": ["1", "4", "9", "16", "25", "36", "49", "64", "81", "100"]}, "hint": "Find the first line under What you got that differs from Expected, then work out which part of your loop makes that line. Chapter 3.5, Looping Through a Collection with for, shows loops over a range of numbers.", "label": "The first ten square numbers, one per line"}},
+        {"text": "Finished: chapters 1 to 3 are typed out and your own program runs without errors."}
+      ]
+    },
+    {
+      "id": "rust-guessing-game",
+      "section": "coding",
+      "track": "Rust",
+      "title": "A guessing game in Rust",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "Build the number guessing game from chapter 2 of The Rust Book. It reads your guess, compares it with a random number and repeats until you get it.",
+      "links": [
+        {"label": "Programming a Guessing Game", "url": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html"}
+      ],
+      "points": 20,
+      "unlock_points": 0,
+      "template": "rust-hello",
+      "setup": [
+        {"kind": "require_tool", "tool": "cargo", "check": ["cargo", "--version"], "install_note": "Install Rust with rustup: https://rustup.rs"},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Add the rand library (random numbers) to the project", "argv": ["cargo", "add", "rand@0.8.5"]}
+      ],
+      "run_command": "cargo run",
+      "open_file": "src/main.rs",
+      "steps": [
+        {"text": "Press Run and check the terminal prints Hello from Hobby Hub! Setup already added the rand crate (a Rust library, like a pip package) to Cargo.toml.", "check": {"argv": ["cargo", "run", "--quiet"], "timeout_secs": 180, "expect": {"exit": "success", "stdout_has": ["Hello from Hobby Hub!"]}, "hint": "src/main.rs should still have the println! line that came with the activity. If Rust shows an error, its first line names the file and line to look at."}},
+        {"text": "Open Programming a Guessing Game from Docs. Replace the code in src/main.rs with the chapter's first listing, which reads one line of input, and press Run.", "read": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html#processing-a-guess"},
+        {"text": "Type a number in the terminal and press Enter. `read_line` works like Python's input(), and `.expect()` stops the program with a message if reading fails."},
+        {"text": "Add the secret number with `rand::thread_rng().gen_range(1..=100)` as the chapter shows, and press Run.", "read": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html#generating-a-random-number"},
+        {"text": "Add the `match` on `guess.cmp(&secret_number)`. A match works like a chain of if/elif and handles Less, Greater and Equal.", "read": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html#comparing-the-guess-to-the-secret-number", "check": {"argv": ["cargo", "run", "--quiet"], "stdin": "50\n", "timeout_secs": 180, "expect": {"stdout_any": ["Too small!", "Too big!", "You win!"]}, "hint": "The match on guess.cmp(&secret_number) needs one arm for each of Less, Greater and Equal, each printing its message, as in Comparing the Guess to the Secret Number. Check the guess is turned into a number first.", "label": "The check types 50 as a guess"}},
+        {"text": "Wrap the guessing part in `loop`, `break` on a correct guess, and skip input that is not a number with `continue`.", "read": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html#allowing-multiple-guesses-with-looping"},
+        {"text": "Finished: the game keeps asking until you guess the number, then prints You win! and exits.", "check": {"argv": ["cargo", "run", "--quiet"], "stdin": "abc\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n81\n82\n83\n84\n85\n86\n87\n88\n89\n90\n91\n92\n93\n94\n95\n96\n97\n98\n99\n100\n", "timeout_secs": 180, "expect": {"exit": "success", "stdout_has": ["You win!"]}, "hint": "Inside the loop, skip input that is not a number with continue instead of stopping with expect, and break after printing You win! so the program ends. The chapter's Allowing Multiple Guesses with Looping and Handling Invalid Input sections show both.", "label": "The check types abc, then every number from 1 to 100"}}
+      ]
+    },
+    {
+      "id": "rustlings",
+      "section": "coding",
+      "track": "Rust",
+      "title": "Rustlings exercises",
+      "level": "beginner",
+      "time": "a few evenings",
+      "blurb": "Fix small broken Rust programs one at a time until the compiler accepts them. Each exercise covers one Rust feature.",
+      "links": [
+        {"label": "Rustlings", "url": "https://rustlings.rust-lang.org/"},
+        {"label": "Rustlings on GitHub", "url": "https://github.com/rust-lang/rustlings"}
+      ],
+      "points": 40,
+      "unlock_points": 40,
+      "template": null,
+      "setup": [
+        {"kind": "require_tool", "tool": "cargo", "check": ["cargo", "--version"], "install_note": "Install Rust with rustup: https://rustup.rs"},
+        {"kind": "require_tool", "tool": "rustlings", "check": ["rustlings", "--version"], "install": ["cargo", "install", "rustlings", "--locked"]},
+        {"kind": "run", "label": "Create the Rustlings exercises in this folder", "argv": ["rustlings", "init"], "skip_if_exists": "rustlings"}
+      ],
+      "run_command": "cd rustlings && rustlings",
+      "open_file": null,
+      "steps": [
+        {"text": "Press Run. Rustlings (a set of small broken Rust programs) opens in the terminal and names the first exercise, intro1."},
+        {"text": "Open rustlings/exercises/00_intro/intro1.rs from the Explorer and read the comments at the top."},
+        {"text": "Fix the code and save with Cmd+S. Rustlings checks the file again every time you save."},
+        {"text": "When the terminal says the exercise passes, press n in the terminal to move to the next one."},
+        {"text": "If you are stuck, press h in the terminal for a hint, or read the Rust Book chapter named in the exercise folder's README."},
+        {"text": "Finished: the intro, variables, functions and if exercises all pass. The rest of Rustlings is optional."}
+      ]
+    },
+    {
+      "id": "node-basics",
+      "section": "coding",
+      "track": "JavaScript",
+      "title": "JavaScript basics for Python people",
+      "level": "uses-python",
+      "time": "1 evening",
+      "blurb": "Write a small dice-rolling command-line tool in JavaScript with only Node's built-in features. Each step maps a Python idea to JavaScript, for people who know some Python.",
+      "links": [
+        {"label": "Node.js API docs", "url": "https://nodejs.org/docs/latest/api/"},
+        {"label": "process.argv", "url": "https://nodejs.org/docs/latest/api/process.html#processargv"},
+        {"label": "JavaScript guide (MDN)", "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide"}
+      ],
+      "points": 25,
+      "unlock_points": 0,
+      "template": "node-hello",
+      "setup": [
+        {"kind": "require_tool", "tool": "node", "check": ["node", "--version"], "install_note": "Install Node.js from https://nodejs.org or with mise"},
+        {"kind": "scaffold"}
+      ],
+      "run_command": "node index.js",
+      "open_file": "index.js",
+      "steps": [
+        {"text": "Press Run and check the terminal prints Hello from Hobby Hub! Node runs JavaScript outside the browser, the way python3 runs a .py file."},
+        {"text": "In index.js, add `const roll = Math.floor(Math.random() * 6) + 1;` and `console.log(roll);`, then press Run. `const` is a name you cannot reassign; Math.random() is random.random()."},
+        {"text": "Move that into `function roll(sides) { ... }` and return the result. JavaScript uses curly braces where Python uses indentation; `return` works the same."},
+        {"text": "Read the number of sides with `Number(process.argv[2])`. process.argv[2] is Python's sys.argv[1], and Number() is int(). Try it with an argument.", "command": "node index.js 20"},
+        {"text": "Roll several dice with `for (let i = 0; i < count; i++) { ... }` and push each roll into an array, which works like a Python list. `let` is a name you can reassign."},
+        {"text": "Print the total with `rolls.reduce((a, b) => a + b, 0)`, the same as sum(rolls). `(a, b) => a + b` is an arrow function, JavaScript's lambda.", "command": "node index.js 20 3"},
+        {"text": "Finished: `node index.js 20 3` prints three rolls of a 20-sided die and their total."}
+      ]
+    },
+    {
+      "id": "node-web-server",
+      "section": "coding",
+      "track": "JavaScript",
+      "title": "A small web server with node:http",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "Write a web server with Node's built-in node:http module and call it with curl. You see the request and response behind every web page.",
+      "links": [
+        {"label": "node:http", "url": "https://nodejs.org/docs/latest/api/http.html"},
+        {"label": "An overview of HTTP (MDN)", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview"}
+      ],
+      "points": 40,
+      "unlock_points": 80,
+      "template": "node-hello",
+      "setup": [
+        {"kind": "require_tool", "tool": "node", "check": ["node", "--version"], "install_note": "Install Node.js from https://nodejs.org or with mise"},
+        {"kind": "scaffold"}
+      ],
+      "run_command": "node index.js",
+      "open_file": "index.js",
+      "steps": [
+        {"text": "Press Run and check the terminal prints Hello from Hobby Hub!"},
+        {"text": "At the top of index.js, add `import http from \"node:http\";`. node:http is built into Node, so nothing needs installing."},
+        {"text": "Create a server with `const server = http.createServer((req, res) => { res.end(\"hi\\n\"); });` and start it with `server.listen(8080, \"127.0.0.1\");`. The function runs once per request, like a Flask route."},
+        {"text": "Press Run. The program keeps running and waits on port 8080 (a numbered door on your laptop; 127.0.0.1 means only this laptop can connect)."},
+        {"text": "Call the server from a second terminal. `-i` makes curl show the status line and headers (extra lines sent before the body).", "command": "curl -i http://127.0.0.1:8080/", "new_terminal": true},
+        {"text": "Log `req.method` and `req.url` inside the function. Stop the server with Ctrl+C, press Run, and call it with curl again. The server prints GET and /."},
+        {"text": "Send different text when req.url is /hello, and set `res.statusCode = 404` for every other path.", "command": "curl -i http://127.0.0.1:8080/hello", "new_terminal": true},
+        {"text": "Finished: curl on /hello returns 200 with your text, and any other path returns 404."}
+      ]
+    },
+    {
+      "id": "python-http-by-hand",
+      "section": "coding",
+      "track": "Networking",
+      "title": "Fetch a web page with a Python socket",
+      "level": "uses-python",
+      "time": "1 evening",
+      "blurb": "Fetch example.com with a raw Python socket instead of a library like requests. You write the HTTP request yourself and read the reply as bytes.",
+      "links": [
+        {"label": "Python socket module", "url": "https://docs.python.org/3/library/socket.html"},
+        {"label": "An overview of HTTP (MDN)", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview"},
+        {"label": "HTTP/1.1 message syntax (RFC 9112)", "url": "https://www.rfc-editor.org/rfc/rfc9112"}
+      ],
+      "points": 35,
+      "unlock_points": 0,
+      "template": "python-hello",
+      "setup": [
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"}
+      ],
+      "run_command": "python3 main.py",
+      "open_file": "main.py",
+      "steps": [
+        {"text": "Press Run and check the terminal prints Hello from Hobby Hub!"},
+        {"text": "In main.py, add `import socket` and `sock = socket.create_connection((\"example.com\", 80))`. A socket is a two-way connection to another program; port 80 is plain HTTP."},
+        {"text": "Write the request: `request = \"GET / HTTP/1.1\\r\\nHost: example.com\\r\\nConnection: close\\r\\n\\r\\n\"`. HTTP is lines of text ending in \\r\\n, with an empty line at the end."},
+        {"text": "Send it with `sock.sendall(request.encode())`. Sockets carry bytes, so the text is encoded first."},
+        {"text": "Call `sock.recv(4096)` in a loop until it returns b\"\", join the chunks, decode them and print the result. Press Run."},
+        {"text": "Split the reply at the first \\r\\n\\r\\n. The first part is the status line and headers, the rest is the HTML body. Print the status line and the <title> from the body."},
+        {"text": "Finished: main.py prints HTTP/1.1 200 OK and the page title, using no module except socket.", "check": {"argv": ["python3", "main.py"], "expect": {"exit": "success", "stdout_has": ["HTTP/1.1 200 OK", "Example Domain"]}, "hint": "Print the first line of the part before the first \\r\\n\\r\\n, and the text between <title> and </title> in the body. If nothing comes back, check the request ends with an empty line and that you keep calling recv until it returns b\"\"."}}
+      ]
+    },
+    {
+      "id": "python-dns-lookup",
+      "section": "coding",
+      "track": "Networking",
+      "title": "Look up a domain name yourself",
+      "level": "uses-python",
+      "time": "2-3 evenings",
+      "blurb": "Ask a DNS server for a domain's IP address with a hand-built UDP message, then decode the reply bytes yourself. A home DNS server such as Pi-hole does the same job for every device on a network.",
+      "links": [
+        {"label": "Implement DNS in a weekend", "url": "https://implement-dns.wizardzines.com/"},
+        {"label": "RFC 1035, section 4", "url": "https://www.rfc-editor.org/rfc/rfc1035#section-4"},
+        {"label": "Python struct module", "url": "https://docs.python.org/3/library/struct.html"}
+      ],
+      "points": 50,
+      "unlock_points": 80,
+      "template": "python-dns-skeleton",
+      "setup": [
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"}
+      ],
+      "run_command": "python3 main.py example.com",
+      "open_file": "main.py",
+      "steps": [
+        {"text": "Press Run and check the terminal prints Hello from Hobby Hub! It also prints how many bytes came back. DNS (the internet's phone book) turns names into IP addresses."},
+        {"text": "Read build_query in main.py. struct.pack turns numbers into fixed-size bytes; \"!HHHHHH\" means six 2-byte numbers in network byte order (biggest byte first)."},
+        {"text": "Add `print(reply.hex(\" \"))` after the reply arrives and press Run. The first 12 bytes are the header: id, flags and four counts."},
+        {"text": "Do TODO 1: unpack the header with `struct.unpack(\"!HHHHHH\", reply[:12])` and print the answer count, the fourth number."},
+        {"text": "Do TODO 2: the answer starts at len(query). Skip its 2-byte name pointer, then unpack type, class, TTL and data length with \"!HHIH\" (I is a 4-byte number)."},
+        {"text": "Do TODO 3: read the next 4 bytes, join them with dots and print the IP address."},
+        {"text": "Finished: `python3 main.py example.com` prints the same IPv4 address as dig.", "command": "dig +short example.com", "check": {"argv": ["python3", "main.py", "example.com"], "expect": {"exit": "success", "stdout_regex": "\\b(\\d{1,3}\\.){3}\\d{1,3}\\b", "stdout_lacks": ["No reply from"]}, "hint": "TODO 3: the 4 address bytes start right after the data length you unpacked in TODO 2. Turn each byte into a number and join them with dots. If it says No reply from, the network is blocking outside DNS servers: try another network.", "label": "An IPv4 address, four numbers joined by dots, is printed"}}
+      ]
+    },
+    {
+      "id": "python-chat-room",
+      "section": "coding",
+      "track": "Networking",
+      "title": "A chat room on your laptop",
+      "level": "uses-python",
+      "time": "1-2 evenings",
+      "blurb": "Turn a working echo server into a chat room where each message reaches every other connected client. You learn sockets and threads, all on your own laptop.",
+      "links": [
+        {"label": "Python socket module", "url": "https://docs.python.org/3/library/socket.html"},
+        {"label": "Python threading module", "url": "https://docs.python.org/3/library/threading.html"}
+      ],
+      "points": 50,
+      "unlock_points": 150,
+      "template": "python-chat-skeleton",
+      "setup": [
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"}
+      ],
+      "run_command": "python3 server.py",
+      "open_file": "server.py",
+      "steps": [
+        {"text": "Press Run and check the terminal prints Hello from Hobby Hub! The server then waits on 127.0.0.1:7878, so only this laptop can connect."},
+        {"text": "Connect from a second terminal with nc (netcat, which sends what you type over a connection). Type a line and press Enter: the server sends it back.", "command": "nc 127.0.0.1 7878", "new_terminal": true},
+        {"text": "Read handle() in server.py. Each client gets its own thread (a function running at the same time as the others), started in main()."},
+        {"text": "Connect again from a third terminal. Both clients work, but each one only sees its own lines.", "command": "nc 127.0.0.1 7878", "new_terminal": true},
+        {"text": "Do TODO 1 and TODO 3: add each connection to `clients` inside `with lock:`, and remove it when the client leaves. The lock stops two threads changing the list at once."},
+        {"text": "Do TODO 2: replace the echo with a loop that sends the line to every other socket in `clients`."},
+        {"text": "Stop the server with Ctrl+C, press Run, and connect both nc terminals again."},
+        {"text": "Finished: a line typed in one nc terminal appears in the other, and closing one client does not stop the server."}
+      ]
+    },
+    {
+      "id": "portswigger-academy",
+      "section": "coding",
+      "track": "Web security",
+      "title": "SQL injection labs on PortSwigger",
+      "level": "uses-sql",
+      "time": "1 evening per lab",
+      "blurb": "If you know some SQL, use it to break into practice websites that PortSwigger runs for this purpose. Each lab is a deliberately weak site you are allowed to attack.",
+      "links": [
+        {"label": "Web Security Academy", "url": "https://portswigger.net/web-security"},
+        {"label": "SQL injection", "url": "https://portswigger.net/web-security/sql-injection"},
+        {"label": "Lab: retrieval of hidden data", "url": "https://portswigger.net/web-security/sql-injection/lab-retrieve-hidden-data"},
+        {"label": "Lab: login bypass", "url": "https://portswigger.net/web-security/sql-injection/lab-login-bypass"}
+      ],
+      "points": 30,
+      "unlock_points": 0,
+      "template": "notes",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Open Web Security Academy from Docs and create a free account. Labs only start when you are logged in.", "read": "https://portswigger.net/web-security"},
+        {"text": "Open SQL injection from Docs and read the first section. SQL injection means text you type ends up inside the site's own SQL query.", "read": "https://portswigger.net/web-security/sql-injection"},
+        {"text": "Open Lab: retrieval of hidden data from Docs and press Access the lab. It opens a shop that only PortSwigger hosts.", "read": "https://portswigger.net/web-security/sql-injection/lab-retrieve-hidden-data"},
+        {"text": "Click a product category and look at the URL. The page runs a query like SELECT * FROM products WHERE category = 'Gifts' AND released = 1."},
+        {"text": "Edit the category in the URL so the WHERE clause is true for every row and the rest of the query is commented out with --. Write the full query you caused in notes.md."},
+        {"text": "Open Lab: login bypass from Docs. Log in as administrator without the password by using the same idea in the username field.", "read": "https://portswigger.net/web-security/sql-injection/lab-login-bypass"},
+        {"text": "Finished: both labs say Congratulations, you solved the lab, and notes.md has the query each one ran."}
+      ]
+    },
+    {
+      "id": "mitmproxy-own-traffic",
+      "section": "coding",
+      "track": "Web security",
+      "title": "See your own web traffic with mitmproxy",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "Run mitmproxy on your laptop and send your own curl requests through it. You see every header and body a request carries.",
+      "links": [
+        {"label": "mitmproxy docs", "url": "https://docs.mitmproxy.org/stable/"},
+        {"label": "mitmproxy", "url": "https://mitmproxy.org/"}
+      ],
+      "points": 45,
+      "unlock_points": 150,
+      "template": "notes",
+      "setup": [
+        {"kind": "require_tool", "tool": "mitmproxy", "check": ["mitmproxy", "--version"], "install": ["brew", "install", "mitmproxy"]},
+        {"kind": "scaffold"}
+      ],
+      "run_command": "mitmweb --listen-host 127.0.0.1 --listen-port 8080",
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Press Run. mitmweb starts a proxy (a middleman that passes requests on and shows them to you) on 127.0.0.1:8080 and opens its page in your browser."},
+        {"text": "Send one request through the proxy from a second terminal. Only this command uses the proxy; your system network settings stay as they are.", "command": "curl --proxy http://127.0.0.1:8080 http://example.com", "new_terminal": true},
+        {"text": "In the mitmweb page, click the request and read the Request tab: the method, URL and headers curl sent."},
+        {"text": "Open the Response tab and read the status code, headers and HTML body. Compare them with what the terminal printed."},
+        {"text": "Send a header of your own and find it in mitmweb.", "command": "curl --proxy http://127.0.0.1:8080 -H \"X-Hobby: hello\" http://example.com", "new_terminal": true},
+        {"text": "Write in notes.md which headers curl sends by default and what each one is for."},
+        {"text": "Stop mitmweb with Ctrl+C in the first terminal. Finished: notes.md lists the headers and what the proxy could see."}
+      ]
+    },
+    {
+      "id": "python-har-reader",
+      "section": "coding",
+      "track": "Web security",
+      "title": "Read a browser HAR file with Python",
+      "level": "uses-python",
+      "time": "1-2 evenings",
+      "blurb": "Read a HAR file (a recording of the requests a browser made) with Python's json module and summarise it. A small fake sample.har is included, so no real data is needed.",
+      "links": [
+        {"label": "HAR 1.2 spec", "url": "http://www.softwareishard.com/blog/har-12-spec/"},
+        {"label": "Save a HAR in Chrome DevTools", "url": "https://developer.chrome.com/docs/devtools/network/reference#save-as-har"}
+      ],
+      "points": 45,
+      "unlock_points": 80,
+      "template": "python-har-skeleton",
+      "setup": [
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"}
+      ],
+      "run_command": "python3 main.py sample.har",
+      "open_file": "main.py",
+      "steps": [
+        {"text": "Press Run and check the terminal prints Hello from Hobby Hub! It also says sample.har has 4 requests. A HAR file is JSON that lists every request a page made.", "check": {"argv": ["python3", "main.py", "sample.har"], "expect": {"exit": "success", "stdout_has": ["Hello from Hobby Hub!"]}, "hint": "main.py should still print Hello from Hobby Hub! near the top. If Python shows a Traceback, its last line says what went wrong and the line above it names the line in main.py."}},
+        {"text": "Open sample.har and find log.entries. Each entry has a request (method, url, headers) and a response (status, headers, content)."},
+        {"text": "Do TODO 1 in main.py: loop over the entries and print method, status and URL on one line each, separated by spaces, for example `GET 200 https://example.com/`. It is like selecting three columns.", "check": {"argv": ["python3", "main.py", "sample.har"], "expect": {"exit": "success", "stdout_has": ["GET 200 https://example.com/", "GET 200 https://example.com/about", "GET 404 https://example.com/favicon.ico", "POST 201 https://api.example.org/events"]}, "hint": "TODO 1: loop over har[\"log\"][\"entries\"]. Each entry's request has method and url, and its response has status. Print the three on one line, separated by single spaces."}},
+        {"text": "Do TODO 2: count requests per domain with urllib.parse.urlsplit(url).netloc and a dict, the same idea as GROUP BY domain with COUNT(*). Print one line per domain, for example `example.com: 3`.", "check": {"argv": ["python3", "main.py", "sample.har"], "expect": {"exit": "success", "stdout_has": ["example.com: 3", "api.example.org: 1"]}, "hint": "TODO 2: urlsplit(url).netloc gives the domain. Add 1 to that domain's count in a dict, then print each domain, a colon, a space and its count, one line per domain."}},
+        {"text": "Do TODO 3: keep only entries whose URL contains a second argument, like WHERE url LIKE '%example%'.", "command": "python3 main.py sample.har example", "check": {"argv": ["python3", "main.py", "sample.har", "favicon"], "expect": {"exit": "success", "stdout_has": ["GET 404 https://example.com/favicon.ico"], "stdout_lacks": ["POST 201 https://api.example.org/events"]}, "hint": "TODO 3: when sys.argv has a third item, skip the entries whose URL does not contain it, before TODO 1 prints them.", "label": "The check runs python3 main.py sample.har favicon"}},
+        {"text": "Record your own: in Chrome open DevTools, Network tab, reload a page, then use Export HAR to save it in this folder. Real HARs hold cookies, so .gitignore keeps them out of git."},
+        {"text": "Finished: `python3 main.py yourfile.har` lists every request and the per-domain counts for a page you browsed."}
+      ]
+    },
+    {
+      "id": "python-agent-loop",
+      "section": "coding",
+      "track": "AI from scratch",
+      "title": "An AI chat loop in plain Python",
+      "level": "uses-python",
+      "time": "1 evening",
+      "blurb": "Write a chat loop that talks to a language model over plain HTTP with urllib, with no SDK. You see exactly what a chat app sends and gets back.",
+      "links": [
+        {"label": "OpenAI Chat API", "url": "https://platform.openai.com/docs/api-reference/chat"},
+        {"label": "Anthropic Messages API", "url": "https://docs.anthropic.com/en/api/messages"},
+        {"label": "urllib.request", "url": "https://docs.python.org/3/library/urllib.request.html"}
+      ],
+      "points": 50,
+      "unlock_points": 80,
+      "template": "python-agent-skeleton",
+      "setup": [
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"}
+      ],
+      "run_command": "python3 main.py",
+      "open_file": "main.py",
+      "steps": [
+        {"text": "Press Run. It prints Hello from Hobby Hub! and the two settings it needs: LLM_API_URL (the API address) and LLM_API_KEY (your secret key)."},
+        {"text": "Set the address in the terminal. This one is OpenAI's; use your provider's chat completions address if it differs. Terminal settings stay out of the code.", "command": "export LLM_API_URL=\"https://api.openai.com/v1/chat/completions\""},
+        {"text": "Set the key without it showing on screen or in your shell history: run this, paste the key and press Enter.", "command": "read -rs LLM_API_KEY && export LLM_API_KEY"},
+        {"text": "Read ask() in main.py. It sends the whole conversation as JSON in a POST request (an HTTP request that carries data) and returns the reply message."},
+        {"text": "Do TODO 1: in main(), loop with input(\"> \") and stop when you type quit."},
+        {"text": "Do TODO 2: append {\"role\": \"user\", \"content\": line} to messages, call reply = ask(messages), print reply[\"content\"] and append reply to messages."},
+        {"text": "Finished: you can ask a follow-up question and the model remembers the first one, because messages holds the whole conversation."}
+      ]
+    },
+    {
+      "id": "python-tool-calling",
+      "section": "coding",
+      "track": "AI from scratch",
+      "title": "Let the model call your Python functions",
+      "level": "uses-python",
+      "time": "a weekend",
+      "blurb": "Extend a chat loop so the model can ask to run your own Python functions and get their results back. Claude Code reads files and runs tools the same way.",
+      "links": [
+        {"label": "OpenAI function calling", "url": "https://platform.openai.com/docs/guides/function-calling"},
+        {"label": "Anthropic tool use", "url": "https://docs.anthropic.com/en/docs/build-with-claude/tool-use"}
+      ],
+      "points": 60,
+      "unlock_points": 250,
+      "template": "python-agent-skeleton",
+      "setup": [
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"}
+      ],
+      "run_command": "python3 main.py",
+      "open_file": "main.py",
+      "steps": [
+        {"text": "Press Run and check it prints Hello from Hobby Hub! Then set LLM_API_URL and the key as in the chat loop activity.", "command": "read -rs LLM_API_KEY && export LLM_API_KEY"},
+        {"text": "Do the two TODOs in main() so the chat loop works, or copy your finished loop from the chat loop activity."},
+        {"text": "Write a plain Python function the model may call, for example `def add(a, b): return a + b`."},
+        {"text": "In ask(), add a \"tools\" list to body that describes add: its name, a description and JSON Schema parameters (a JSON description of the arguments). Function calling in Docs shows the shape.", "read": "https://platform.openai.com/docs/guides/function-calling"},
+        {"text": "When a reply has tool_calls instead of content, read each call's function name, turn its arguments into a dict with json.loads and call your function."},
+        {"text": "Append the reply, then a message with role tool, the tool_call_id and your result. Call ask() again and print the model's text answer."},
+        {"text": "Finished: asking what 1234 plus 5678 is makes the model call add, and its answer uses your function's result."}
+      ]
+    },
+    {
+      "id": "tauri-from-scratch",
+      "section": "coding",
+      "track": "Tauri",
+      "title": "Your first Tauri app",
+      "level": "beginner",
+      "time": "2 evenings",
+      "blurb": "Run a small working Tauri desktop app and change it piece by piece. You learn how the HTML page and the Rust code talk to each other, the way Hobby Hub works.",
+      "links": [
+        {"label": "Tauri: start", "url": "https://v2.tauri.app/start/"},
+        {"label": "Calling Rust from the frontend", "url": "https://v2.tauri.app/develop/calling-rust/"},
+        {"label": "Config reference", "url": "https://v2.tauri.app/reference/config/"}
+      ],
+      "points": 60,
+      "unlock_points": 150,
+      "template": "tauri-hello",
+      "setup": [
+        {"kind": "require_tool", "tool": "cargo", "check": ["cargo", "--version"], "install_note": "Install Rust with rustup: https://rustup.rs"},
+        {"kind": "require_tool", "tool": "node", "check": ["node", "--version"], "install_note": "Install Node.js from https://nodejs.org or with mise"},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Download the libraries the project uses", "argv": ["npm", "install"], "skip_if_exists": "node_modules"}
+      ],
+      "run_command": "npm run tauri dev",
+      "open_file": "src/index.html",
+      "steps": [
+        {"text": "Press Run. The first build takes a few minutes, then the terminal prints Hello from Hobby Hub! and a window opens. Tauri is a desktop app framework: an HTML page for the screen, Rust for the rest."},
+        {"text": "Type your name in the window and press Greet. The page called the Rust function greet in src-tauri/src/lib.rs and showed its answer."},
+        {"text": "Change the heading in src/index.html and save with Cmd+S. If the window does not update, close it and press Run again."},
+        {"text": "Read src/main.js. invoke(\"greet\", { name }) sends your name to Rust and waits for the answer, like calling a function on a server."},
+        {"text": "Change the text greet returns in src-tauri/src/lib.rs and save. Tauri rebuilds the Rust code and restarts the window."},
+        {"text": "Change the window title and width in src-tauri/tauri.conf.json (the app's settings file) and save."},
+        {"text": "Finished: the window shows your heading, title and greeting, and you can say which file controls each one."}
+      ]
+    },
+    {
+      "id": "tauri-second-app",
+      "section": "coding",
+      "track": "Tauri",
+      "title": "Add a feature to your Tauri app",
+      "level": "beginner",
+      "time": "1-2 evenings",
+      "blurb": "Add a feature to the Tauri starter: a second Rust command, a new button that calls it, and the result on the page.",
+      "links": [
+        {"label": "Calling Rust from the frontend", "url": "https://v2.tauri.app/develop/calling-rust/"},
+        {"label": "Tauri guides", "url": "https://v2.tauri.app/develop/"}
+      ],
+      "points": 60,
+      "unlock_points": 250,
+      "template": "tauri-hello",
+      "setup": [
+        {"kind": "require_tool", "tool": "cargo", "check": ["cargo", "--version"], "install_note": "Install Rust with rustup: https://rustup.rs"},
+        {"kind": "require_tool", "tool": "node", "check": ["node", "--version"], "install_note": "Install Node.js from https://nodejs.org or with mise"},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Download the libraries the project uses", "argv": ["npm", "install"], "skip_if_exists": "node_modules"}
+      ],
+      "run_command": "npm run tauri dev",
+      "open_file": "src-tauri/src/lib.rs",
+      "steps": [
+        {"text": "Press Run and check the window opens with Hello from Hobby Hub! This is a fresh copy of the starter, separate from your first Tauri app."},
+        {"text": "In src-tauri/src/lib.rs, add `#[tauri::command] fn count_words(text: &str) -> usize { text.split_whitespace().count() }`. #[tauri::command] marks a function the page may call."},
+        {"text": "Add it to the list in run(): `tauri::generate_handler![greet, count_words]`. Commands missing from that list cannot be called."},
+        {"text": "In src/index.html, add a textarea with id text-input, a button with id count-button and a paragraph with id count-msg."},
+        {"text": "In src/main.js, when count-button is clicked, call `await invoke(\"count_words\", { text })` with the textarea's value and put the result in count-msg."},
+        {"text": "Save every file, then type a sentence in the window and press your button. Press Run again if the window closed during the rebuild."},
+        {"text": "Finished: the page shows the word count that your Rust command worked out."}
+      ]
+    },
+    {
+      "id": "flask-first-app",
+      "section": "coding",
+      "track": "Web frameworks",
+      "title": "Your first Flask app",
+      "level": "uses-python",
+      "time": "1 evening",
+      "blurb": "Build a small Python web app with Flask: one page, one form and one route that uses what you typed. Setup made the virtual environment and installed Flask.",
+      "links": [
+        {"label": "Flask quickstart", "url": "https://flask.palletsprojects.com/en/stable/quickstart/"},
+        {"label": "Flask tutorial", "url": "https://flask.palletsprojects.com/en/stable/tutorial/"}
+      ],
+      "points": 40,
+      "unlock_points": 40,
+      "template": "flask-hello",
+      "setup": [
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Create a private Python environment for this activity", "argv": ["python3", "-m", "venv", ".venv"], "skip_if_exists": ".venv"},
+        {"kind": "run", "label": "Install Flask into that environment", "argv": [".venv/bin/pip", "install", "flask"]}
+      ],
+      "run_command": ".venv/bin/flask --app app run --port 5001",
+      "open_file": "app.py",
+      "steps": [
+        {"text": "Press Run and open http://127.0.0.1:5001 in your browser. It shows Hello from Hobby Hub! Port 5001 is used because macOS AirPlay takes 5000."},
+        {"text": "Read app.py. @app.route(\"/\") is a decorator that links the address / to the hello() function below it."},
+        {"text": "Add a second route, /about, that returns one sentence. Stop the server with Ctrl+C, press Run and open http://127.0.0.1:5001/about."},
+        {"text": "Make / return an HTML form with method post, action /greet, a text input named name and a submit button."},
+        {"text": "Add a /greet route with methods=[\"POST\"] that reads request.form[\"name\"] and returns a greeting. Import request from flask first."},
+        {"text": "Move the form HTML into templates/index.html and return it with render_template(\"index.html\")."},
+        {"text": "Finished: submitting the form shows a page with what you typed, and the HTML lives in templates/."}
+      ]
+    },
+    {
+      "id": "react-from-zero",
+      "section": "coding",
+      "track": "Web frameworks",
+      "title": "React from zero",
+      "level": "beginner",
+      "time": "2-3 evenings",
+      "blurb": "Build up a React page from a single heading by following the official Learn React pages. React builds a page from components (functions that return part of the page).",
+      "links": [
+        {"label": "Learn React", "url": "https://react.dev/learn"},
+        {"label": "Tutorial: Tic-Tac-Toe", "url": "https://react.dev/learn/tutorial-tic-tac-toe"},
+        {"label": "Vite guide", "url": "https://vite.dev/guide/"}
+      ],
+      "points": 45,
+      "unlock_points": 80,
+      "template": "react-vite-skeleton",
+      "setup": [
+        {"kind": "require_tool", "tool": "node", "check": ["node", "--version"], "install_note": "Install Node.js from https://nodejs.org or with mise"},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Download the libraries the project uses", "argv": ["npm", "install"], "skip_if_exists": "node_modules"}
+      ],
+      "run_command": "npm run dev",
+      "open_file": "src/main.jsx",
+      "steps": [
+        {"text": "Press Run and open http://127.0.0.1:5173 in your browser. It shows Hello from Hobby Hub! Vite is the dev server that turns your files into the page."},
+        {"text": "Open src/main.jsx. It renders one <h1> written in JSX (HTML-like code inside JavaScript)."},
+        {"text": "Make a function App that returns that <h1>, and render <App /> instead. Save: the page updates without a reload."},
+        {"text": "Read Describing the UI in Learn React, then add a second component and use it twice inside App."},
+        {"text": "Add a button that counts clicks with useState, following Adding Interactivity in Learn React. useState keeps a value between redraws."},
+        {"text": "Follow Tutorial: Tic-Tac-Toe from Docs in this project, typing the code instead of pasting it.", "read": "https://react.dev/learn/tutorial-tic-tac-toe"},
+        {"text": "Finished: the tic-tac-toe board works in your browser and you can say what each component does."}
+      ]
+    },
+    {
+      "id": "aoc-archive",
+      "section": "puzzles",
+      "track": "Advent of Code",
+      "title": "Advent of Code in Python",
+      "level": "uses-python",
+      "time": "1 evening per day",
+      "blurb": "Solve past Advent of Code puzzles in Python at your own pace. Every year since 2015 is still open, and each day has two parts.",
+      "links": [
+        {"label": "2015", "url": "https://adventofcode.com/2015"},
+        {"label": "2016", "url": "https://adventofcode.com/2016"},
+        {"label": "2017", "url": "https://adventofcode.com/2017"},
+        {"label": "2018", "url": "https://adventofcode.com/2018"},
+        {"label": "2019", "url": "https://adventofcode.com/2019"},
+        {"label": "2020", "url": "https://adventofcode.com/2020"},
+        {"label": "2021", "url": "https://adventofcode.com/2021"},
+        {"label": "2022", "url": "https://adventofcode.com/2022"},
+        {"label": "2023", "url": "https://adventofcode.com/2023"},
+        {"label": "2024", "url": "https://adventofcode.com/2024"},
+        {"label": "2025", "url": "https://adventofcode.com/2025"}
+      ],
+      "points": 30,
+      "unlock_points": 0,
+      "template": "aoc-python",
+      "setup": [
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"}
+      ],
+      "run_command": "python3 day01.py",
+      "open_file": "day01.py",
+      "steps": [
+        {"text": "Press Run and check the terminal prints Hello from Hobby Hub! It also asks for inputs/day01.txt."},
+        {"text": "Open 2015 from Docs, log in (GitHub or Google accounts work) and open Day 1. Read the puzzle.", "read": "https://adventofcode.com/2015"},
+        {"text": "Every account gets its own input. Open the get your puzzle input link, select all and copy it, then save it with this command.", "command": "pbpaste > inputs/day01.txt"},
+        {"text": "Write part1(lines) in day01.py and press Run. Type the printed answer into the puzzle page.", "check": {"argv": ["python3", "day01.py"], "expect": {"exit": "success", "stdout_has": ["Part 1:"], "stdout_lacks": ["Part 1: None", "Save your puzzle input"]}, "hint": "If it says Save your puzzle input, do step 3 first. Part 1: None means part1 still returns None: make it return your answer.", "label": "An answer is printed (Advent of Code itself says if it is right)"}},
+        {"text": "Part 2 appears once part 1 is right. Write part2(lines), press Run and submit that answer too.", "check": {"argv": ["python3", "day01.py"], "expect": {"exit": "success", "stdout_has": ["Part 2:"], "stdout_lacks": ["Part 2: None", "Save your puzzle input"]}, "hint": "If it says Save your puzzle input, do step 3 first. Part 2: None means part2 still returns None: make it return your answer.", "label": "An answer is printed (Advent of Code itself says if it is right)"}},
+        {"text": "For the next day, copy the file and change the input path inside it to inputs/day02.txt.", "command": "cp day01.py day02.py"},
+        {"text": "Finished: 2015 Day 1 shows two gold stars on the Advent of Code page."}
+      ]
+    },
+    {
+      "id": "bandit",
+      "section": "puzzles",
+      "track": "Wargames",
+      "title": "OverTheWire Bandit",
+      "level": "beginner",
+      "time": "1 evening for a few levels",
+      "blurb": "A Linux shell game played over SSH. Each level hides the password for the next one, and you find it with ordinary terminal commands. The same commands work on a home server, if you have one, and in the Fedora VM from Open source.",
+      "links": [
+        {"label": "Bandit", "url": "https://overthewire.org/wargames/bandit/"},
+        {"label": "Bandit level 0", "url": "https://overthewire.org/wargames/bandit/bandit0.html"}
+      ],
+      "points": 30,
+      "unlock_points": 0,
+      "template": "notes",
+      "setup": [
+        {"kind": "require_tool", "tool": "ssh", "check": ["ssh", "-V"]},
+        {"kind": "scaffold"}
+      ],
+      "run_command": "ssh bandit0@bandit.labs.overthewire.org -p 2220",
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Read Bandit level 0 on the right. SSH (a secure remote terminal) lets you log in to their server from this terminal.", "read": "https://overthewire.org/wargames/bandit/bandit0.html"},
+        {"text": "Press Run to connect as bandit0. Type yes if it asks about the host key, then type the password bandit0."},
+        {"text": "You are now in a shell on their server. List the files here.", "command": "ls"},
+        {"text": "Show the readme file. The text inside is the password for level 1. Copy it into notes.md.", "command": "cat readme"},
+        {"text": "Log out with exit, open level 1 on the website, and connect as bandit1 with that password.", "command": "ssh bandit1@bandit.labs.overthewire.org -p 2220", "read": "https://overthewire.org/wargames/bandit/bandit1.html"},
+        {"text": "Each level page lists commands that may help. Read a command's manual with man, for example man cat, when a level needs a new one."},
+        {"text": "Write each password and the command that found it in notes.md, so you can pick up where you left off."},
+        {"text": "Finished for a first round: you can log in as bandit10, and notes.md has every password up to it."}
+      ]
+    },
+    {
+      "id": "picoctf",
+      "section": "puzzles",
+      "track": "CTF",
+      "title": "picoCTF practice",
+      "level": "uses-python",
+      "time": "1 evening",
+      "blurb": "Beginner capture-the-flag puzzles on picoCTF's practice site. Each puzzle hides a flag, a short text like picoCTF{...}, that you find and submit.",
+      "links": [
+        {"label": "picoGym practice", "url": "https://play.picoctf.org/practice"},
+        {"label": "picoCTF", "url": "https://picoctf.org/"}
+      ],
+      "points": 35,
+      "unlock_points": 40,
+      "template": "notes",
+      "setup": [
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Open picoGym practice from Docs and create a free account.", "read": "https://play.picoctf.org/practice"},
+        {"text": "Choose the General Skills category and open the puzzle with the lowest points value."},
+        {"text": "Read the description and the hints. Puzzles that give you files or a server address tell you how to use them in the description."},
+        {"text": "Many puzzles need a few lines of Python, for example base64.b64decode (base64 writes bytes as plain letters). Start Python here to try things.", "command": "python3"},
+        {"text": "Paste the flag into the answer box and submit. Write what worked in notes.md."},
+        {"text": "Finished: five General Skills puzzles are solved and each has a line in notes.md."}
+      ]
+    },
+    {
+      "id": "pihole-by-hand",
+      "section": "homelab",
+      "track": "Network",
+      "title": "Pi-hole on your home server",
+      "level": "beginner",
+      "time": "1-2 evenings",
+      "blurb": "On a home server (a Raspberry Pi or an old laptop) if you have one: find out how Pi-hole runs there, or install it first, then redo one part of its setup by hand. Everything you learn goes into notes.md.",
+      "links": [
+        {"label": "Pi-hole docs", "url": "https://docs.pi-hole.net/"},
+        {"label": "Pi-hole Docker", "url": "https://github.com/pi-hole/docker-pi-hole"}
+      ],
+      "points": 40,
+      "unlock_points": 0,
+      "template": "lab-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Log in to your home server. Replace <your-server> with its name or IP address, the one you used when it was set up.", "command": "ssh <your-server>"},
+        {"text": "Find out whether and how Pi-hole runs there: docker ps lists containers (packaged programs), and systemctl status pihole-FTL shows a normal install. No Pi-hole yet? Install it first with the Pi-hole docs or the Docker image in Docs. Write which one it is in notes.md."},
+        {"text": "Find its settings: /etc/pihole/pihole.toml on Pi-hole v6, inside the container if it uses Docker. Write down the upstream DNS servers it forwards questions to."},
+        {"text": "Open the Pi-hole web page and its Query Log. Each line is a DNS lookup (a device asking for a name's IP address) and whether Pi-hole blocked it."},
+        {"text": "From your laptop (this opens a new terminal), ask the Pi-hole directly: press Type and replace <your-server-ip> with the server's IP address.", "command": "dig @<your-server-ip> example.com", "new_terminal": true},
+        {"text": "Redo one piece by hand: add a domain to the deny list on the web page's Domains screen, then ask with dig again and check it now returns 0.0.0.0."},
+        {"text": "Finished: notes.md says how Pi-hole runs, where its settings live, which upstream it uses, and which domain you blocked."}
+      ]
+    },
+    {
+      "id": "homelab-linux-basics",
+      "section": "homelab",
+      "track": "Services",
+      "title": "Find your way around your server's Linux",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "On a home server (a Raspberry Pi or an old laptop) if you have one, learn the commands that show who you are, what runs, what went wrong and how full it is.",
+      "links": [
+        {"label": "systemctl manual", "url": "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html"},
+        {"label": "journalctl manual", "url": "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"}
+      ],
+      "points": 30,
+      "unlock_points": 0,
+      "template": "lab-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Log in to your home server: press Type, replace <your-server> with its name or IP address, then press Enter.", "command": "ssh <your-server>"},
+        {"text": "See who you are logged in as and which groups (sets of users that share permissions) you are in. Write both in notes.md.", "command": "whoami && groups"},
+        {"text": "List your home folder in long form. The first letters are permissions: r read, w write, x run, for the owner, the group and everyone else.", "command": "ls -l"},
+        {"text": "List the services (programs the system keeps running) that are running now. Write the ones you recognise in notes.md.", "command": "systemctl list-units --type=service --state=running"},
+        {"text": "Read today's log for the SSH service. If it says no entries, the service is called sshd on your server: use -u sshd instead.", "command": "journalctl -u ssh --since today"},
+        {"text": "See how full the disks are and how much memory is in use. Write the free space and free memory in notes.md.", "command": "df -h && free -h"},
+        {"text": "Finished: notes.md has your user and groups, the running services, today's SSH log lines and the disk and memory numbers."}
+      ]
+    },
+    {
+      "id": "selfhost-by-hand",
+      "section": "homelab",
+      "track": "Services",
+      "title": "Run one service yourself",
+      "level": "beginner",
+      "time": "a weekend",
+      "blurb": "Pick one small service and run it on your home server from a compose file (a text file that describes containers) you wrote yourself, then reach it by name through a reverse proxy if you have one.",
+      "links": [
+        {"label": "awesome-selfhosted", "url": "https://github.com/awesome-selfhosted/awesome-selfhosted"},
+        {"label": "Docker Compose file reference", "url": "https://docs.docker.com/reference/compose-file/"},
+        {"label": "Caddy getting started", "url": "https://caddyserver.com/docs/getting-started"}
+      ],
+      "points": 40,
+      "unlock_points": 0,
+      "template": "lab-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Log in to your home server: press Type, replace <your-server> with its name or IP address, then press Enter.", "command": "ssh <your-server>"},
+        {"text": "List the running containers (packaged programs with their own files) and the ports they publish. Write the list in notes.md.", "command": "docker ps --format 'table {{.Names}}\\t{{.Ports}}'"},
+        {"text": "Look for a reverse proxy (a program that sends each name to the right service): caddy, traefik or nginx-proxy-manager in that list. `docker inspect <name>` shows its config folder under Mounts. Write both in notes.md. No proxy? Skip this and the proxy step: the service still opens by its port."},
+        {"text": "Pick one small service from awesome-selfhosted in Docs, for example Uptime Kuma, and find the Docker Compose example in its docs.", "read": "https://github.com/awesome-selfhosted/awesome-selfhosted"},
+        {"text": "Make a folder for it on the server and write compose.yaml by typing the example line by line. Write what each line does in notes.md."},
+        {"text": "Start it with `docker compose up -d` in that folder, then open http://<your-server-ip>:<port> in your browser at home."},
+        {"text": "If you have a proxy, add the service the way an existing one is set up: a block in the Caddyfile for Caddy, labels in compose.yaml for Traefik, or a new Proxy Host on the Nginx Proxy Manager web page."},
+        {"text": "Finished: the service opens (by name through your proxy if you have one), and notes.md explains every line of compose.yaml."}
+      ]
+    },
+    {
+      "id": "wireguard-by-hand",
+      "section": "homelab",
+      "track": "Network",
+      "title": "Set up WireGuard yourself",
+      "level": "beginner",
+      "time": "a weekend",
+      "blurb": "Write WireGuard configs yourself so your laptop can reach the home server from anywhere. WireGuard is a VPN (an encrypted tunnel between your devices).",
+      "links": [
+        {"label": "WireGuard quick start", "url": "https://www.wireguard.com/quickstart/"},
+        {"label": "WireGuard install", "url": "https://www.wireguard.com/install/"}
+      ],
+      "points": 45,
+      "unlock_points": 40,
+      "template": "lab-notebook",
+      "setup": [
+        {"kind": "require_tool", "tool": "wireguard-tools", "check": ["wg", "--version"], "install": ["brew", "install", "wireguard-tools"]},
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Log in to the server (press Type, replace <your-server>, press Enter) and check whether WireGuard runs: `docker ps` lists containers such as wg-easy, and `systemctl status wg-quick@wg0` shows a normal install. Write what you find in notes.md.", "command": "ssh <your-server>"},
+        {"text": "If it does not run yet: install it with the install page in Docs, write /etc/wireguard/wg0.conf with [Interface] PrivateKey = the output of `wg genkey`, Address = 10.8.0.1/24 and ListenPort = 51820, then start it with `sudo systemctl enable --now wg-quick@wg0`.", "read": "https://www.wireguard.com/install/"},
+        {"text": "Write the server's public key in notes.md: `sudo wg show` prints it, or `docker exec <name> wg show` when WireGuard runs in a container."},
+        {"text": "On your laptop (this opens a new terminal), make a key pair. laptop.key is private and stays here; laptop.pub is what the server gets.", "command": "wg genkey | tee laptop.key | wg pubkey > laptop.pub", "new_terminal": true},
+        {"text": "Write laptop.conf here. [Interface]: PrivateKey from laptop.key and Address = 10.8.0.2/32. [Peer]: the server's public key, Endpoint = your home's public IP address:51820 and AllowedIPs = 10.8.0.0/24. The quick start in Docs explains each line.", "read": "https://www.wireguard.com/quickstart/"},
+        {"text": "On the server, add a [Peer] to its config with PublicKey = the text in laptop.pub and AllowedIPs = 10.8.0.2/32, then restart it with `sudo systemctl restart wg-quick@wg0`. With wg-easy, add a client on its web page instead."},
+        {"text": "On your router's admin page, open Port forwarding and forward UDP port 51820 to the server's IP address, so WireGuard can be reached from outside your home."},
+        {"text": "Finished: import laptop.conf into the WireGuard app from the Mac App Store, turn the tunnel on while on a phone hotspot, and the server answers.", "command": "ping -c 3 10.8.0.1", "new_terminal": true}
+      ]
+    },
+    {
+      "id": "network-segmentation",
+      "section": "homelab",
+      "track": "Network",
+      "title": "Map your home network",
+      "level": "beginner",
+      "time": "1-2 evenings",
+      "blurb": "List every device on your home network and draw what talks to what. Splitting the network into zones is an optional last step.",
+      "links": [
+        {"label": "Nmap host discovery", "url": "https://nmap.org/book/man-host-discovery.html"},
+        {"label": "Docker networking", "url": "https://docs.docker.com/engine/network/"}
+      ],
+      "points": 50,
+      "unlock_points": 80,
+      "template": "lab-notebook",
+      "setup": [
+        {"kind": "require_tool", "tool": "nmap", "check": ["nmap", "--version"], "install": ["brew", "install", "nmap"]},
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Find your laptop's IP address on Wi-Fi. Your subnet (the range of addresses at home) is usually the same first three numbers followed by .0/24.", "command": "ipconfig getifaddr en0"},
+        {"text": "List devices your laptop has talked to recently. Each line is an IP address and a MAC address (a network card's hardware id).", "command": "arp -a"},
+        {"text": "Find every device that answers. Replace <your-subnet>, for example 192.168.1.0/24. -sn means find devices only, without checking their ports.", "command": "nmap -sn <your-subnet>"},
+        {"text": "Name each device in notes.md: laptop, phone, server, TV and so on. Your router's admin page shows device names if you are unsure."},
+        {"text": "Draw what talks to what in notes.md, for example phone to router for DNS and laptop to server over SSH."},
+        {"text": "Mark which devices you trust least, such as smart TVs or plugs, and which ones hold your data."},
+        {"text": "Optional: look at your router's guest network or VLAN (a separate network on the same hardware) settings and move the least trusted devices there."},
+        {"text": "Finished: notes.md lists every device and shows which ones talk to each other."}
+      ]
+    },
+    {
+      "id": "attack-own-services",
+      "section": "homelab",
+      "track": "Security",
+      "title": "Scan your own server",
+      "level": "beginner",
+      "time": "1-2 evenings",
+      "blurb": "Scan your own home server the way an attacker would, see which services anyone at home can reach, and close the ones you do not need. Only scan devices you own.",
+      "links": [
+        {"label": "Nmap reference guide", "url": "https://nmap.org/book/man.html"},
+        {"label": "OWASP Web Security Testing Guide", "url": "https://owasp.org/www-project-web-security-testing-guide/"}
+      ],
+      "points": 55,
+      "unlock_points": 150,
+      "template": "lab-notebook",
+      "setup": [
+        {"kind": "require_tool", "tool": "nmap", "check": ["nmap", "--version"], "install": ["brew", "install", "nmap"]},
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Scan your server's 1000 most common ports. Replace <your-server-ip>. An open port means a program on the server is waiting for connections there.", "command": "nmap <your-server-ip>"},
+        {"text": "Ask each open port which program and version answers.", "command": "nmap -sV <your-server-ip>"},
+        {"text": "Write each open port in notes.md with the service behind it and whether you meant it to be reachable."},
+        {"text": "Log in to the server and run ss -tln to list listening ports, and docker ps to see which container publishes each one.", "command": "ssh <your-server>"},
+        {"text": "For each service you did not mean to expose, bind it to 127.0.0.1 or stop it, then scan again from your laptop to confirm the port is closed."},
+        {"text": "Finished: every open port in the last scan is one you chose, and notes.md says why."}
+      ]
+    },
+    {
+      "id": "n2t-01-logic",
+      "section": "nand2tetris",
+      "track": "Part I: Hardware",
+      "title": "Project 1: Boolean logic",
+      "level": "beginner",
+      "time": "2-3 evenings",
+      "blurb": "Start from a single Nand gate and build Not, And, Or, Xor, Mux and ten more chips in the course's online Hardware Simulator. Nothing to install until Part II.",
+      "links": [
+        {"label": "Project 1", "url": "https://www.nand2tetris.org/project01"},
+        {"label": "Hardware Simulator (online IDE)", "url": "https://nand2tetris.github.io/web-ide/chip/"},
+        {"label": "Lecture videos (Coursera, free to audit)", "url": "https://www.coursera.org/learn/build-a-computer"}
+      ],
+      "points": 30,
+      "unlock_points": 0,
+      "folder": "nand2tetris",
+      "template": "n2t-hardware",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes/hardware.md",
+      "steps": [
+        {"text": "Open Project 1 from Docs and read what you are building. Every chip is made from Nand gates, or from chips you built before it.", "read": "https://www.nand2tetris.org/project01"},
+        {"text": "Open the Hardware Simulator from Docs, the course's free online IDE. Pick Project 1 and the Not chip at the top. If a button is unclear, press Guide at the top right of the IDE.", "read": "https://nand2tetris.github.io/web-ide/chip/"},
+        {"text": "Read Not.hdl in the editor. IN and OUT are the chip's pins, and you write the PARTS. Hint: what does a Nand gate output when both of its inputs are the same?"},
+        {"text": "Run the test in the Test panel. The status line says Simulation successful when your chip matches the compare file, and the Diff Table shows any row that does not."},
+        {"text": "Build And, Or, Xor, Mux and DMux next, in that order, from the chips you already have. Write each truth table on paper first: one row per combination of inputs, like a lookup table."},
+        {"text": "Then the 16-bit and multi-way chips: Not16, And16, Or16, Mux16, Or8Way, Mux4Way16, Mux8Way16, DMux4Way and DMux8Way. `a[0]` is one wire of a 16-wire bus."},
+        {"text": "Write one line per chip in notes/hardware.md: what it does and the trick that made it work. The download button next to the chip list saves your .hdl files."},
+        {"text": "Finished: all 15 chips of Project 1 pass their tests."}
+      ]
+    },
+    {
+      "id": "n2t-02-arithmetic",
+      "section": "nand2tetris",
+      "track": "Part I: Hardware",
+      "title": "Project 2: Boolean arithmetic",
+      "level": "beginner",
+      "time": "2 evenings",
+      "blurb": "Add binary numbers with gates: a half adder, a full adder, a 16-bit adder and the ALU, the part of the CPU that does the maths.",
+      "links": [
+        {"label": "Project 2", "url": "https://www.nand2tetris.org/project02"},
+        {"label": "Hardware Simulator (online IDE)", "url": "https://nand2tetris.github.io/web-ide/chip/"}
+      ],
+      "points": 35,
+      "unlock_points": 0,
+      "after": "n2t-01-logic",
+      "folder": "nand2tetris",
+      "template": "n2t-hardware",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes/hardware.md",
+      "steps": [
+        {"text": "Open Project 2 from Docs. Binary works like decimal with only 0 and 1: 1 + 1 is 10, so you write 0 and carry 1.", "read": "https://www.nand2tetris.org/project02"},
+        {"text": "In the Hardware Simulator, pick Project 2 and HalfAdder. It adds two bits into sum and carry. Look at each output column of its truth table: each one matches a Project 1 chip."},
+        {"text": "Build FullAdder, which adds three bits, from two HalfAdders and one more gate. Run its test."},
+        {"text": "Build Add16 from 16 FullAdders, passing each carry into the next one. Then build Inc16, which adds 1."},
+        {"text": "Read the ALU part of the project page. Six control bits (zx, nx, zy, ny, f and no) choose what it computes, like the arguments of a function."},
+        {"text": "Build the ALU one control bit at a time. Run the test after each part, and read the Diff Table when it fails."},
+        {"text": "Write the six control bits and what each one does in notes/hardware.md."},
+        {"text": "Finished: HalfAdder, FullAdder, Add16, Inc16 and ALU pass their tests."}
+      ]
+    },
+    {
+      "id": "n2t-03-memory",
+      "section": "nand2tetris",
+      "track": "Part I: Hardware",
+      "title": "Project 3: Memory",
+      "level": "beginner",
+      "time": "2 evenings",
+      "blurb": "Build chips that remember: a 1-bit register, a 16-bit register, RAM from 8 words up to 16K, and the program counter.",
+      "links": [
+        {"label": "Project 3", "url": "https://www.nand2tetris.org/project03"},
+        {"label": "Hardware Simulator (online IDE)", "url": "https://nand2tetris.github.io/web-ide/chip/"}
+      ],
+      "points": 35,
+      "unlock_points": 0,
+      "after": "n2t-02-arithmetic",
+      "folder": "nand2tetris",
+      "template": "n2t-hardware",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes/hardware.md",
+      "steps": [
+        {"text": "Open Project 3 from Docs. Memory needs time: the DFF (data flip-flop, given to you) outputs at each clock tick what came in at the tick before.", "read": "https://www.nand2tetris.org/project03"},
+        {"text": "In the Hardware Simulator, pick Project 3 and Bit. Use a Mux and the DFF so the bit keeps its value unless load is 1. The Clock button moves time on by one tick."},
+        {"text": "Build Register from 16 Bits, then RAM8 from 8 Registers. DMux8Way sends load to one register, and Mux8Way16 reads one back."},
+        {"text": "Build RAM64 from RAM8s, and the same way up to RAM512, RAM4K and RAM16K. The top address bits pick the chip and the rest go to it."},
+        {"text": "Build PC, the program counter. It resets to 0, loads a new value, adds 1 or keeps its value, in that order of priority."},
+        {"text": "Write in notes/hardware.md how an address picks one register out of 16K."},
+        {"text": "Finished: Bit, Register, RAM8 to RAM16K and PC pass their tests."}
+      ]
+    },
+    {
+      "id": "n2t-04-machine-language",
+      "section": "nand2tetris",
+      "track": "Part I: Hardware",
+      "title": "Project 4: Machine language",
+      "level": "beginner",
+      "time": "2 evenings",
+      "blurb": "Program the Hack computer in its own assembly language: multiply two numbers, then black out the screen while a key is held down.",
+      "links": [
+        {"label": "Project 4", "url": "https://www.nand2tetris.org/project04"},
+        {"label": "Assembler (online IDE)", "url": "https://nand2tetris.github.io/web-ide/asm/"},
+        {"label": "CPU Emulator (online IDE)", "url": "https://nand2tetris.github.io/web-ide/cpu/"}
+      ],
+      "points": 35,
+      "unlock_points": 0,
+      "after": "n2t-03-memory",
+      "folder": "nand2tetris",
+      "template": "n2t-hardware",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes/hardware.md",
+      "steps": [
+        {"text": "Open Project 4 from Docs and read the Hack assembly part. `@5` puts 5 in the A register, and `D=M` copies the memory word at address A into D.", "read": "https://www.nand2tetris.org/project04"},
+        {"text": "Open the Assembler from Docs and load project 4's Mult.asm with Load file. The program must put R0 times R1 into R2.", "read": "https://nand2tetris.github.io/web-ide/asm/"},
+        {"text": "Write Mult as a loop that adds R0 to R2, R1 times. Write it as a Python while loop on paper first if that helps."},
+        {"text": "Press Translate all, then Load in CPU Emulator. Run the Mult test there and look for Simulation successful."},
+        {"text": "Now Fill.asm: the whole screen goes black while any key is held and white when none is. The screen starts at address SCREEN (16384) and the keyboard is the word at KBD."},
+        {"text": "Test Fill by hand in the CPU Emulator: run it, hold a key with the keyboard turned on, and watch the screen."},
+        {"text": "Finished: Mult passes its test, and Fill fills and clears the screen."}
+      ]
+    },
+    {
+      "id": "n2t-05-computer",
+      "section": "nand2tetris",
+      "track": "Part I: Hardware",
+      "title": "Project 5: Computer architecture",
+      "level": "beginner",
+      "time": "a weekend",
+      "blurb": "Join your chips into the Hack computer: Memory, the CPU and the Computer itself, then run programs on hardware you built.",
+      "links": [
+        {"label": "Project 5", "url": "https://www.nand2tetris.org/project05"},
+        {"label": "Hardware Simulator (online IDE)", "url": "https://nand2tetris.github.io/web-ide/chip/"}
+      ],
+      "points": 45,
+      "unlock_points": 0,
+      "after": "n2t-04-machine-language",
+      "folder": "nand2tetris",
+      "template": "n2t-hardware",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes/hardware.md",
+      "steps": [
+        {"text": "Open Project 5 from Docs and look at the CPU diagram. Every wire in it becomes one part of your CPU.hdl.", "read": "https://www.nand2tetris.org/project05"},
+        {"text": "In the Hardware Simulator, pick Project 5 and Memory. Join RAM16K, Screen and Keyboard so each address goes to the right part."},
+        {"text": "Build CPU from the diagram: an A register, a D register, your ALU and your PC. The instruction's bits decide what each part does; the project page shows the bit layout."},
+        {"text": "Run the CPU test. When it fails, the Diff Table shows the first clock tick where your CPU and the right answer disagree."},
+        {"text": "Build Computer from ROM32K, your CPU and your Memory: three parts and a few wires."},
+        {"text": "Run the ComputerAdd, ComputerMax and ComputerRect tests. They run real Hack programs on your computer."},
+        {"text": "Finished: Memory, CPU and Computer pass their tests. You have built a working computer from Nand gates."}
+      ]
+    },
+    {
+      "id": "n2t-06-assembler",
+      "section": "nand2tetris",
+      "track": "Part II: Software",
+      "title": "Project 6: An assembler in Python",
+      "level": "uses-python",
+      "time": "a weekend",
+      "blurb": "Write the program that turns Hack assembly into the 0s and 1s your computer runs, in Python, here in the workbench. Part II needs Java for the course tools: install the free Temurin from adoptium.net first.",
+      "links": [
+        {"label": "Project 6", "url": "https://www.nand2tetris.org/project06"},
+        {"label": "Assembler (online IDE)", "url": "https://nand2tetris.github.io/web-ide/asm/"},
+        {"label": "Course software", "url": "https://www.nand2tetris.org/software"}
+      ],
+      "points": 50,
+      "unlock_points": 0,
+      "after": "n2t-05-computer",
+      "folder": "nand2tetris",
+      "template": "n2t-assembler",
+      "setup": [
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "require_tool", "tool": "java", "check": ["java", "-version"], "install_note": "The course's desktop tools need Java. Install the free Temurin 21 from https://adoptium.net, then press Try again."},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Download the official Nand2Tetris software: course files and tools, under 1 MB", "argv": ["curl", "-fL", "--retry", "2", "-o", "nand2tetris.zip.part", "https://drive.usercontent.google.com/download?id=1xZzcMIUETv3u3sdpM_oTJSTetpVee3KZ&export=download&confirm=t"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Check the download's SHA-256 against nand2tetris.zip.sha256, so a changed or damaged file is never unpacked", "argv": ["shasum", "-a", "256", "-c", "nand2tetris.zip.sha256"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Keep the download once it is complete", "argv": ["mv", "nand2tetris.zip.part", "nand2tetris.zip"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Unpack it into this folder", "argv": ["unzip", "-q", "nand2tetris.zip", "-x", "__MACOSX/*"], "skip_if_exists": "nand2tetris"}
+      ],
+      "run_command": "python3 assembler.py nand2tetris/projects/6/add/Add.asm",
+      "open_file": "assembler.py",
+      "steps": [
+        {"text": "Press Run. It prints Hello from Hobby Hub! and reads Add.asm. Setup put the course's files and tools in nand2tetris/, and check.py tests your code with them."},
+        {"text": "Open Project 6 from Docs. The plan: first translate programs without symbols, then add symbols. Each test program comes both ways, such as MaxL.asm (no symbols) and Max.asm.", "read": "https://www.nand2tetris.org/project06"},
+        {"text": "In assembler.py, translate A-instructions: `@21` becomes a 0 followed by 21 in 15 binary digits. Press Run and open nand2tetris/projects/6/add/Add.hack to see it."},
+        {"text": "Fill in the COMP, DEST and JUMP tables from the project page, then translate C-instructions. A dict works like a lookup table joined on the instruction's text."},
+        {"text": "Test the programs without symbols. Add, MaxL, RectL and PongL should pass.", "command": "python3 check.py 6"},
+        {"text": "Add symbols: collect_labels records each (LABEL), and translate gives each new variable the next free address, starting at 16."},
+        {"text": "Finished: all 7 programs pass, including Pong.asm, a whole game turned into machine code by your assembler.", "command": "python3 check.py 6", "check": {"argv": ["python3", "check.py", "6"], "timeout_secs": 180, "expect": {"exit": "success", "report": true}, "hint": "Start with the first item marked with a cross: What's wrong names the test or the file and line that differ. The project page in Docs has the rules for that part."}}
+      ]
+    },
+    {
+      "id": "n2t-07-vm-stack",
+      "section": "nand2tetris",
+      "track": "Part II: Software",
+      "title": "Project 7: VM translator, part 1",
+      "level": "uses-python",
+      "time": "a weekend",
+      "blurb": "Start the translator from the course's stack-based virtual machine language to Hack assembly: arithmetic and memory commands.",
+      "links": [
+        {"label": "Project 7", "url": "https://www.nand2tetris.org/project07"},
+        {"label": "VM Emulator (online IDE)", "url": "https://nand2tetris.github.io/web-ide/vm/"}
+      ],
+      "points": 50,
+      "unlock_points": 0,
+      "after": "n2t-06-assembler",
+      "folder": "nand2tetris",
+      "template": "n2t-vm",
+      "setup": [
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "require_tool", "tool": "java", "check": ["java", "-version"], "install_note": "The course's desktop tools need Java. Install the free Temurin 21 from https://adoptium.net, then press Try again."},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Download the official Nand2Tetris software: course files and tools, under 1 MB", "argv": ["curl", "-fL", "--retry", "2", "-o", "nand2tetris.zip.part", "https://drive.usercontent.google.com/download?id=1xZzcMIUETv3u3sdpM_oTJSTetpVee3KZ&export=download&confirm=t"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Check the download's SHA-256 against nand2tetris.zip.sha256, so a changed or damaged file is never unpacked", "argv": ["shasum", "-a", "256", "-c", "nand2tetris.zip.sha256"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Keep the download once it is complete", "argv": ["mv", "nand2tetris.zip.part", "nand2tetris.zip"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Unpack it into this folder", "argv": ["unzip", "-q", "nand2tetris.zip", "-x", "__MACOSX/*"], "skip_if_exists": "nand2tetris"}
+      ],
+      "run_command": "python3 vm_translator.py nand2tetris/projects/7/StackArithmetic/SimpleAdd/SimpleAdd.vm",
+      "open_file": "vm_translator.py",
+      "steps": [
+        {"text": "Press Run. It translates SimpleAdd.vm, a program for a stack machine (a virtual machine), into SimpleAdd.asm next to it. The output has only comments so far."},
+        {"text": "Open Project 7 from Docs. The stack lives in RAM from address 256, and SP (RAM[0]) points to the next free slot. push puts a value on top; add pops two and pushes their sum.", "read": "https://www.nand2tetris.org/project07"},
+        {"text": "In vm_translator.py, write push constant and add, then run the tests. SimpleAdd should pass.", "command": "python3 check.py 7"},
+        {"text": "Add the other arithmetic and logic commands. eq, gt and lt need a jump and a label that is never repeated. StackTest should pass next."},
+        {"text": "Add push and pop for local, argument, this, that, temp, pointer and static. Each segment is a block of RAM that starts at a different base address."},
+        {"text": "When a test fails, open its .cmp file: it lists the RAM values the test expects at the end."},
+        {"text": "Finished: all 5 Project 7 tests pass.", "command": "python3 check.py 7", "check": {"argv": ["python3", "check.py", "7"], "timeout_secs": 180, "expect": {"exit": "success", "report": true}, "hint": "Start with the first item marked with a cross: What's wrong names the test or the file and line that differ. The project page in Docs has the rules for that part."}}
+      ]
+    },
+    {
+      "id": "n2t-08-vm-functions",
+      "section": "nand2tetris",
+      "track": "Part II: Software",
+      "title": "Project 8: VM translator, part 2",
+      "level": "uses-python",
+      "time": "a weekend",
+      "blurb": "Finish the translator with branching, function calls and returns, so programs made of many files run on your computer.",
+      "links": [
+        {"label": "Project 8", "url": "https://www.nand2tetris.org/project08"},
+        {"label": "VM Emulator (online IDE)", "url": "https://nand2tetris.github.io/web-ide/vm/"}
+      ],
+      "points": 55,
+      "unlock_points": 0,
+      "after": "n2t-07-vm-stack",
+      "folder": "nand2tetris",
+      "template": "n2t-vm",
+      "setup": [
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "require_tool", "tool": "java", "check": ["java", "-version"], "install_note": "The course's desktop tools need Java. Install the free Temurin 21 from https://adoptium.net, then press Try again."},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Download the official Nand2Tetris software: course files and tools, under 1 MB", "argv": ["curl", "-fL", "--retry", "2", "-o", "nand2tetris.zip.part", "https://drive.usercontent.google.com/download?id=1xZzcMIUETv3u3sdpM_oTJSTetpVee3KZ&export=download&confirm=t"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Check the download's SHA-256 against nand2tetris.zip.sha256, so a changed or damaged file is never unpacked", "argv": ["shasum", "-a", "256", "-c", "nand2tetris.zip.sha256"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Keep the download once it is complete", "argv": ["mv", "nand2tetris.zip.part", "nand2tetris.zip"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Unpack it into this folder", "argv": ["unzip", "-q", "nand2tetris.zip", "-x", "__MACOSX/*"], "skip_if_exists": "nand2tetris"}
+      ],
+      "run_command": "python3 vm_translator.py nand2tetris/projects/8/ProgramFlow/BasicLoop/BasicLoop.vm",
+      "open_file": "vm_translator.py",
+      "steps": [
+        {"text": "vm_translator.py carries on from Project 7, since both projects share this folder. Press Run to translate BasicLoop.vm."},
+        {"text": "Open Project 8 from Docs. Write label, goto and if-goto, then run the tests: BasicLoop and FibonacciSeries should pass.", "command": "python3 check.py 8", "read": "https://www.nand2tetris.org/project08"},
+        {"text": "Read how call and return work on the project page. Each call saves a frame on the stack: the return address, LCL, ARG, THIS and THAT."},
+        {"text": "Write function, call and return. SimpleFunction tests function and return on their own."},
+        {"text": "Write the bootstrap for folders: SP = 256, then call Sys.init. NestedCall, FibonacciElement and StaticsTest each translate a whole folder."},
+        {"text": "Finished: all 6 Project 8 tests pass.", "command": "python3 check.py 8", "check": {"argv": ["python3", "check.py", "8"], "timeout_secs": 180, "expect": {"exit": "success", "report": true}, "hint": "Start with the first item marked with a cross: What's wrong names the test or the file and line that differ. The project page in Docs has the rules for that part."}}
+      ]
+    },
+    {
+      "id": "n2t-09-jack-game",
+      "section": "nand2tetris",
+      "track": "Part II: Software",
+      "title": "Project 9: Write a game in Jack",
+      "level": "beginner",
+      "time": "a weekend or two",
+      "blurb": "Write your own small game in Jack, the course's Java-like language, and play it on the virtual machine. It is the game the whole course builds towards.",
+      "links": [
+        {"label": "Project 9", "url": "https://www.nand2tetris.org/project09"}
+      ],
+      "points": 60,
+      "unlock_points": 0,
+      "after": "n2t-08-vm-functions",
+      "folder": "nand2tetris",
+      "template": "n2t-jack-game",
+      "setup": [
+        {"kind": "require_tool", "tool": "java", "check": ["java", "-version"], "install_note": "The course's desktop tools need Java. Install the free Temurin 21 from https://adoptium.net, then press Try again."},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Download the official Nand2Tetris software: course files and tools, under 1 MB", "argv": ["curl", "-fL", "--retry", "2", "-o", "nand2tetris.zip.part", "https://drive.usercontent.google.com/download?id=1xZzcMIUETv3u3sdpM_oTJSTetpVee3KZ&export=download&confirm=t"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Check the download's SHA-256 against nand2tetris.zip.sha256, so a changed or damaged file is never unpacked", "argv": ["shasum", "-a", "256", "-c", "nand2tetris.zip.sha256"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Keep the download once it is complete", "argv": ["mv", "nand2tetris.zip.part", "nand2tetris.zip"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Unpack it into this folder", "argv": ["unzip", "-q", "nand2tetris.zip", "-x", "__MACOSX/*"], "skip_if_exists": "nand2tetris"}
+      ],
+      "run_command": "bash nand2tetris/tools/JackCompiler.sh game && bash nand2tetris/tools/VMEmulator.sh",
+      "open_file": "game/Main.jack",
+      "steps": [
+        {"text": "Press Run. The course's Jack compiler turns game/Main.jack into game/Main.vm and the course's desktop VM Emulator window opens. Choose File > Load Program, pick the game folder and press Run."},
+        {"text": "If it asks whether to use built-in code for the OS, say Yes. Choose Animate > No Animation and drag the speed slider to Fast so the game runs at full speed."},
+        {"text": "Open Project 9 from Docs and read the Jack overview. Jack has classes, methods and while loops like Python, with let before assignments and a semicolon after each statement.", "read": "https://www.nand2tetris.org/project09"},
+        {"text": "Read the Square game in nand2tetris/projects/9/Square in the Explorer: Main starts SquareGame, which reads keys and moves a Square."},
+        {"text": "Pick a small game, such as Snake, a dodging game or your own Pong. Write its rules in three lines at the top of Main.jack."},
+        {"text": "Draw your player and move it with the arrow keys, as the TODOs in Main.jack say. Press Run after each change."},
+        {"text": "When Main gets long, split it into classes such as Player and Game, each in its own .jack file in game/."},
+        {"text": "Finished: your game runs in the VM Emulator, reacts to keys and can be won or lost."}
+      ]
+    },
+    {
+      "id": "n2t-10-parser",
+      "section": "nand2tetris",
+      "track": "Part II: Software",
+      "title": "Project 10: Compiler, part 1: parsing",
+      "level": "uses-python",
+      "time": "a weekend",
+      "blurb": "Start a compiler for Jack in Python: split code into tokens, then parse it into a tree that matches the course's XML files.",
+      "links": [
+        {"label": "Project 10", "url": "https://www.nand2tetris.org/project10"}
+      ],
+      "points": 60,
+      "unlock_points": 0,
+      "after": "n2t-09-jack-game",
+      "folder": "nand2tetris",
+      "template": "n2t-compiler",
+      "setup": [
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "require_tool", "tool": "java", "check": ["java", "-version"], "install_note": "The course's desktop tools need Java. Install the free Temurin 21 from https://adoptium.net, then press Try again."},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Download the official Nand2Tetris software: course files and tools, under 1 MB", "argv": ["curl", "-fL", "--retry", "2", "-o", "nand2tetris.zip.part", "https://drive.usercontent.google.com/download?id=1xZzcMIUETv3u3sdpM_oTJSTetpVee3KZ&export=download&confirm=t"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Check the download's SHA-256 against nand2tetris.zip.sha256, so a changed or damaged file is never unpacked", "argv": ["shasum", "-a", "256", "-c", "nand2tetris.zip.sha256"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Keep the download once it is complete", "argv": ["mv", "nand2tetris.zip.part", "nand2tetris.zip"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Unpack it into this folder", "argv": ["unzip", "-q", "nand2tetris.zip", "-x", "__MACOSX/*"], "skip_if_exists": "nand2tetris"}
+      ],
+      "run_command": "python3 compiler.py --xml nand2tetris/projects/10/Square",
+      "open_file": "compiler.py",
+      "steps": [
+        {"text": "Press Run. compiler.py reads each .jack file in projects/10/Square and writes XML into out/Square. The XML files next to the .jack files are the right answers."},
+        {"text": "Open Project 10 from Docs. Start with the tokenizer: split the code into keywords, symbols, numbers, strings and names (identifiers).", "read": "https://www.nand2tetris.org/project10"},
+        {"text": "Run the tests. Every T.xml file (the tokens) should pass once the tokenizer works.", "command": "python3 check.py 10"},
+        {"text": "Write the parser in CompilationEngine: one method per grammar rule, each calling the ones inside it, like nested SQL subqueries. Start with ExpressionLessSquare."},
+        {"text": "Add expressions and terms. ArrayTest and Square use the rest of the grammar."},
+        {"text": "Finished: all 14 XML files pass.", "command": "python3 check.py 10", "check": {"argv": ["python3", "check.py", "10"], "timeout_secs": 180, "expect": {"exit": "success", "report": true}, "hint": "Start with the first item marked with a cross: What's wrong names the test or the file and line that differ. The project page in Docs has the rules for that part."}}
+      ]
+    },
+    {
+      "id": "n2t-11-codegen",
+      "section": "nand2tetris",
+      "track": "Part II: Software",
+      "title": "Project 11: Compiler, part 2: code generation",
+      "level": "uses-python",
+      "time": "2 weekends",
+      "blurb": "Finish your compiler so it writes VM code, then compile real programs, including Pong and your own game, and run them.",
+      "links": [
+        {"label": "Project 11", "url": "https://www.nand2tetris.org/project11"}
+      ],
+      "points": 70,
+      "unlock_points": 0,
+      "after": "n2t-10-parser",
+      "folder": "nand2tetris",
+      "template": "n2t-compiler",
+      "setup": [
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "require_tool", "tool": "java", "check": ["java", "-version"], "install_note": "The course's desktop tools need Java. Install the free Temurin 21 from https://adoptium.net, then press Try again."},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Download the official Nand2Tetris software: course files and tools, under 1 MB", "argv": ["curl", "-fL", "--retry", "2", "-o", "nand2tetris.zip.part", "https://drive.usercontent.google.com/download?id=1xZzcMIUETv3u3sdpM_oTJSTetpVee3KZ&export=download&confirm=t"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Check the download's SHA-256 against nand2tetris.zip.sha256, so a changed or damaged file is never unpacked", "argv": ["shasum", "-a", "256", "-c", "nand2tetris.zip.sha256"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Keep the download once it is complete", "argv": ["mv", "nand2tetris.zip.part", "nand2tetris.zip"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Unpack it into this folder", "argv": ["unzip", "-q", "nand2tetris.zip", "-x", "__MACOSX/*"], "skip_if_exists": "nand2tetris"}
+      ],
+      "run_command": "python3 compiler.py nand2tetris/projects/11/Seven",
+      "open_file": "compiler.py",
+      "steps": [
+        {"text": "compiler.py carries on from Project 10. Press Run to compile Seven, the smallest test program, into Seven/Main.vm."},
+        {"text": "Open Project 11 from Docs. Write SymbolTable first: every variable gets a kind (static, field, argument or local) and a number, like a row with an id.", "read": "https://www.nand2tetris.org/project11"},
+        {"text": "Change CompilationEngine to write VM commands through VMWriter instead of XML. Seven only needs expressions and a call to Output.printInt."},
+        {"text": "Run Seven in the VM Emulator: File > Load Program, pick nand2tetris/projects/11/Seven, press Run and say Yes to built-in code. It prints 7.", "command": "bash nand2tetris/tools/VMEmulator.sh"},
+        {"text": "Work through ConvertToBin, Square, Average, Pong and ComplexArrays in that order; each one adds language features. The tests check that each compiles.", "command": "python3 check.py 11"},
+        {"text": "Compile your Project 9 game with your own compiler and play it.", "command": "python3 compiler.py game"},
+        {"text": "Finished: all six programs compile and run correctly in the VM Emulator.", "check": {"argv": ["python3", "check.py", "11"], "timeout_secs": 180, "expect": {"exit": "success", "report": true}, "hint": "Start with the first item marked with a cross: What's wrong names the test or the file and line that differ. The project page in Docs has the rules for that part."}}
+      ]
+    },
+    {
+      "id": "n2t-12-os",
+      "section": "nand2tetris",
+      "track": "Part II: Software",
+      "title": "Project 12: The operating system",
+      "level": "beginner",
+      "time": "2-3 weekends",
+      "blurb": "Write the operating system in Jack: maths, memory, text, graphics and the keyboard. Then your game runs on software you wrote, on a computer you built.",
+      "links": [
+        {"label": "Project 12", "url": "https://www.nand2tetris.org/project12"}
+      ],
+      "points": 70,
+      "unlock_points": 0,
+      "after": "n2t-11-codegen",
+      "folder": "nand2tetris",
+      "template": "n2t-os",
+      "setup": [
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "require_tool", "tool": "java", "check": ["java", "-version"], "install_note": "The course's desktop tools need Java. Install the free Temurin 21 from https://adoptium.net, then press Try again."},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Download the official Nand2Tetris software: course files and tools, under 1 MB", "argv": ["curl", "-fL", "--retry", "2", "-o", "nand2tetris.zip.part", "https://drive.usercontent.google.com/download?id=1xZzcMIUETv3u3sdpM_oTJSTetpVee3KZ&export=download&confirm=t"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Check the download's SHA-256 against nand2tetris.zip.sha256, so a changed or damaged file is never unpacked", "argv": ["shasum", "-a", "256", "-c", "nand2tetris.zip.sha256"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Keep the download once it is complete", "argv": ["mv", "nand2tetris.zip.part", "nand2tetris.zip"], "skip_if_exists": "nand2tetris.zip"},
+        {"kind": "run", "label": "Unpack it into this folder", "argv": ["unzip", "-q", "nand2tetris.zip", "-x", "__MACOSX/*"], "skip_if_exists": "nand2tetris"}
+      ],
+      "run_command": "python3 check.py 12",
+      "open_file": "notes/os.md",
+      "steps": [
+        {"text": "Open Project 12 from Docs. The OS is 8 Jack classes, such as Math, Memory and Screen. Their skeletons are in nand2tetris/projects/12, and notes/os.md lists the order.", "read": "https://www.nand2tetris.org/project12"},
+        {"text": "Start with Math.jack: multiply and divide using only addition and doubling, as the project's slides show. Press Run: it copies each class into its Test folder and compiles it."},
+        {"text": "Test Math in the VM Emulator: File > Load Program, pick nand2tetris/projects/12/MathTest, then File > Load Script, pick MathTest.tst and press Run. Say Yes to built-in code.", "command": "bash nand2tetris/tools/VMEmulator.sh"},
+        {"text": "Write Memory.jack, then Array.jack, testing each the same way. alloc and deAlloc keep a list of free blocks in RAM, like a table of free rows."},
+        {"text": "String, Output, Screen and Keyboard have no script: load their Test folder, press Run and compare the screen with the picture in that folder."},
+        {"text": "Write Sys.jack last. It starts the other classes and then calls Main.main."},
+        {"text": "Finished: every OS class passes its test or matches its picture, and your game runs on your own OS.", "check": {"argv": ["python3", "check.py", "12"], "timeout_secs": 180, "expect": {"exit": "success", "report": true}, "hint": "Start with the first item marked with a cross: What's wrong names the test or the file and line that differ. The project page in Docs has the rules for that part."}}
+      ]
+    },
+    {
+      "id": "geo-01-first",
+      "section": "geolocation",
+      "track": "Learn",
+      "title": "Your first geolocation",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "Learn the method from Bellingcat's guide for beginners, then find the street in a beginner challenge on the Bellingcat Challenge site.",
+      "links": [
+        {"label": "First steps in open source research (Bellingcat)", "url": "https://www.bellingcat.com/resources/2021/11/09/first-steps-to-getting-started-in-open-source-research/"},
+        {"label": "Challenge: Name that street!", "url": "https://challenge.bellingcat.com/challenge/11"},
+        {"label": "Google Maps", "url": "https://www.google.com/maps"}
+      ],
+      "points": 25,
+      "unlock_points": 0,
+      "folder": "geolocation",
+      "template": "geolocation",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "casebook.md",
+      "steps": [
+        {"text": "Read the Rules at the top of the Geolocation page. Everything here uses published challenges about places, never real people."},
+        {"text": "Read First steps from Docs, Bellingcat's guide for beginners. The method: list what you can see, narrow down the area, then confirm it on a map.", "read": "https://www.bellingcat.com/resources/2021/11/09/first-steps-to-getting-started-in-open-source-research/"},
+        {"text": "Open Name that street! from Docs. Before you search anything, write every clue you can see in casebook.md: signs, language, road markings, shop names, buildings.", "read": "https://challenge.bellingcat.com/challenge/11"},
+        {"text": "Pick the strongest clue, such as a shop name or a sign, and search for it on Google Maps. Drag the yellow person onto the map to look around in Street View."},
+        {"text": "Confirm it: find at least two more things from the photo, such as a window shape or a lamp post, in the same place in Street View."},
+        {"text": "Type the street name into the challenge's answer box and press Solve. Write how you got there in casebook.md."},
+        {"text": "Finished: Name that street! is solved."}
+      ]
+    },
+    {
+      "id": "geo-02-clues",
+      "section": "geolocation",
+      "track": "Learn",
+      "title": "Read the clues: countries from small details",
+      "level": "beginner",
+      "time": "1-2 evenings",
+      "blurb": "Learn the small things that give a country away, such as bollards, road lines and signs, then use them on one of Sofia Santos's exercises.",
+      "links": [
+        {"label": "GeoHints", "url": "https://www.geohints.com/"},
+        {"label": "Plonkit country guides", "url": "https://www.plonkit.net/"},
+        {"label": "OSINT Exercise #002 (Sofia Santos)", "url": "https://gralhix.com/list-of-osint-exercises/osint-exercise-002/"}
+      ],
+      "points": 30,
+      "unlock_points": 0,
+      "after": "geo-01-first",
+      "folder": "geolocation",
+      "template": "geolocation",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "casebook.md",
+      "steps": [
+        {"text": "Open GeoHints from Docs and pick three countries you could mix up, such as France, Belgium and the Netherlands. Note how their road lines, bollards and signs differ.", "read": "https://www.geohints.com/"},
+        {"text": "Plonkit (in Docs) has a page per country. Read your own country's page and one for a country you have visited, and write three clues for each in casebook.md.", "read": "https://www.plonkit.net/"},
+        {"text": "Open OSINT Exercise #002 from Docs. It asks for the name of a train station, and then for the tallest structure in the photo and its height.", "read": "https://gralhix.com/list-of-osint-exercises/osint-exercise-002/"},
+        {"text": "Write the clues first: platform signs, the language, the trains. Then search for the station."},
+        {"text": "For the second question, find the tall structure on a map near the station and look up its height."},
+        {"text": "Check your answers against the walkthrough on the same page, and write in casebook.md what you missed."},
+        {"text": "Finished: Exercise #002 is solved or checked against the walkthrough."}
+      ]
+    },
+    {
+      "id": "geo-03-from-above",
+      "section": "geolocation",
+      "track": "Learn",
+      "title": "Match it from above: satellite views",
+      "level": "beginner",
+      "time": "1-2 evenings",
+      "blurb": "Match photos to satellite imagery in Google Earth: coastlines, roads and the shapes of buildings. Two beginner challenges from Bellingcat.",
+      "links": [
+        {"label": "Google Earth", "url": "https://earth.google.com/web/"},
+        {"label": "Google Earth in the Bellingcat toolkit", "url": "https://bellingcat.gitbook.io/toolkit/more/all-tools/google-earth-pro"},
+        {"label": "Challenge: Fully Stocked", "url": "https://challenge.bellingcat.com/challenge/6"},
+        {"label": "Challenge: Take You to the Beach", "url": "https://challenge.bellingcat.com/challenge/21"}
+      ],
+      "points": 30,
+      "unlock_points": 0,
+      "after": "geo-01-first",
+      "folder": "geolocation",
+      "template": "geolocation",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "casebook.md",
+      "steps": [
+        {"text": "Open Google Earth from Docs; it runs in the browser. Find your own street, then hold Shift and drag to tilt the view.", "read": "https://earth.google.com/web/"},
+        {"text": "Open Fully Stocked from Docs: a container ship in a port. Write what you can see in casebook.md: cranes, any text, the shape of the quay, the land behind it.", "read": "https://challenge.bellingcat.com/challenge/6"},
+        {"text": "Narrow it down: search for any text you can read, then match the quay's shape and the cranes in Google Earth."},
+        {"text": "Open Take You to the Beach: a satellite image of islands. Compare the shapes of the islands with Google Earth until the coastlines match."},
+        {"text": "Solve both on the challenge site, and write how you confirmed each one in casebook.md."},
+        {"text": "Finished: Fully Stocked and Take You to the Beach are solved."}
+      ]
+    },
+    {
+      "id": "geo-04-map-search",
+      "section": "geolocation",
+      "track": "Learn",
+      "title": "Search the map like a database",
+      "level": "uses-sql",
+      "time": "1-2 evenings",
+      "blurb": "Query OpenStreetMap for places where several things are close together, such as a church within 100 m of a bridge. It works much like a SQL WHERE with a join on distance.",
+      "links": [
+        {"label": "Bellingcat OpenStreetMap Search", "url": "https://osm-search.bellingcat.com/"},
+        {"label": "Finding leads with OSM Search (Bellingcat guide)", "url": "https://www.bellingcat.com/resources/how-tos/2023/05/08/finding-geolocation-leads-with-bellingcats-openstreetmap-search-tool/"},
+        {"label": "Overpass Turbo", "url": "https://overpass-turbo.eu/"},
+        {"label": "Overpass Turbo in the Bellingcat toolkit", "url": "https://bellingcat.gitbook.io/toolkit/more/all-tools/overpass-turbo"}
+      ],
+      "points": 35,
+      "unlock_points": 0,
+      "after": "geo-01-first",
+      "folder": "geolocation",
+      "template": "geolocation",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "casebook.md",
+      "steps": [
+        {"text": "Read Finding leads with OSM Search from Docs. OpenStreetMap is a free map where every road, shop and bench is a row with tags, such as amenity=pharmacy.", "read": "https://www.bellingcat.com/resources/how-tos/2023/05/08/finding-geolocation-leads-with-bellingcats-openstreetmap-search-tool/"},
+        {"text": "Open Bellingcat OpenStreetMap Search and try it on your own town: a pharmacy within 50 m of a bus stop. Each feature is a table, and the distance is the join condition."},
+        {"text": "Open Overpass Turbo, move the map to your town and run `node[\"amenity\"=\"post_box\"]({{bbox}}); out;` to list every post box: a SELECT with a WHERE on a tag."},
+        {"text": "Pick a Geolocation challenge you have not solved on the challenge site. When the photo shows two or more things a map would have, search for them together."},
+        {"text": "Write the query you used in casebook.md, even when it did not find the answer."},
+        {"text": "Finished: one more challenge solved with the help of a map query."}
+      ]
+    },
+    {
+      "id": "geo-05-sun",
+      "section": "geolocation",
+      "track": "Learn",
+      "title": "When was it taken: the sun and shadows",
+      "level": "beginner",
+      "time": "1-2 evenings",
+      "blurb": "Use shadows and SunCalc to estimate what time of day a photo was taken, once you know where it was taken.",
+      "links": [
+        {"label": "Using the Sun and the Shadows for Geolocation (Bellingcat)", "url": "https://www.bellingcat.com/resources/2020/12/03/using-the-sun-and-the-shadows-for-geolocation/"},
+        {"label": "SunCalc", "url": "https://www.suncalc.org/"},
+        {"label": "SunCalc in the Bellingcat toolkit", "url": "https://bellingcat.gitbook.io/toolkit/more/all-tools/suncalc"},
+        {"label": "Challenge: Seems Fishy", "url": "https://challenge.bellingcat.com/challenge/51"}
+      ],
+      "points": 35,
+      "unlock_points": 0,
+      "after": "geo-01-first",
+      "folder": "geolocation",
+      "template": "geolocation",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "casebook.md",
+      "steps": [
+        {"text": "Read Using the Sun and the Shadows from Docs. In the northern hemisphere, shadows point west in the morning, north at midday and east in the evening, and they are shortest around midday.", "read": "https://www.bellingcat.com/resources/2020/12/03/using-the-sun-and-the-shadows-for-geolocation/"},
+        {"text": "Open SunCalc, search for a place you know and drag the time slider. The yellow line points to the sun, and the shadow line shows where shadows fall."},
+        {"text": "Try it outside: photograph a lamp post's shadow and note the time. Find the same spot in SunCalc and check that the shadow matches at that time."},
+        {"text": "Go back to a challenge you solved and estimate its time of day from the shadows in SunCalc. Write the estimate and your reasons in casebook.md."},
+        {"text": "Open Seems Fishy from Docs and solve it, using the place and the shadows together.", "read": "https://challenge.bellingcat.com/challenge/51"},
+        {"text": "Finished: you can tell roughly what time a photo was taken from its shadows, and Seems Fishy is solved."}
+      ]
+    },
+    {
+      "id": "geo-06-video",
+      "section": "geolocation",
+      "track": "Practise",
+      "title": "Geolocate a video",
+      "level": "beginner",
+      "time": "1-2 evenings",
+      "blurb": "Pull still frames out of a video, find where it was filmed and work out roughly when. A Sofia Santos exercise with a full walkthrough.",
+      "links": [
+        {"label": "A Beginner's Guide to Geolocating Videos (Bellingcat)", "url": "https://www.bellingcat.com/resources/how-tos/2014/07/09/a-beginners-guide-to-geolocation"},
+        {"label": "InVID-WeVerify browser plugin", "url": "https://www.invid-project.eu/tools-and-services/invid-verification-plugin/"},
+        {"label": "InVID in the Bellingcat toolkit", "url": "https://bellingcat.gitbook.io/toolkit/more/all-tools/invid"},
+        {"label": "OSINT Exercise #009 (Sofia Santos)", "url": "https://gralhix.com/list-of-osint-exercises/osint-exercise-009/"}
+      ],
+      "points": 40,
+      "unlock_points": 0,
+      "after": "geo-01-first",
+      "folder": "geolocation",
+      "template": "geolocation",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "casebook.md",
+      "steps": [
+        {"text": "Read A Beginner's Guide to Geolocating Videos from Docs. A video is many photos: pause it where the most is visible.", "read": "https://www.bellingcat.com/resources/how-tos/2014/07/09/a-beginners-guide-to-geolocation"},
+        {"text": "Add the free InVID-WeVerify plugin to Chrome or Firefox from Docs. Its Keyframes tool saves the important frames of a video as pictures.", "read": "https://www.invid-project.eu/tools-and-services/invid-verification-plugin/"},
+        {"text": "Open OSINT Exercise #009 from Docs: a city tourism video with a place and a time to find. The page has an archived copy if you do not use X (Twitter).", "read": "https://gralhix.com/list-of-osint-exercises/osint-exercise-009/"},
+        {"text": "Write the clues from the frames in casebook.md: street signs, shop names, landmarks and where the shadows fall."},
+        {"text": "Find the route on a map and in Street View, then estimate the time from the shadows with SunCalc (see When was it taken: the sun and shadows)."},
+        {"text": "Compare your answer with the walkthrough on the page, and write down what it found that you missed."},
+        {"text": "Finished: you found where the video was recorded and roughly when, and checked it against the walkthrough."}
+      ]
+    },
+    {
+      "id": "geo-07-challenges",
+      "section": "geolocation",
+      "track": "Practise",
+      "title": "Keep going: the Bellingcat Challenge",
+      "level": "beginner",
+      "time": "any evening",
+      "blurb": "Over 100 published challenges, with hints and other players in Bellingcat's Discord. Pick Geolocation ones and solve five more.",
+      "links": [
+        {"label": "Bellingcat Challenge", "url": "https://challenge.bellingcat.com/"},
+        {"label": "How the challenge site works", "url": "https://challenge.bellingcat.com/learn-more/"},
+        {"label": "Bellingcat Discord", "url": "https://discord.gg/bellingcat"},
+        {"label": "OSINT exercises (Sofia Santos)", "url": "https://gralhix.com/list-of-osint-exercises/"}
+      ],
+      "points": 30,
+      "unlock_points": 0,
+      "after": "geo-01-first",
+      "folder": "geolocation",
+      "template": "geolocation",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "casebook.md",
+      "steps": [
+        {"text": "Open Bellingcat Challenge from Docs and filter by Geolocation. Skip any challenge that asks you to name or find a person.", "read": "https://challenge.bellingcat.com/"},
+        {"text": "Pick one you have not solved and fill in a casebook entry before you search for anything."},
+        {"text": "Stuck for more than an evening? Bellingcat's Discord (in Docs) has a place to swap hints for each challenge.", "read": "https://discord.gg/bellingcat"},
+        {"text": "Mix in Sofia Santos's exercises from Docs. Each one has a difficulty level and a full walkthrough to check against.", "read": "https://gralhix.com/list-of-osint-exercises/"},
+        {"text": "Finished: five more challenges solved."}
+      ]
+    },
+    {
+      "id": "repair-01-safety",
+      "section": "repair",
+      "track": "Start here",
+      "title": "Safety and a small toolkit",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "Learn which devices are safe to open and how to treat lithium batteries, and get the one thing you need to buy: a precision screwdriver set for about 10 in your currency.",
+      "links": [
+        {"label": "What to do with a swollen battery (iFixit)", "url": "https://www.ifixit.com/Wiki/What_to_do_with_a_swollen_battery"},
+        {"label": "iFixit repair guides", "url": "https://www.ifixit.com/Guide"}
+      ],
+      "points": 20,
+      "unlock_points": 0,
+      "folder": "repair",
+      "template": "repair",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "safety.md",
+      "steps": [
+        {"text": "Read the Safety box at the top of the Electronics repair page, then go through safety.md here. You do those checks before every repair."},
+        {"text": "Read iFixit's swollen battery page from Docs. A swollen lithium battery can catch fire if it is pressed or punctured, so you recycle it instead of fixing it.", "read": "https://www.ifixit.com/Wiki/What_to_do_with_a_swollen_battery"},
+        {"text": "Buy one precision screwdriver set for about 10 in your currency. Check it has Phillips (PH00 to PH1), Torx (T5 to T10), Pentalobe, Tri-wing (for Nintendo) and flat bits."},
+        {"text": "Gather free tools: an old bank card or a guitar pick to pry plastic apart, an egg box for screws, and your phone to photograph each step."},
+        {"text": "Pick a clear table with good light, away from carpet, where a half-open device can stay for a few days."},
+        {"text": "Finished: you have the screwdriver set and the free tools, and you can say from memory which devices you will never open."}
+      ]
+    },
+    {
+      "id": "repair-02-find",
+      "section": "repair",
+      "track": "Start here",
+      "title": "Find something free to fix",
+      "level": "beginner",
+      "time": "a week of looking",
+      "blurb": "Look on free-listing sites near you, or eBay's for-parts listings for a little money, for a broken device that makes a good first repair.",
+      "links": [
+        {"label": "Freecycle", "url": "https://www.freecycle.org/"},
+        {"label": "Olio", "url": "https://olioapp.com/"},
+        {"label": "Facebook Marketplace: free items", "url": "https://www.facebook.com/marketplace/category/free"},
+        {"label": "eBay: controllers for parts or not working", "url": "https://www.ebay.com/sch/i.html?_nkw=controller&LH_ItemCondition=7000&_sop=15"}
+      ],
+      "points": 20,
+      "unlock_points": 0,
+      "after": "repair-01-safety",
+      "folder": "repair",
+      "template": "repair",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "repair-log.md",
+      "steps": [
+        {"text": "Sign up to the free-listing sites near you (for example Freecycle, Facebook Marketplace's free category or Olio; all free), and open Facebook Marketplace's free category from Docs. Set the area to places you can reach on foot or by bus.", "read": "https://www.facebook.com/marketplace/category/free"},
+        {"text": "Nothing free near you? On eBay, search for the model and tick Condition: For parts or not working. Sort by lowest price plus postage and stay under about 5 in your currency. Buy only if the listing says what is wrong and shows the device itself."},
+        {"text": "Search for broken or faulty game controllers, wired headphones, keyboards, mice, Bluetooth speakers and old laptops. Listings that say spares or repair are broken."},
+        {"text": "Good first repairs run on USB or batteries you can see, are held together with screws rather than glue, and have an iFixit page. Search iFixit for the model before you ask for it."},
+        {"text": "Pass on microwaves, tube TVs and monitors, anything with a swollen battery, and anything that smelled burnt or sparked."},
+        {"text": "Message politely, ask what is wrong with it and collect it when they say. Write their answer in repair-log.md."},
+        {"text": "Finished: you have one free or cheap broken device and know what is wrong with it."}
+      ]
+    },
+    {
+      "id": "repair-03-diagnose",
+      "section": "repair",
+      "track": "Repairs",
+      "title": "Work out what is wrong first",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "Many free broken things have a simple fault. Check power, cables and settings first, then read the iFixit troubleshooting page for the exact model.",
+      "links": [
+        {"label": "iFixit device pages", "url": "https://www.ifixit.com/Device"},
+        {"label": "iFixit Answers", "url": "https://www.ifixit.com/Answers"}
+      ],
+      "points": 25,
+      "unlock_points": 0,
+      "after": "repair-02-find",
+      "folder": "repair",
+      "template": "repair",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "repair-log.md",
+      "steps": [
+        {"text": "Go through safety.md with this device. If any line fails, stop and pick a different device."},
+        {"text": "Write the exact model in repair-log.md. It is on the label underneath or inside the battery cover."},
+        {"text": "Try the simple things: another cable and charger, another socket, fresh batteries, its reset button (search the model to find it), and an hour on charge."},
+        {"text": "Find its page on iFixit from Docs by searching the model. The Troubleshooting part lists common faults and what usually causes them.", "read": "https://www.ifixit.com/Device"},
+        {"text": "Search iFixit Answers for the model and the symptom, such as DualShock 4 left stick drift. Someone has usually had the same problem."},
+        {"text": "Write your best guess and the iFixit guide you will follow in repair-log.md."},
+        {"text": "Finished: the fault is narrowed down to one part or one guide, or the device already works."}
+      ]
+    },
+    {
+      "id": "repair-04-first-fix",
+      "section": "repair",
+      "track": "Repairs",
+      "title": "Your first repair with an iFixit guide",
+      "level": "beginner",
+      "time": "a weekend",
+      "blurb": "Open the device, follow an iFixit guide step by step and put it back together working. A controller with stick drift is a good first one.",
+      "links": [
+        {"label": "Fix PS4 controller stick drift without soldering (iFixit)", "url": "https://www.ifixit.com/Guide/How+to+Fix+Left+Joystick+Drift+on+a+DualShock+PS4+Controller+Without+Soldering/140074"},
+        {"label": "Game console and controller guides (iFixit)", "url": "https://www.ifixit.com/Device/Game_Console"},
+        {"label": "Headphone guides (iFixit)", "url": "https://www.ifixit.com/Device/Headphone"}
+      ],
+      "points": 40,
+      "unlock_points": 0,
+      "after": "repair-03-diagnose",
+      "folder": "repair",
+      "template": "repair",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "repair-log.md",
+      "steps": [
+        {"text": "Go through safety.md again, unplug everything and open the iFixit guide for your device. Read it to the end before you undo a single screw."},
+        {"text": "Check the guide's tools list against your set. If a step needs something you do not have, such as a soldering iron, pick another guide or another device."},
+        {"text": "Follow it one step at a time. Photograph each step before you do it, and put each step's screws in their own egg-box hole."},
+        {"text": "If the guide shows a battery inside, unplug its connector from the board first, lifting it with the plastic card or pick, never a screwdriver. Then the board has no power while you work."},
+        {"text": "Ribbon cables have small latches: flip the latch up before you pull the cable. Pry plastic clips apart with the card or pick, never with a screwdriver."},
+        {"text": "Do the fix the guide describes, such as cleaning a joystick or reseating a connector, then put it back together by following your photos backwards."},
+        {"text": "Test it before the last screws go in, so a mistake is quick to undo."},
+        {"text": "Finished: the device works, or you know exactly why it cannot be fixed."}
+      ]
+    },
+    {
+      "id": "repair-05-donor",
+      "section": "repair",
+      "track": "Repairs",
+      "title": "Make one working device from two broken ones",
+      "level": "beginner",
+      "time": "a weekend",
+      "blurb": "Get a second free one of the same model and swap the working parts between them. No parts to buy.",
+      "links": [
+        {"label": "iFixit device pages", "url": "https://www.ifixit.com/Device"},
+        {"label": "Freecycle", "url": "https://www.freecycle.org/"},
+        {"label": "Olio", "url": "https://olioapp.com/"}
+      ],
+      "points": 40,
+      "unlock_points": 0,
+      "after": "repair-04-first-fix",
+      "folder": "repair",
+      "template": "repair",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "repair-log.md",
+      "steps": [
+        {"text": "Look on the free sites, or eBay's For parts or not working listings for a little money, for another one of a model you could not fix, or a model that is listed often, such as a PS4 controller."},
+        {"text": "Go through safety.md with both, then find out which part is broken in each. One may have a dead button and the other a cracked case."},
+        {"text": "Find the iFixit guide that removes the part you need. Take the good part out of the donor, then fit it into the other one."},
+        {"text": "If the part you need is a battery, take it from the donor only if it is not swollen, dented or hot. Do not buy the cheapest no-name replacement: they often hold less charge than they claim. See the battery line in safety.md."},
+        {"text": "Keep the leftover parts in a labelled bag; they may fix the next one."},
+        {"text": "Finished: one working device built from two broken ones."}
+      ]
+    },
+    {
+      "id": "repair-06-laptop",
+      "section": "repair",
+      "track": "Repairs",
+      "title": "Bring a free laptop back to life",
+      "level": "beginner",
+      "time": "a weekend",
+      "blurb": "Free laptops are often slow rather than broken. Check the battery, clean it, and, if you have a spare USB stick, install a free operating system such as Linux Mint or ChromeOS Flex.",
+      "links": [
+        {"label": "Linux Mint", "url": "https://linuxmint.com/"},
+        {"label": "ChromeOS Flex", "url": "https://chromeos.google/products/chromeos-flex/"},
+        {"label": "Laptop guides (iFixit)", "url": "https://www.ifixit.com/Device/PC_Laptop"},
+        {"label": "What to do with a swollen battery (iFixit)", "url": "https://www.ifixit.com/Wiki/What_to_do_with_a_swollen_battery"}
+      ],
+      "points": 45,
+      "unlock_points": 0,
+      "after": "repair-03-diagnose",
+      "folder": "repair",
+      "template": "repair",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "repair-log.md",
+      "steps": [
+        {"text": "Check the battery first. If the case bulges, the trackpad is raised or it gets hot, stop: don't open it or take the battery out. Take the whole laptop to your local household waste or battery recycling point and tell them the battery is swollen."},
+        {"text": "Find the exact model on the label underneath, and its iFixit page. Note whether the memory (RAM) and the drive can be swapped."},
+        {"text": "Blow the dust out of the vents in short puffs, holding the fan still through the vent with a cotton bud so it does not spin."},
+        {"text": "To install a new system you need a USB stick of 8 GB or more that can be wiped. Use one you already have, borrow one, or ask for one on a free-listing site. No stick? Skip to the last step: a checked and cleaned laptop counts."},
+        {"text": "Make an installer on the stick with the free tool on the Linux Mint or ChromeOS Flex page from Docs.", "read": "https://linuxmint.com/"},
+        {"text": "Start the laptop from the stick: hold its boot menu key (often F12, Esc or F9) while it starts, and try the new system before installing."},
+        {"text": "Install it, which wipes the old drive. Any old files on it belonged to the person who gave it away, so do not look through them."},
+        {"text": "Finished: the laptop is checked and cleaned and starts up. With a stick, it also starts into a fresh system and connects to Wi-Fi."}
+      ]
+    },
+    {
+      "id": "repair-07-restart-party",
+      "section": "repair",
+      "track": "Repairs",
+      "title": "Fix things with others at a Restart Party",
+      "level": "beginner",
+      "time": "one afternoon",
+      "blurb": "Restart Parties are free events where volunteers help people fix their own things. Bring any broken device, ideally one you could not fix, and learn how they find faults.",
+      "links": [
+        {"label": "Restart Parties near you", "url": "https://therestartproject.org/parties/"}
+      ],
+      "points": 30,
+      "unlock_points": 0,
+      "after": "repair-01-safety",
+      "folder": "repair",
+      "template": "repair",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "repair-log.md",
+      "steps": [
+        {"text": "Open Restart Parties from Docs and find the next one near you. They are free; some ask you to book a place.", "read": "https://therestartproject.org/parties/"},
+        {"text": "Bring any broken device, ideally one you could not fix, with its charger and any notes from repair-log.md."},
+        {"text": "Watch how the volunteer finds the fault: what they check first and which tools they use. Write it in repair-log.md."},
+        {"text": "Ask how to volunteer once you have done a few repairs yourself."},
+        {"text": "Finished: you went to one event and learned one new way to find a fault."}
+      ]
+    },
+    {
+      "id": "oss-start",
+      "section": "opensource",
+      "track": "Start here",
+      "title": "How contributing to open source works",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "Learn the words and the usual steps of an open source contribution, from forking a project to a merged pull request, before you touch git.",
+      "links": [
+        {"label": "How to Contribute to Open Source", "url": "https://opensource.guide/how-to-contribute/"},
+        {"label": "Open Source Guides", "url": "https://opensource.guide/"}
+      ],
+      "points": 20,
+      "unlock_points": 0,
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Open How to Contribute to Open Source from Docs. Read the parts on why people contribute and on how a contribution works, from finding a project to opening a pull request.", "read": "https://opensource.guide/how-to-contribute/"},
+        {"text": "In notes.md under Words to know, write one line each, in your own words, for: fork, clone, branch, commit, pull request, maintainer, issue and CONTRIBUTING. The guide explains each one."},
+        {"text": "Under What maintainers expect, write what the guide says a maintainer (a person who looks after the project and decides what goes in) checks before merging a pull request."},
+        {"text": "Read the Before you contribute box at the top of the Open source page."},
+        {"text": "Under Questions, write which part of the box you expect to be hardest, and why."},
+        {"text": "If you have a job, read your employer's open source policy. Bug reports, Test Day results and comments on real projects count as open source work too. If personal open source work needs approval, wait for the answer before posting on a real project."},
+        {"text": "Finished: notes.md explains all eight words in your own words and names the part you expect to be hardest, and you have checked your employer's open source rules if you have a job."}
+      ]
+    },
+    {
+      "id": "git-learn-branching",
+      "section": "opensource",
+      "track": "Git by hand",
+      "title": "Learn Git Branching",
+      "level": "beginner",
+      "time": "2-3 evenings",
+      "blurb": "A free website that teaches git with a drawing of your commits that changes as you type. It covers commit, branch, merge, rebase and working with remotes.",
+      "links": [
+        {"label": "Learn Git Branching", "url": "https://learngitbranching.js.org/"}
+      ],
+      "points": 30,
+      "unlock_points": 0,
+      "after": "oss-start",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Open Learn Git Branching from Docs. It runs in the browser, so there is nothing to install. You type commands in the box on the left and the drawing of commits on the right changes.", "read": "https://learngitbranching.js.org/"},
+        {"text": "On the Main tab, do the Introduction Sequence levels 1 to 4: commit (a saved snapshot of your files), branch (a name for a line of commits), merge and rebase."},
+        {"text": "Still on Main, do Ramping Up levels 1 and 2: HEAD (the commit you are on now) and relative refs such as main^ (the commit before main)."},
+        {"text": "Open the Remote tab and do Push & Pull levels 1 to 6: clone, fetch, pull and push. A remote (another copy of the repository, such as one on GitHub) is where you send and get commits."},
+        {"text": "In notes.md under Words to know, write each command you used with one line on what it does: git commit, git branch, git checkout, git merge, git rebase, git fetch, git pull and git push."},
+        {"text": "Hobby Hub's steps use git switch instead of git checkout for branches. They do the same job: git switch <branch> is git checkout <branch>, and git switch -c <branch> is git checkout -b <branch>."},
+        {"text": "Finished: you have done Introduction Sequence 1-4, Ramping Up 1-2 and Push & Pull 1-6, and notes.md lists their commands."}
+      ]
+    },
+    {
+      "id": "git-oh-my-git",
+      "section": "opensource",
+      "track": "Git by hand",
+      "title": "Oh My Git! (a git card game)",
+      "level": "beginner",
+      "time": "1-2 evenings",
+      "blurb": "An open-source game that draws your repository as you play. You play git commands as cards first, then type the same commands for real.",
+      "links": [
+        {"label": "Oh My Git!", "url": "https://ohmygit.org/"}
+      ],
+      "points": 20,
+      "unlock_points": 0,
+      "after": "oss-start",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Oh My Git! is an open-source game that draws your repository (a project folder and its whole history) as you play. Each card is a git command."},
+        {"text": "Open Oh My Git! from Docs and download the macOS version. Unzip it and move the app to your Applications folder.", "read": "https://ohmygit.org/"},
+        {"text": "If macOS says it cannot check the app for malicious software, press Done. Open System Settings > Privacy & Security, scroll down to Security and press Open Anyway next to Oh My Git!, then confirm. You only need to do this once."},
+        {"text": "Play the first chapters with the cards. Before each card, say what you think the drawing will look like after it."},
+        {"text": "Play the same levels again by typing the real commands in the game's terminal instead of playing cards. Write any command that surprised you in notes.md under Questions."},
+        {"text": "Finished: you have played the first chapters with cards and again by typing the commands."}
+      ]
+    },
+    {
+      "id": "git-commits",
+      "section": "opensource",
+      "track": "Git by hand",
+      "title": "Commit by hand",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "A practice repository with two unrelated changes waiting. Commit each one on its own with its own message, using git status, git add and git commit.",
+      "links": [],
+      "points": 25,
+      "unlock_points": 0,
+      "after": "git-learn-branching",
+      "folder": "git-commits",
+      "template": "git-practice",
+      "setup": [
+        {"kind": "require_tool", "tool": "git", "check": ["git", "--version"], "install_note": "Install Apple's command line tools: run xcode-select --install in Terminal"},
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Create the practice repository", "argv": ["python3", "practice.py", "commits"], "skip_if_exists": ".git"}
+      ],
+      "run_command": "python3 check.py",
+      "open_file": "README.md",
+      "steps": [
+        {"text": "Setup made this folder a practice repository (a folder git tracks, with its history in .git). Type `git status`: report.py is modified and queries/ is untracked (git does not track it yet)."},
+        {"text": "Type `git log --oneline --graph --all` to see the history: one commit. Type `git diff` to see the change waiting in report.py, a fixed typo. Press q if the output stops with a colon."},
+        {"text": "Stage only the new SQL file: `git add queries/top_customers.sql`. Staging (adding to the index) picks what goes into the next commit. Type `git status` again: it is under Changes to be committed."},
+        {"text": "Commit it: `git commit -m \"Add top customers query\"`. The message says what the commit does. Type `git status`: report.py is still modified, because you did not stage it."},
+        {"text": "Now report.py on its own: `git add report.py`, then `git commit -m \"Fix typo in report output\"`. Type `git log --oneline --graph --all`: three commits."},
+        {"text": "If a text editor opens inside the terminal (Vim), type :wq and press Enter. To start over, type `python3 practice.py commits --reset`."},
+        {"text": "Finished: press Run and check.py prints PASS on every line.", "check": {"argv": ["python3", "check.py"], "expect": {"exit": "success", "report": true}, "hint": "Start with the first item marked with a cross: What's wrong says what is still missing. The Guide's steps above do it by hand, and its reset command starts the situation over."}}
+      ]
+    },
+    {
+      "id": "git-branch",
+      "section": "opensource",
+      "track": "Git by hand",
+      "title": "Make a change on a branch",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "Fix a typo on its own branch while main stays as it was, then switch back to main.",
+      "links": [],
+      "points": 25,
+      "unlock_points": 0,
+      "after": "git-commits",
+      "folder": "git-branch",
+      "template": "git-practice",
+      "setup": [
+        {"kind": "require_tool", "tool": "git", "check": ["git", "--version"], "install_note": "Install Apple's command line tools: run xcode-select --install in Terminal"},
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Create the practice repository", "argv": ["python3", "practice.py", "branch"], "skip_if_exists": ".git"}
+      ],
+      "run_command": "python3 check.py",
+      "open_file": "README.md",
+      "steps": [
+        {"text": "greet.py prints Helo. Type `git status` and `git log --oneline --graph --all`: one commit on main, the branch (a named line of commits) everything starts on."},
+        {"text": "Make a branch and switch to it: `git switch -c fix-greeting`. -c creates the branch first. `git status` now says On branch fix-greeting."},
+        {"text": "Open greet.py, change Helo to Hello and save with Cmd+S. Type `git diff` to see the change and `python3 greet.py` to try it."},
+        {"text": "Commit it on this branch: `git add greet.py`, then `git commit -m \"Fix greeting typo\"`."},
+        {"text": "Go back: `git switch main`. Type `cat greet.py`: it says Helo, because main does not have the commit. `git log --oneline --graph --all` shows fix-greeting one commit ahead."},
+        {"text": "To start over, type `python3 practice.py branch --reset`."},
+        {"text": "Finished: press Run and check.py prints PASS on every line.", "check": {"argv": ["python3", "check.py"], "expect": {"exit": "success", "report": true}, "hint": "Start with the first item marked with a cross: What's wrong says what is still missing. The Guide's steps above do it by hand, and its reset command starts the situation over."}}
+      ]
+    },
+    {
+      "id": "git-merge",
+      "section": "opensource",
+      "track": "Git by hand",
+      "title": "Merge a branch",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "main and the add-total branch have both moved on since they split. Merge add-total into main, which makes a merge commit.",
+      "links": [],
+      "points": 25,
+      "unlock_points": 0,
+      "after": "git-branch",
+      "folder": "git-merge",
+      "template": "git-practice",
+      "setup": [
+        {"kind": "require_tool", "tool": "git", "check": ["git", "--version"], "install_note": "Install Apple's command line tools: run xcode-select --install in Terminal"},
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Create the practice repository", "argv": ["python3", "practice.py", "merge"], "skip_if_exists": ".git"}
+      ],
+      "run_command": "python3 check.py",
+      "open_file": "README.md",
+      "steps": [
+        {"text": "Type `git log --oneline --graph --all`. add-total has a commit adding total.py; main has a newer commit changing notes.txt. They split after the first commit."},
+        {"text": "Type `git status` to check you are on main. A merge brings another branch's commits into the branch you are on, so you need to be on main."},
+        {"text": "Merge: `git merge --no-edit add-total`. --no-edit keeps git's ready-made message (Merge branch 'add-total') instead of opening an editor."},
+        {"text": "Type `git log --oneline --graph --all` again: the two lines join in a merge commit (a commit with two parents). `ls` shows total.py on main now."},
+        {"text": "If a text editor opens (Vim), type :wq and press Enter. To start over, type `python3 practice.py merge --reset`."},
+        {"text": "Finished: press Run and check.py prints PASS on every line.", "check": {"argv": ["python3", "check.py"], "expect": {"exit": "success", "report": true}, "hint": "Start with the first item marked with a cross: What's wrong says what is still missing. The Guide's steps above do it by hand, and its reset command starts the situation over."}}
+      ]
+    },
+    {
+      "id": "git-conflict",
+      "section": "opensource",
+      "track": "Git by hand",
+      "title": "Fix a merge conflict",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "main and the order-by-total branch change the same SQL query. Merge them, fix the conflict by keeping both changes, and finish the merge.",
+      "links": [],
+      "points": 35,
+      "unlock_points": 0,
+      "after": "git-merge",
+      "folder": "git-conflict",
+      "template": "git-practice",
+      "setup": [
+        {"kind": "require_tool", "tool": "git", "check": ["git", "--version"], "install_note": "Install Apple's command line tools: run xcode-select --install in Terminal"},
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Create the practice repository", "argv": ["python3", "practice.py", "conflict"], "skip_if_exists": ".git"}
+      ],
+      "run_command": "python3 check.py",
+      "open_file": "README.md",
+      "steps": [
+        {"text": "Type `git show main` and `git show order-by-total` to see each side's last commit: main changed LIMIT 10 to LIMIT 20, order-by-total changed ORDER BY name to ORDER BY total DESC."},
+        {"text": "On main, type `git merge --no-edit order-by-total`. Git stops with CONFLICT (both sides changed the same part of a file, so git cannot pick). `git status` lists it under Unmerged paths."},
+        {"text": "Open top_customers.sql. Between <<<<<<< HEAD and ======= is main's version; between ======= and >>>>>>> order-by-total is the branch's. Keep ORDER BY total DESC and LIMIT 20, delete the old ORDER BY name and LIMIT 10 lines, and delete the three marker lines."},
+        {"text": "Save with Cmd+S. Mark the file fixed with `git add top_customers.sql`, then finish the merge with `git commit --no-edit`, which uses git's ready-made merge message."},
+        {"text": "Type `git log --oneline --graph --all` to see the merge commit and `cat top_customers.sql` to check both changes are there."},
+        {"text": "If a text editor opens (Vim), type :wq and press Enter. To start over, type `python3 practice.py conflict --reset`."},
+        {"text": "Finished: press Run and check.py prints PASS on every line.", "check": {"argv": ["python3", "check.py"], "expect": {"exit": "success", "report": true}, "hint": "Start with the first item marked with a cross: What's wrong says what is still missing. The Guide's steps above do it by hand, and its reset command starts the situation over."}}
+      ]
+    },
+    {
+      "id": "git-rebase",
+      "section": "opensource",
+      "track": "Git by hand",
+      "title": "Rebase a branch onto main",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "main moved on after the add-csv-export branch was made. Rebase the branch so its two commits sit on top of the new main, as many projects ask before merging a pull request.",
+      "links": [],
+      "points": 35,
+      "unlock_points": 0,
+      "after": "git-conflict",
+      "folder": "git-rebase",
+      "template": "git-practice",
+      "setup": [
+        {"kind": "require_tool", "tool": "git", "check": ["git", "--version"], "install_note": "Install Apple's command line tools: run xcode-select --install in Terminal"},
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Create the practice repository", "argv": ["python3", "practice.py", "rebase"], "skip_if_exists": ".git"}
+      ],
+      "run_command": "python3 check.py",
+      "open_file": "README.md",
+      "steps": [
+        {"text": "Type `git log --oneline --graph --all`. add-csv-export has two commits adding export.py; main has a newer commit changing notes.txt that the branch does not have."},
+        {"text": "Switch to the branch: `git switch add-csv-export`. A rebase replays the commits of the branch you are on on top of another branch, so start on add-csv-export."},
+        {"text": "Rebase it: `git rebase main`. Git takes the branch's two commits off, moves to the tip of main and makes them again one by one. Their ids change because their parent changed."},
+        {"text": "Type `git log --oneline --graph --all` again: one straight line, main and then your two commits. main itself has not moved."},
+        {"text": "Do not merge main into the branch instead: that adds a merge commit, which a rebase avoids. To start over, type `python3 practice.py rebase --reset`."},
+        {"text": "Finished: press Run and check.py prints PASS on every line.", "check": {"argv": ["python3", "check.py"], "expect": {"exit": "success", "report": true}, "hint": "Start with the first item marked with a cross: What's wrong says what is still missing. The Guide's steps above do it by hand, and its reset command starts the situation over."}}
+      ]
+    },
+    {
+      "id": "git-fork-sync",
+      "section": "opensource",
+      "track": "Git by hand",
+      "title": "Keep a fork in sync with upstream",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "This folder is a clone of your fork, and the original project (upstream) has two new commits. Fetch them, merge them into main and push them to your fork, all with practice remotes on this Mac.",
+      "links": [],
+      "points": 35,
+      "unlock_points": 0,
+      "after": "git-rebase",
+      "folder": "git-fork-sync",
+      "template": "git-practice",
+      "setup": [
+        {"kind": "require_tool", "tool": "git", "check": ["git", "--version"], "install_note": "Install Apple's command line tools: run xcode-select --install in Terminal"},
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"},
+        {"kind": "run", "label": "Create the practice repository", "argv": ["python3", "practice.py", "fork-sync"], "skip_if_exists": ".git"}
+      ],
+      "run_command": "python3 check.py",
+      "open_file": "README.md",
+      "steps": [
+        {"text": "On GitHub you fork (copy) a project, then clone (download) your fork. Here .hobbyhub/fork.git plays your fork and .hobbyhub/upstream.git the original project. Type `git remote -v`: origin is your fork."},
+        {"text": "Add the original project as a second remote named upstream: `git remote add upstream \"$PWD/.hobbyhub/upstream.git\"`. $PWD is this folder. Check with `git remote -v`."},
+        {"text": "Download its new commits: `git fetch upstream`. Fetching only downloads; your files do not change. `git log --oneline --graph --all` shows upstream/main two commits ahead of main."},
+        {"text": "On main, bring them in: `git merge upstream/main`. Your main has nothing new of its own, so git just moves it forward (a fast-forward, with no merge commit)."},
+        {"text": "Update your fork: `git push origin main`. `git status` now says your branch is up to date with origin/main."},
+        {"text": "To start over, type `python3 practice.py fork-sync --reset`."},
+        {"text": "Finished: press Run and check.py prints PASS on every line.", "check": {"argv": ["python3", "check.py"], "expect": {"exit": "success", "report": true}, "hint": "Start with the first item marked with a cross: What's wrong says what is still missing. The Guide's steps above do it by hand, and its reset command starts the situation over."}}
+      ]
+    },
+    {
+      "id": "course-01-fork",
+      "section": "opensource",
+      "track": "Practice contribution",
+      "title": "Fork tinyquery and run its tests",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "Practise a whole contribution on tinyquery, a small Python and SQL tool with a pretend GitHub on this Mac. Fork it, clone your fork and run its tests.",
+      "links": [{"label": "Fork a repository", "url": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/fork-a-repo"}],
+      "points": 30,
+      "unlock_points": 0,
+      "after": "git-fork-sync",
+      "folder": "contribution-course",
+      "template": "contribution-course",
+      "setup": [
+        {"kind": "require_tool", "tool": "git", "check": ["git", "--version"], "install_note": "Install Apple's command line tools: run xcode-select --install in Terminal"},
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"}
+      ],
+      "project_panel": true,
+      "run_command": "cd ~/HobbyHub/activities/contribution-course/tinyquery && python3 -m unittest && python3 tools/lint.py",
+      "open_file": "README.md",
+      "steps": [
+        {"text": "Open Project in the left bar: it stands in for the project's GitHub page. Read the README and CONTRIBUTING there. CONTRIBUTING lists the rules your pull request must follow."},
+        {"text": "Press Fork. A fork is your own copy of the project that you can push to; here it lives in .hobbyhub/fork.git."},
+        {"text": "Clone your fork into this folder: `git clone \"$PWD/.hobbyhub/fork.git\" tinyquery`. Then `cd tinyquery`: every git command of the course runs in there."},
+        {"text": "Add the original project as a second remote: `git remote add upstream \"$PWD/../.hobbyhub/upstream.git\"`. Check with `git remote -v`: origin is your fork, upstream is the original."},
+        {"text": "Press Run. It runs the tests (`python3 -m unittest`) and the lint (`python3 tools/lint.py`), the two checks CONTRIBUTING asks for before every push."},
+        {"text": "Finished: `git remote -v` lists origin and upstream, and Run prints OK for the tests and lint: OK."}
+      ]
+    },
+    {
+      "id": "course-02-issue",
+      "section": "opensource",
+      "track": "Practice contribution",
+      "title": "Claim an issue and make a branch",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "Pick the issue that is open to you, reproduce the bug, ask to work on it and make a branch for the fix.",
+      "links": [],
+      "points": 25,
+      "unlock_points": 0,
+      "after": "course-01-fork",
+      "folder": "contribution-course",
+      "template": "contribution-course",
+      "setup": [
+        {"kind": "require_tool", "tool": "git", "check": ["git", "--version"], "install_note": "Install Apple's command line tools: run xcode-select --install in Terminal"},
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"}
+      ],
+      "project_panel": true,
+      "run_command": "cd ~/HobbyHub/activities/contribution-course/tinyquery && python3 -m unittest && python3 tools/lint.py",
+      "open_file": "README.md",
+      "steps": [
+        {"text": "In Project, open each issue. #1 is still being discussed and #2 is assigned to sam-k, so neither is open to you. #3 has the good first issue label and nobody on it."},
+        {"text": "Reproduce #3 before you change anything: `cd tinyquery`, then `python3 -m tinyquery top data/sales.csv 3`. Count the rows: 4 instead of 3."},
+        {"text": "Comment on #3 in your own words: say that you can reproduce it and ask to work on it. Wait for the reply that assigns it to you."},
+        {"text": "Make a branch for the fix, named the way CONTRIBUTING asks: `git switch -c fix-top-customers`. `git status` shows that you are on it."},
+        {"text": "Finished: #3 is assigned to you in Project and `git branch` shows fix-top-customers with a star."}
+      ]
+    },
+    {
+      "id": "course-03-fix",
+      "section": "opensource",
+      "track": "Practice contribution",
+      "title": "Fix the bug and run the checks",
+      "level": "uses-sql",
+      "time": "1-2 evenings",
+      "blurb": "Write a test that catches the bug, fix the SQL yourself, run the project's checks and push your branch to your fork.",
+      "links": [],
+      "points": 40,
+      "unlock_points": 0,
+      "after": "course-02-issue",
+      "folder": "contribution-course",
+      "template": "contribution-course",
+      "setup": [
+        {"kind": "require_tool", "tool": "git", "check": ["git", "--version"], "install_note": "Install Apple's command line tools: run xcode-select --install in Terminal"},
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"}
+      ],
+      "project_panel": true,
+      "run_command": "cd ~/HobbyHub/activities/contribution-course/tinyquery && python3 -m unittest && python3 tools/lint.py",
+      "open_file": "README.md",
+      "steps": [
+        {"text": "`cd tinyquery` if you are not in it. Find the query behind top: tinyquery/queries.py loads it from the queries folder. Read it and find the line that returns one row too many."},
+        {"text": "Write the test first. In tests/test_report.py add a test that asks top_customers for 3 rows and checks that exactly 3 come back. Press Run and watch it fail: that proves it catches the bug."},
+        {"text": "Fix the SQL yourself. Press Run until the tests pass and the lint prints lint: OK."},
+        {"text": "Add one line under ## Unreleased in CHANGELOG.md that says what you fixed."},
+        {"text": "Stage your changes with `git add`, then commit with `git commit -m \"<message>\"`. Write the message yourself: one line that says what changed and why."},
+        {"text": "Push the branch to your fork: `git push -u origin fix-top-customers`. -u links your branch to origin, so later a plain `git push` is enough."},
+        {"text": "Finished: Run passes, `git log --oneline` shows your commit and `git status` says your branch is up to date with origin/fix-top-customers."}
+      ]
+    },
+    {
+      "id": "course-04-pr",
+      "section": "opensource",
+      "track": "Practice contribution",
+      "title": "Open a pull request",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "Write the pull request description yourself, open the pull request and read the maintainer's review. Maya, the maintainer, is Claude Code, and she never writes code for you.",
+      "links": [{"label": "About pull requests", "url": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests"}],
+      "points": 35,
+      "unlock_points": 0,
+      "after": "course-03-fix",
+      "folder": "contribution-course",
+      "template": "contribution-course",
+      "setup": [
+        {"kind": "require_tool", "tool": "git", "check": ["git", "--version"], "install_note": "Install Apple's command line tools: run xcode-select --install in Terminal"},
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"}
+      ],
+      "project_panel": true,
+      "run_command": "cd ~/HobbyHub/activities/contribution-course/tinyquery && python3 -m unittest && python3 tools/lint.py",
+      "open_file": "PULL_REQUEST.md",
+      "steps": [
+        {"text": "Write the description in PULL_REQUEST.md in your own words: what changed, why, how you tested it, and finish the last line as Fixes #3. Save with Cmd+S."},
+        {"text": "In Project, under Pull request, pick your branch fix-top-customers, write a short title and press Open pull request."},
+        {"text": "Hobby Hub runs the checks on your branch, then Maya reviews it. This takes a few minutes; leave Project open while it works."},
+        {"text": "Read the checks, every comment and Maya's note about #4. Write down, in your own words, each thing she asked for. Even if she approved, #4 means your branch must be updated before she can merge it."},
+        {"text": "Finished: Project shows #5 with your title, its checks and Maya's review."}
+      ]
+    },
+    {
+      "id": "course-05-review",
+      "section": "opensource",
+      "track": "Practice contribution",
+      "title": "Answer the review and get merged",
+      "level": "beginner",
+      "time": "1-2 evenings",
+      "blurb": "Update your branch after main moved, fix the merge conflict by hand, answer each review comment and get your pull request merged.",
+      "links": [{"label": "Resolving a merge conflict using the command line", "url": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/addressing-merge-conflicts/resolving-a-merge-conflict-using-the-command-line"}],
+      "points": 50,
+      "unlock_points": 0,
+      "after": "course-04-pr",
+      "folder": "contribution-course",
+      "template": "contribution-course",
+      "setup": [
+        {"kind": "require_tool", "tool": "git", "check": ["git", "--version"], "install_note": "Install Apple's command line tools: run xcode-select --install in Terminal"},
+        {"kind": "require_tool", "tool": "python3", "check": ["python3", "--version"], "install_note": "Install Python 3 from https://www.python.org or with mise"},
+        {"kind": "scaffold"}
+      ],
+      "project_panel": true,
+      "run_command": "cd ~/HobbyHub/activities/contribution-course/tinyquery && python3 -m unittest && python3 tools/lint.py",
+      "open_file": "README.md",
+      "steps": [
+        {"text": "Maya merged #4 while you worked. In tinyquery, download it with `git fetch upstream` and merge it into your branch with `git merge upstream/main`. Git stops with a conflict in queries/top_customers.sql."},
+        {"text": "Open queries/top_customers.sql from the Explorer. Between the markers are both versions. Edit it so it keeps #4's change and your fix, and delete the three marker lines."},
+        {"text": "Mark it resolved and finish the merge: `git add queries/top_customers.sql`, then `git commit --no-edit`."},
+        {"text": "Address each of Maya's comments yourself; if she approved with no comments, updating your branch was the only change she asked for. If she asked about the description, edit PULL_REQUEST.md. Commit, and press Run until both checks pass."},
+        {"text": "Push with `git push`, then press Ask for review again in Project. Repeat the last two steps until Maya approves and the pull request shows Merged."},
+        {"text": "Tidy up: `git switch main`, `git pull upstream main`, then delete the finished branch with `git branch -d fix-top-customers`."},
+        {"text": "Finished: Project shows Merged and `git log --oneline` on main has your commit."}
+      ]
+    },
+    {
+      "id": "gh-intro",
+      "section": "opensource",
+      "track": "GitHub practice",
+      "title": "GitHub Skills: Introduction to GitHub",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "GitHub's own free course, run inside a repository in your account. A bot checks each step and writes the next one in an issue.",
+      "links": [
+        {"label": "GitHub Skills", "url": "https://skills.github.com/"},
+        {"label": "Introduction to GitHub", "url": "https://github.com/skills/introduction-to-github"},
+        {"label": "Set up Git", "url": "https://docs.github.com/en/get-started/git-basics/set-up-git"}
+      ],
+      "points": 30,
+      "unlock_points": 0,
+      "after": "git-branch",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Make a GitHub account if you do not have one. Pick a username you are happy for an employer to see, because every contribution shows it."},
+        {"text": "Your global git name and email may be the ones your other commits (for example at work) use, so leave them alone. Put your GitHub name and email in a separate file instead: press Type, replace <your-name> and <your-email> (the email on your GitHub account), then press Enter.", "command": "git config --file ~/.gitconfig-hobbyhub user.name \"<your-name>\" && git config --file ~/.gitconfig-hobbyhub user.email <your-email>"},
+        {"text": "Tell git to use that file only for repositories inside ~/HobbyHub, where this activity's terminal opens. Your other repositories keep your global git identity, and your public pull requests get your GitHub one.", "command": "git config --global \"includeIf.gitdir:~/HobbyHub/.path\" \"~/.gitconfig-hobbyhub\""},
+        {"text": "Open Introduction to GitHub from Docs and press its green start button. It copies the course into your account, and a bot (Mona) writes each step in the repository's issues.", "read": "https://github.com/skills/introduction-to-github"},
+        {"text": "Do each step on github.com: a branch, a commit, a pull request and a merge. Mona checks each one and posts the next step after a few seconds."},
+        {"text": "In notes.md under Words to know, write what was the same as Make a change on a branch on this Mac and what was different on the website."},
+        {"text": "Finished: the course repository says you completed the course."}
+      ]
+    },
+    {
+      "id": "gh-egghead",
+      "section": "opensource",
+      "track": "GitHub practice",
+      "title": "How to Contribute to an Open Source Project on GitHub (egghead)",
+      "level": "beginner",
+      "time": "1-2 evenings",
+      "blurb": "A free video course by Kent C. Dodds that follows one real contribution from finding a project to an updated pull request.",
+      "links": [
+        {"label": "How to Contribute to an Open Source Project on GitHub", "url": "https://egghead.io/courses/how-to-contribute-to-an-open-source-project-on-github"}
+      ],
+      "points": 25,
+      "unlock_points": 0,
+      "after": "gh-intro",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Open the course from Docs. It is free and each video is a few minutes long. Watch it before or alongside Practice contribution.", "read": "https://egghead.io/courses/how-to-contribute-to-an-open-source-project-on-github"},
+        {"text": "Watch the videos on finding a project, reading its CONTRIBUTING file and asking on an issue before you start work."},
+        {"text": "Watch the videos on forking, cloning, branching, committing, pushing and opening the pull request."},
+        {"text": "Watch the videos on answering review and keeping your fork up to date with upstream (the original project you forked)."},
+        {"text": "In notes.md under What maintainers expect, write each step he shows that you also do in tinyquery, in the order he does them."},
+        {"text": "Finished: you have watched every video and notes.md lists the steps he shares with tinyquery."}
+      ]
+    },
+    {
+      "id": "gh-conflicts",
+      "section": "opensource",
+      "track": "GitHub practice",
+      "title": "GitHub Skills: Resolve merge conflicts",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "The same kind of conflict as Fix a merge conflict, this time fixed in GitHub's web editor on a pull request.",
+      "links": [
+        {"label": "Resolve merge conflicts", "url": "https://github.com/skills/resolve-merge-conflicts"}
+      ],
+      "points": 25,
+      "unlock_points": 0,
+      "after": "git-conflict",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Open Resolve merge conflicts from Docs and press its green start button. Mona writes each step in the repository's issues.", "read": "https://github.com/skills/resolve-merge-conflicts"},
+        {"text": "Open the pull request it makes. GitHub says it has conflicts that must be resolved before merging."},
+        {"text": "Press Resolve conflicts. The web editor shows the same markers as in Fix a merge conflict: your side, a line of equals signs, then the other side."},
+        {"text": "Edit the file so it keeps what both sides need, delete the marker lines, press Mark as resolved, then Commit merge."},
+        {"text": "In notes.md under Words to know, write one line on when you would fix a conflict on the website and when in your own terminal."},
+        {"text": "Finished: the course repository says you completed the course."}
+      ]
+    },
+    {
+      "id": "first-contributions",
+      "section": "opensource",
+      "track": "GitHub practice",
+      "title": "Your first real pull request: First Contributions",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "A real public project made for first pull requests: you add your name to a list. Its maintainers merge almost every correct one.",
+      "links": [
+        {"label": "First Contributions", "url": "https://github.com/firstcontributions/first-contributions"}
+      ],
+      "points": 40,
+      "unlock_points": 0,
+      "after": "course-05-review",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "contributions.md",
+      "steps": [
+        {"text": "Before your first pull request, check your employer's rules, if you have a job (How contributing to open source works says what to look for). If they need approval, wait for it before you go on."},
+        {"text": "Open First Contributions from Docs and press Fork. Clone your fork in this activity's terminal, which opens inside ~/HobbyHub, so your commits use the GitHub name and email from Introduction to GitHub (do its two git config steps first if you skipped it): replace <your-username>.", "command": "git clone https://github.com/<your-username>/first-contributions.git", "read": "https://github.com/firstcontributions/first-contributions"},
+        {"text": "Go into the folder and make a branch for your change: type `cd first-contributions`, then `git switch -c add-your-name`."},
+        {"text": "Open Contributors.md in any editor and add your name to the list, the way the README shows. Then commit it.", "command": "git add Contributors.md && git commit -m \"Add <your-name> to Contributors list\""},
+        {"text": "Push the branch to your fork with `git push -u origin add-your-name`, then open the pull request on github.com from the yellow banner."},
+        {"text": "Wait for the merge. It can take a day. In contributions.md, add a row with the project, the pull request link and its status."},
+        {"text": "Finished: the pull request shows Merged and contributions.md lists it."}
+      ]
+    },
+    {
+      "id": "gh-review",
+      "section": "opensource",
+      "track": "GitHub practice",
+      "title": "GitHub Skills: Review pull requests",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "Now see review from the maintainer's side: comment on lines, suggest a change, apply it and merge.",
+      "links": [
+        {"label": "Review pull requests", "url": "https://github.com/skills/review-pull-requests"}
+      ],
+      "points": 25,
+      "unlock_points": 0,
+      "after": "first-contributions",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "notes.md",
+      "steps": [
+        {"text": "Open Review pull requests from Docs and press its green start button. Mona writes each step in the repository's issues.", "read": "https://github.com/skills/review-pull-requests"},
+        {"text": "Open the pull request the way Mona's first step says and assign yourself. On its Files changed tab, leave a comment on one line by pressing the plus sign next to it."},
+        {"text": "Write a suggestion (a proposed change the author can accept with one click) on another line."},
+        {"text": "Submit the review as Comment: GitHub does not let you approve or request changes on your own pull request. Then press Commit suggestion to apply your suggestion, and merge the pull request."},
+        {"text": "In notes.md under What maintainers expect, write what made Maya's comments in tinyquery easy or hard to act on, now that you have written some."},
+        {"text": "Finished: the course repository says you completed the course."}
+      ]
+    },
+    {
+      "id": "bugs-good-report",
+      "section": "opensource",
+      "track": "Bug reports",
+      "title": "Write a good bug report",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "Turn what makes a bug report reproducible into a template you use for every project.",
+      "links": [
+        {"label": "Mozilla bug writing guidelines", "url": "https://bugzilla.mozilla.org/page.cgi?id=bug-writing.html"},
+        {"label": "Fedora: how to file a bug", "url": "https://docs.fedoraproject.org/en-US/quick-docs/howto-file-a-bug/"}
+      ],
+      "points": 25,
+      "unlock_points": 0,
+      "after": "oss-start",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "bug-reports.md",
+      "steps": [
+        {"text": "Open Mozilla bug writing guidelines from Docs and read it. Then think of a bug report you have filed or read that a maintainer could reproduce (someone followed the steps and saw the same bug).", "read": "https://bugzilla.mozilla.org/page.cgi?id=bug-writing.html"},
+        {"text": "In notes.md under What maintainers expect, write what made that report reproducible: exact steps, one problem, the version, or anything else you notice."},
+        {"text": "Read Fedora: how to file a bug. Note the rules both guides share: one problem per report, steps from a fresh start, expected and actual, version and OS."},
+        {"text": "Search first: a duplicate (a report of a bug that is already reported) wastes a maintainer's time. Add to the existing report instead."},
+        {"text": "Open bug-reports.md. Fill in the template for any small bug you have seen in an app or website, as if you were sending it."},
+        {"text": "Finished: bug-reports.md has one practice report with every field filled in."}
+      ]
+    },
+    {
+      "id": "bugs-nightly",
+      "section": "opensource",
+      "track": "Bug reports",
+      "title": "Find bugs with Nightly and Canary builds",
+      "level": "beginner",
+      "time": "an evening to set up, then as you use them",
+      "blurb": "Use the daily test builds of Firefox and Discord for normal things and report what breaks before it reaches everyone else.",
+      "links": [
+        {"label": "Firefox Nightly and Beta", "url": "https://www.firefox.com/en-US/channel/desktop/"},
+        {"label": "Firefox profiles", "url": "https://support.mozilla.org/kb/profile-manager-create-remove-switch-firefox-profiles"},
+        {"label": "Discord downloads", "url": "https://discord.com/download"},
+        {"label": "Discord testing clients", "url": "https://support.discord.com/hc/en-us/articles/360035675191-Discord-Testing-Clients"},
+        {"label": "LeechBlock NG", "url": "https://addons.mozilla.org/en-US/firefox/addon/leechblock-ng/"},
+        {"label": "uBlock Origin", "url": "https://addons.mozilla.org/en-US/firefox/addon/ublock-origin/"},
+        {"label": "uBlock Origin settings", "url": "https://github.com/gorhill/uBlock/wiki/Dashboard:-Settings"}
+      ],
+      "points": 35,
+      "unlock_points": 0,
+      "after": "bugs-good-report",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "bug-reports.md",
+      "steps": [
+        {"text": "Nightly (Firefox) and Canary (Discord) are daily test builds. Nightly installs as a separate app next to normal Firefox; Canary runs at canary.discord.com in Nightly. They can crash, lose a feature for a day or show odd layouts. Nothing stops you if one breaks, and the stable one is always there."},
+        {"text": "Install Firefox Nightly from Docs. It makes its own profile (the folder with your bookmarks and add-ons). Never point it at your main profile in about:profiles.", "read": "https://www.firefox.com/en-US/channel/desktop/"},
+        {"text": "Using LeechBlock or uBlock Origin? Nightly is a second browser, so their blocks do not apply in it yet. In normal Firefox: LeechBlock Options > Export Options to a file, and uBlock Origin dashboard > Settings > Back up to file. Use neither? Skip this and the next step."},
+        {"text": "If you exported them: in Nightly, install LeechBlock NG and uBlock Origin from Docs. Use LeechBlock Import Options and uBlock Origin Restore from file with those files. Open a blocked site in Nightly and check it is blocked.", "read": "https://addons.mozilla.org/en-US/firefox/addon/leechblock-ng/"},
+        {"text": "Use Discord Canary in Nightly at canary.discord.com, with your normal account. If you block Discord with a browser site blocker, skip the Canary desktop app, which would get around it, and check canary.discord.com is blocked too."},
+        {"text": "Use both for normal things. When something breaks, check it again in normal Firefox or discord.com. If that works, it is a new bug in the test build."},
+        {"text": "Search for an existing report, then write it with bug-reports.md: Firefox bugs go on Bugzilla, Discord bugs through the bug report form linked from the testing clients page."},
+        {"text": "Finished: you have used both test builds, Nightly blocks the same sites as normal Firefox if you use a blocker, and bug-reports.md has any bug you found."}
+      ]
+    },
+    {
+      "id": "distro-vm",
+      "section": "opensource",
+      "track": "Distro testing",
+      "title": "A Fedora VM on this Mac",
+      "level": "beginner",
+      "time": "1 evening",
+      "blurb": "Install Fedora Linux in a VM (virtual machine, a computer that runs as an app) on this Mac, small enough to delete and make again.",
+      "links": [
+        {"label": "VMware Fusion", "url": "https://www.vmware.com/products/desktop-hypervisor/workstation-and-fusion"},
+        {"label": "Fedora Workstation download", "url": "https://fedoraproject.org/workstation/download/"},
+        {"label": "UTM (free alternative)", "url": "https://getutm.app/"},
+        {"label": "UTM Fedora guide", "url": "https://docs.getutm.app/guides/fedora/"}
+      ],
+      "points": 35,
+      "unlock_points": 0,
+      "after": "oss-start",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "test-days.md",
+      "steps": [
+        {"text": "Disk space first: open System Settings > General > Storage. The VM needs about 15-20 GB plus a 3 GB ISO (the installer file), so keep 25 GB free."},
+        {"text": "Download the Fedora Workstation ISO for ARM aarch64 from Docs, not x86_64. An x86 image would run emulated (translated instruction by instruction) and very slowly on Apple Silicon.", "read": "https://fedoraproject.org/workstation/download/"},
+        {"text": "Install VMware Fusion (free) or UTM from Docs. In VMware Fusion choose File > New and install from the ISO. Pick the Arm Linux 64-bit type, 4 GB memory, 2 cores and a 20 GB disk that grows as used."},
+        {"text": "The Workstation installer has no software choices: it installs one fixed desktop. Keep its defaults and install nothing extra afterwards, which keeps the VM small. Once installed, delete the ISO and take no snapshots (saved copies of the VM), because they use more disk."},
+        {"text": "Linux basics, in the VM's own terminal: type sudo dnf upgrade --refresh to update. These are the same commands as Bandit and a home server."},
+        {"text": "Still in the VM, try systemctl status (running services), journalctl -b -p err (errors since boot) and df -h (disk use). Write what each shows in test-days.md under a Notes heading."},
+        {"text": "To free the space later, delete the VM in Fusion's Virtual Machine Library and empty the Bin. If Fusion causes trouble, UTM is the free alternative, with a Fedora guide in Docs.", "read": "https://docs.getutm.app/guides/fedora/"},
+        {"text": "Finished: Fedora boots in the VM, it is up to date, and the ISO is deleted."}
+      ]
+    },
+    {
+      "id": "distro-test-day",
+      "section": "opensource",
+      "track": "Distro testing",
+      "title": "Take part in a Fedora Test Day",
+      "level": "beginner",
+      "time": "one Test Day",
+      "blurb": "A Test Day is a day when Fedora asks everyone to test one feature of the next release and enter the results on one page.",
+      "links": [
+        {"label": "Fedora Test Days", "url": "https://fedoraproject.org/wiki/QA/Test_Days"},
+        {"label": "Test Day results app", "url": "https://testdays.fedoraproject.org/"},
+        {"label": "Fedora account", "url": "https://accounts.fedoraproject.org/"},
+        {"label": "Join Fedora QA", "url": "https://fedoraproject.org/wiki/QA/Join"},
+        {"label": "Red Hat Bugzilla", "url": "https://bugzilla.redhat.com/"}
+      ],
+      "points": 40,
+      "unlock_points": 0,
+      "after": "distro-vm",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "test-days.md",
+      "steps": [
+        {"text": "Make a Fedora account from Docs. Read Join Fedora QA (quality assurance, the team that tests releases).", "read": "https://accounts.fedoraproject.org/"},
+        {"text": "Open Fedora Test Days and pick an upcoming one that tests the desktop or something you use. Its page says which image to test with: pick a Test Day that offers an aarch64 image, and skip ones that only offer x86_64."},
+        {"text": "Make a fresh VM from that image the way A Fedora VM on this Mac did. A fresh VM means your earlier changes cannot hide or cause a bug."},
+        {"text": "Follow each test case's steps exactly, in order. Write down what you saw at each step."},
+        {"text": "Enter pass or fail for each test case on testdays.fedoraproject.org."},
+        {"text": "For a failure, file a bug on Red Hat Bugzilla using bug-reports.md, and add the bug link to your result."},
+        {"text": "Delete the VM afterwards. Add a row to test-days.md with the date, Test Day, image, result and bug links."},
+        {"text": "Finished: your results show on the Test Day's results page and test-days.md has the row."}
+      ]
+    },
+    {
+      "id": "distro-release-testing",
+      "section": "opensource",
+      "track": "Distro testing",
+      "title": "Test a Fedora release candidate",
+      "level": "beginner",
+      "time": "1-2 evenings",
+      "blurb": "Before each release Fedora checks a list of test cases on candidate builds. Fill in one result nobody has entered yet.",
+      "links": [
+        {"label": "Release validation test plan", "url": "https://fedoraproject.org/wiki/QA:Release_validation_test_plan"},
+        {"label": "Current test results", "url": "https://fedoraproject.org/wiki/Test_Results:Current_Summary"}
+      ],
+      "points": 45,
+      "unlock_points": 0,
+      "after": "distro-test-day",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "test-days.md",
+      "steps": [
+        {"text": "Read the Release validation test plan in Docs. Release validation means checking that a candidate compose (a test build of the whole release) passes every listed test case.", "read": "https://fedoraproject.org/wiki/QA:Release_validation_test_plan"},
+        {"text": "Open Current test results and find an aarch64 Workstation column with an empty result in a test case you can follow."},
+        {"text": "Download that exact compose ISO from the link on the page, and its CHECKSUM file. Check the ISO's hash matches the one in the CHECKSUM file: replace <iso-file>.", "command": "shasum -a 256 <iso-file>"},
+        {"text": "Make a fresh VM from that ISO and run that test case's steps exactly."},
+        {"text": "Add your result on the wiki page the way the test plan describes, with a bug link if it failed."},
+        {"text": "Delete the VM and the ISO. Add a row to test-days.md."},
+        {"text": "Finished: your result shows on the summary page and test-days.md has the row."}
+      ]
+    },
+    {
+      "id": "triage-reproduce",
+      "section": "opensource",
+      "track": "Triage",
+      "title": "Reproduce unconfirmed bugs",
+      "level": "beginner",
+      "time": "an evening at a time",
+      "blurb": "Check new bug reports so maintainers do not have to: follow the steps, say what happened, and they can act on it.",
+      "links": [
+        {"label": "SQLFluff bugs with no comments yet", "url": "https://github.com/sqlfluff/sqlfluff/issues?q=is%3Aissue%20state%3Aopen%20label%3Abug%20comments%3A0"},
+        {"label": "Firefox UNCONFIRMED bugs", "url": "https://bugzilla.mozilla.org/buglist.cgi?bug_status=UNCONFIRMED&product=Firefox"},
+        {"label": "Mozilla bug triage", "url": "https://firefox-source-docs.mozilla.org/bug-mgmt/"}
+      ],
+      "points": 35,
+      "unlock_points": 0,
+      "after": "bugs-good-report",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "triage.md",
+      "steps": [
+        {"text": "Triage is checking a new report so maintainers do not have to: does it reproduce, on which version, is it a duplicate. Read Mozilla bug triage in Docs for how one big project does it.", "read": "https://firefox-source-docs.mozilla.org/bug-mgmt/"},
+        {"text": "Open SQLFluff bugs with no comments yet, or Firefox UNCONFIRMED bugs, and pick one report whose steps you can follow."},
+        {"text": "For SQLFluff, make a venv (a private Python folder) and install the latest release, then follow the report's steps exactly. For Firefox, follow them in Nightly.", "command": "python3 -m venv .venv && source .venv/bin/activate && pip install sqlfluff"},
+        {"text": "Comment on the report: what you tried, the version and OS, and whether it reproduced. Be polite and stick to facts."},
+        {"text": "Never change a bug's status or labels yourself unless the project asks you to. Maintainers decide that."},
+        {"text": "Add a row to triage.md with the bug link, what you tried it on, whether it reproduced and what you commented."},
+        {"text": "Finished: one report has your comment and triage.md has its row."}
+      ]
+    },
+    {
+      "id": "code-sqlfluff-setup",
+      "section": "opensource",
+      "track": "First real contribution",
+      "title": "Set up SQLFluff for development",
+      "level": "uses-sql",
+      "time": "1-2 evenings",
+      "blurb": "SQLFluff is a Python SQL linter with many small, well-tested dialect fixes, a good first project if you know some SQL.",
+      "links": [
+        {"label": "SQLFluff", "url": "https://github.com/sqlfluff/sqlfluff"},
+        {"label": "SQLFluff CONTRIBUTING", "url": "https://github.com/sqlfluff/sqlfluff/blob/main/CONTRIBUTING.md"},
+        {"label": "SQLFluff dialects", "url": "https://docs.sqlfluff.com/en/stable/reference/dialects/"}
+      ],
+      "points": 40,
+      "unlock_points": 0,
+      "after": "first-contributions",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "contributions.md",
+      "steps": [
+        {"text": "Read SQLFluff CONTRIBUTING in Docs, including its rules on AI use. Write the rules you must follow in contributions.md under a SQLFluff heading.", "read": "https://github.com/sqlfluff/sqlfluff/blob/main/CONTRIBUTING.md"},
+        {"text": "Fork SQLFluff on github.com, then clone your fork: replace <your-username>.", "command": "git clone https://github.com/<your-username>/sqlfluff.git && cd sqlfluff"},
+        {"text": "Install tox (a tool that makes the test environments SQLFluff uses).", "command": "brew install tox"},
+        {"text": "Make the development venv and switch to it.", "command": "tox -e py --devenv .venv && source .venv/bin/activate"},
+        {"text": "Run one dialect's parse tests (the checks that SQL is split into the right parts).", "command": "python test/generate_parse_fixture_yml.py -d postgres"},
+        {"text": "Write a short .sql file of your own and lint it to see what SQLFluff reports: replace <file>.", "command": "sqlfluff lint <file> --dialect postgres"},
+        {"text": "Finished: the parse tests run and sqlfluff lint prints results for your file."}
+      ]
+    },
+    {
+      "id": "code-sqlfluff-dialect",
+      "section": "opensource",
+      "track": "First real contribution",
+      "title": "Fix a small SQLFluff dialect bug",
+      "level": "uses-sql",
+      "time": "1-2 weekends",
+      "blurb": "Fix one parse error in a SQL dialect such as PostgreSQL or SQLite, with a test, in a pull request a maintainer can merge.",
+      "links": [
+        {"label": "SQLFluff good first issues", "url": "https://github.com/sqlfluff/sqlfluff/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22good%20first%20issue%22"},
+        {"label": "SQLFluff dialect bugs", "url": "https://github.com/sqlfluff/sqlfluff/issues?q=is%3Aissue%20state%3Aopen%20label%3Adialect"}
+      ],
+      "points": 60,
+      "unlock_points": 0,
+      "after": "code-sqlfluff-setup",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "contributions.md",
+      "steps": [
+        {"text": "Open SQLFluff dialect bugs in Docs and pick a parse error in a dialect you have used, or one with clear docs. Read its comments to check nobody is already working on it.", "read": "https://github.com/sqlfluff/sqlfluff/issues?q=is%3Aissue%20state%3Aopen%20label%3Adialect"},
+        {"text": "Comment that you would like to work on it and wait for a maintainer to answer."},
+        {"text": "On a new branch, add the SQL that fails as a fixture (a test input file) under test/fixtures/dialects/<dialect>/."},
+        {"text": "Regenerate that dialect's fixtures with the command from Set up SQLFluff for development and see the parse fail. That proves your test catches the bug: replace <dialect>.", "command": "python test/generate_parse_fixture_yml.py -d <dialect>"},
+        {"text": "Change the grammar in src/sqlfluff/dialects/dialect_<dialect>.py yourself until the fixture parses. Then regenerate the fixtures and run the dialect's tests: replace <dialect>.", "command": "tox -e py -- test/dialects -k <dialect>"},
+        {"text": "Open a small pull request that follows SQLFluff's template and links the issue."},
+        {"text": "Answer each review comment with a commit. Add a row to contributions.md with the issue, the pull request, its status and what you learned."},
+        {"text": "Finished: the pull request is merged or waiting on review with every comment answered."}
+      ]
+    },
+    {
+      "id": "code-docs-alternative",
+      "section": "opensource",
+      "track": "First real contribution",
+      "title": "Docs fix in a Python library you use",
+      "level": "uses-python",
+      "time": "1-2 evenings",
+      "blurb": "Fix a Python example or doc page you have used yourself in a library and found wrong or unclear.",
+      "links": [
+        {"label": "PyPI (each library's page links its docs and code)", "url": "https://pypi.org/"},
+        {"label": "How to Contribute to Open Source", "url": "https://opensource.guide/how-to-contribute/"}
+      ],
+      "points": 40,
+      "unlock_points": 0,
+      "after": "first-contributions",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "contributions.md",
+      "steps": [
+        {"text": "Think of a doc page or Python example in a library you use that was wrong, out of date or confusing when you used it."},
+        {"text": "Find that project's contributing page (its CONTRIBUTING file, linked from its PyPI page or repository) and write its rules in contributions.md."},
+        {"text": "Search the project's issues and pull requests to check nobody has reported or fixed it already."},
+        {"text": "Open an issue or comment on an existing one that says what is wrong and what you would change, and wait for an answer."},
+        {"text": "Fork, clone, branch, make the fix and check it the way the contributing page says, then open the pull request."},
+        {"text": "Finished: the pull request is open and contributions.md has its row."}
+      ]
+    },
+    {
+      "id": "code-next-issues",
+      "section": "opensource",
+      "track": "First real contribution",
+      "title": "Find your next issue",
+      "level": "beginner",
+      "time": "whenever you want the next one",
+      "blurb": "How to pick the next issue yourself, in a project you use, without waiting for a list.",
+      "links": [
+        {"label": "goodfirstissue.dev", "url": "https://goodfirstissue.dev/"},
+        {"label": "Up For Grabs", "url": "https://up-for-grabs.net/"}
+      ],
+      "points": 20,
+      "unlock_points": 0,
+      "after": "code-sqlfluff-dialect",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "contributions.md",
+      "steps": [
+        {"text": "Open goodfirstissue.dev in Docs and filter by Python. Do the same on Up For Grabs.", "read": "https://goodfirstissue.dev/"},
+        {"text": "Prefer projects you already use: you know what they should do, so you spot what is wrong."},
+        {"text": "Before picking an issue, read all its comments and linked pull requests for someone already working on it."},
+        {"text": "Keep your profile to a few good pull requests rather than many tiny ones. One merged fix with a test says more than ten typo fixes."},
+        {"text": "Finished: contributions.md lists your next issue and why you picked it."}
+      ]
+    },
+    {
+      "id": "code-packaging",
+      "section": "opensource",
+      "track": "First real contribution",
+      "title": "Later: Linux packaging",
+      "level": "beginner",
+      "time": "when you are ready",
+      "blurb": "A reading activity about how Linux distributions package software, for when you want to work on a distro itself.",
+      "links": [
+        {"label": "AUR submission guidelines", "url": "https://wiki.archlinux.org/title/AUR_submission_guidelines"},
+        {"label": "AUR", "url": "https://aur.archlinux.org/"},
+        {"label": "Fedora package maintainer docs", "url": "https://docs.fedoraproject.org/en-US/package-maintainers/"}
+      ],
+      "points": 30,
+      "unlock_points": 0,
+      "after": "code-sqlfluff-dialect",
+      "folder": "oss-notes",
+      "template": "oss-notebook",
+      "setup": [
+        {"kind": "scaffold"}
+      ],
+      "run_command": null,
+      "open_file": "contributions.md",
+      "steps": [
+        {"text": "A package is a program plus the instructions a distro uses to build, install and update it. Read Fedora package maintainer docs in Docs for what a maintainer does.", "read": "https://docs.fedoraproject.org/en-US/package-maintainers/"},
+        {"text": "Read AUR submission guidelines. The AUR (Arch User Repository) takes packages from anyone; Fedora packages need a sponsor (an experienced packager who vouches for you) and a review."},
+        {"text": "In your Fedora VM, rebuild one existing Fedora package from its source package by following the maintainer docs."},
+        {"text": "In contributions.md, write what you would need to learn before maintaining a package yourself."},
+        {"text": "Finished: you have rebuilt one package and contributions.md lists what you would need."}
+      ]
+    }
+  ]
+}

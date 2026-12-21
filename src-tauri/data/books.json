@@ -1,0 +1,187 @@
+{
+  "books": [
+    {
+      "id": "say-nothing",
+      "title": "Say Nothing: A True Story of Murder and Memory in Northern Ireland",
+      "author": "Patrick Radden Keefe",
+      "goodreads_avg": 4.47,
+      "goodreads_url": "https://www.goodreads.com/book/show/40163119",
+      "verified_on": "2026-12-18",
+      "why": "A gripping true story of the Troubles in Northern Ireland, told through the people who lived it."
+    },
+    {
+      "id": "spy-and-the-traitor",
+      "title": "The Spy and the Traitor: The Greatest Espionage Story of the Cold War",
+      "author": "Ben Macintyre",
+      "goodreads_avg": 4.51,
+      "goodreads_url": "https://www.goodreads.com/book/show/37542581",
+      "verified_on": "2026-12-18",
+      "why": "A KGB officer secretly working for MI6. A true story told at the pace of a spy novel."
+    },
+    {
+      "id": "bad-blood",
+      "title": "Bad Blood: Secrets and Lies in a Silicon Valley Startup",
+      "author": "John Carreyrou",
+      "goodreads_avg": 4.4,
+      "goodreads_url": "https://www.goodreads.com/book/show/37976541",
+      "verified_on": "2026-12-18",
+      "why": "The Theranos fraud, told by the journalist who exposed it."
+    },
+    {
+      "id": "chip-war",
+      "title": "Chip War: The Fight for the World's Most Critical Technology",
+      "author": "Chris Miller",
+      "goodreads_avg": 4.37,
+      "goodreads_url": "https://www.goodreads.com/book/show/60321447",
+      "verified_on": "2026-12-18",
+      "why": "Economic history of semiconductors and the geopolitics around them."
+    },
+    {
+      "id": "sandworm",
+      "title": "Sandworm: A New Era of Cyberwar and the Hunt for the Kremlin's Most Dangerous Hackers",
+      "author": "Andy Greenberg",
+      "goodreads_avg": 4.33,
+      "goodreads_url": "https://www.goodreads.com/book/show/41436213",
+      "verified_on": "2026-12-18",
+      "why": "A detective story about the hackers who switched off Ukraine's power grid."
+    },
+    {
+      "id": "big-short",
+      "title": "The Big Short: Inside the Doomsday Machine",
+      "author": "Michael Lewis",
+      "goodreads_avg": 4.31,
+      "goodreads_url": "https://www.goodreads.com/book/show/26889576",
+      "verified_on": "2026-12-18",
+      "why": "The 2008 crash through the handful of oddballs who saw it coming. Explains the mortgage bonds behind the crash in plain terms."
+    },
+    {
+      "id": "when-genius-failed",
+      "title": "When Genius Failed: The Rise and Fall of Long-Term Capital Management",
+      "author": "Roger Lowenstein",
+      "goodreads_avg": 4.2,
+      "goodreads_url": "https://www.goodreads.com/book/show/10669",
+      "verified_on": "2026-12-18",
+      "why": "Nobel-winning economists build a hedge fund and blow it up. Shows what overconfidence in models costs."
+    },
+    {
+      "id": "cuckoos-egg",
+      "title": "The Cuckoo's Egg: Tracking a Spy Through the Maze of Computer Espionage",
+      "author": "Clifford Stoll",
+      "goodreads_avg": 4.28,
+      "goodreads_url": "https://www.goodreads.com/book/show/18154",
+      "verified_on": "2026-12-18",
+      "why": "An astronomer chases a 75-cent accounting error and ends up catching a KGB-paid hacker. The networking is explained as the story needs it."
+    },
+    {
+      "id": "lords-of-finance",
+      "title": "Lords of Finance: The Bankers Who Broke the World",
+      "author": "Liaquat Ahamed",
+      "goodreads_avg": 4.04,
+      "goodreads_url": "https://www.goodreads.com/book/show/6025160",
+      "verified_on": "2026-12-18",
+      "why": "Four central bankers and the road to the Great Depression."
+    }
+  ],
+  "graded_readers": [
+    {
+      "id": "fr-olly-richards-beginners",
+      "language": "fr",
+      "level": "A1-A2",
+      "title": "Short Stories in French for Beginners",
+      "author": "Olly Richards",
+      "goodreads_avg": 4.03,
+      "goodreads_url": "https://www.goodreads.com/book/show/39324214",
+      "verified_on": "2026-12-18"
+    },
+    {
+      "id": "fr-lingo-mastery-beginners",
+      "language": "fr",
+      "level": "A1-A2",
+      "title": "French Short Stories for Beginners: 20 Captivating Short Stories to Learn French & Grow Your Vocabulary the Fun Way!",
+      "author": "Lingo Mastery",
+      "goodreads_avg": 4.03,
+      "goodreads_url": "https://www.goodreads.com/book/show/40553771",
+      "verified_on": "2026-12-18"
+    },
+    {
+      "id": "ru-lingo-mastery-beginners",
+      "language": "ru",
+      "level": "A1-A2",
+      "title": "Russian Short Stories for Beginners: 20 Captivating Short Stories to Learn Russian & Grow Your Vocabulary the Fun Way!",
+      "author": "Lingo Mastery",
+      "goodreads_avg": 4.11,
+      "goodreads_url": "https://www.goodreads.com/book/show/49013059",
+      "verified_on": "2026-12-18"
+    },
+    {
+      "id": "ru-lingo-mastery-beginners-2",
+      "language": "ru",
+      "level": "A1-A2",
+      "title": "Russian Short Stories for Beginners Volume 2",
+      "author": "Lingo Mastery",
+      "goodreads_avg": 4.42,
+      "goodreads_url": "https://www.goodreads.com/book/show/58046199",
+      "verified_on": "2026-12-18"
+    },
+    {
+      "id": "es-olly-richards-beginners",
+      "language": "es",
+      "level": "A1-B1",
+      "title": "Spanish Short Stories For Beginners: 8 Unconventional Short Stories to Grow Your Vocabulary and Learn Spanish the Fun Way!",
+      "author": "Olly Richards",
+      "goodreads_avg": 4.04,
+      "goodreads_url": "https://www.goodreads.com/book/show/25796114",
+      "verified_on": "2026-12-21"
+    },
+    {
+      "id": "es-olly-richards-beginners-2",
+      "language": "es",
+      "level": "A1-B1",
+      "title": "Spanish Short Stories For Beginners Volume 2: 8 More Unconventional Short Stories to Grow Your Vocabulary and Learn Spanish the Fun Way!",
+      "author": "Olly Richards",
+      "goodreads_avg": 4.26,
+      "goodreads_url": "https://www.goodreads.com/book/show/28271171",
+      "verified_on": "2026-12-20"
+    },
+    {
+      "id": "de-lingo-mastery-beginners",
+      "language": "de",
+      "level": "A1-A2",
+      "title": "German Short Stories For Beginners: 20 Captivating Short Stories To Learn German & Grow Your Vocabulary The Fun Way!",
+      "author": "Lingo Mastery",
+      "goodreads_avg": 4.1,
+      "goodreads_url": "https://www.goodreads.com/book/show/44086464",
+      "verified_on": "2026-12-20"
+    },
+    {
+      "id": "de-learn-like-a-native-beginners-1",
+      "language": "de",
+      "level": "A1-A2",
+      "title": "German Short Stories for Beginners Book 1",
+      "author": "Learn Like a Native",
+      "goodreads_avg": 4.06,
+      "goodreads_url": "https://www.goodreads.com/book/show/54816363",
+      "verified_on": "2026-12-20"
+    },
+    {
+      "id": "it-olly-richards-beginners-2",
+      "language": "it",
+      "level": "A1-B1",
+      "title": "Italian Short Stories For Beginners Volume 2: 8 More Unconventional Short Stories to Grow Your Vocabulary and Learn Italian the Fun Way!",
+      "author": "Olly Richards",
+      "goodreads_avg": 4.14,
+      "goodreads_url": "https://www.goodreads.com/book/show/31368930",
+      "verified_on": "2026-12-20"
+    },
+    {
+      "id": "it-lingo-mastery-beginners",
+      "language": "it",
+      "level": "A1-A2",
+      "title": "Italian Short Stories for Beginners: 20 Captivating Short Stories to Learn Italian & Grow Your Vocabulary the Fun Way!",
+      "author": "Lingo Mastery",
+      "goodreads_avg": 4.4,
+      "goodreads_url": "https://www.goodreads.com/book/show/43017806",
+      "verified_on": "2026-12-21"
+    }
+  ]
+}

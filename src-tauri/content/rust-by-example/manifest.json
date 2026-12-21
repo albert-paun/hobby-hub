@@ -1,0 +1,1200 @@
+{
+  "id": "rust-by-example",
+  "title": "Rust by Example",
+  "short_title": "Rust by Example",
+  "attribution": "the Rust Community",
+  "licence": "MIT or Apache-2.0",
+  "licence_files": [
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "changes": "Converted to plain Markdown: hidden lines left out; examples are not editable or runnable here.",
+  "repo": "https://github.com/rust-lang/rust-by-example",
+  "commit": "8de6ff811315ac3a96ebe01d74057382e42ffdee",
+  "base_url": "https://doc.rust-lang.org/rust-by-example/",
+  "url_style": "html",
+  "index_page": "index",
+  "toc": [
+    {
+      "page": "index",
+      "title": "Introduction",
+      "depth": 0
+    },
+    {
+      "page": "hello",
+      "title": "Hello World",
+      "depth": 0,
+      "number": "1"
+    },
+    {
+      "page": "hello/comment",
+      "title": "Comments",
+      "depth": 1,
+      "number": "1.1"
+    },
+    {
+      "page": "hello/print",
+      "title": "Formatted print",
+      "depth": 1,
+      "number": "1.2"
+    },
+    {
+      "page": "hello/print/print_debug",
+      "title": "Debug",
+      "depth": 2,
+      "number": "1.2.1"
+    },
+    {
+      "page": "hello/print/print_display",
+      "title": "Display",
+      "depth": 2,
+      "number": "1.2.2"
+    },
+    {
+      "page": "hello/print/print_display/testcase_list",
+      "title": "Testcase: List",
+      "depth": 3,
+      "number": "1.2.2.1"
+    },
+    {
+      "page": "hello/print/fmt",
+      "title": "Formatting",
+      "depth": 2,
+      "number": "1.2.3"
+    },
+    {
+      "page": "primitives",
+      "title": "Primitives",
+      "depth": 0,
+      "number": "2"
+    },
+    {
+      "page": "primitives/literals",
+      "title": "Literals and operators",
+      "depth": 1,
+      "number": "2.1"
+    },
+    {
+      "page": "primitives/tuples",
+      "title": "Tuples",
+      "depth": 1,
+      "number": "2.2"
+    },
+    {
+      "page": "primitives/array",
+      "title": "Arrays and Slices",
+      "depth": 1,
+      "number": "2.3"
+    },
+    {
+      "page": "custom_types",
+      "title": "Custom Types",
+      "depth": 0,
+      "number": "3"
+    },
+    {
+      "page": "custom_types/structs",
+      "title": "Structures",
+      "depth": 1,
+      "number": "3.1"
+    },
+    {
+      "page": "custom_types/enum",
+      "title": "Enums",
+      "depth": 1,
+      "number": "3.2"
+    },
+    {
+      "page": "custom_types/enum/enum_use",
+      "title": "use",
+      "depth": 2,
+      "number": "3.2.1"
+    },
+    {
+      "page": "custom_types/enum/c_like",
+      "title": "C-like",
+      "depth": 2,
+      "number": "3.2.2"
+    },
+    {
+      "page": "custom_types/enum/testcase_linked_list",
+      "title": "Testcase: linked-list",
+      "depth": 2,
+      "number": "3.2.3"
+    },
+    {
+      "page": "custom_types/constants",
+      "title": "constants",
+      "depth": 1,
+      "number": "3.3"
+    },
+    {
+      "page": "variable_bindings",
+      "title": "Variable Bindings",
+      "depth": 0,
+      "number": "4"
+    },
+    {
+      "page": "variable_bindings/mut",
+      "title": "Mutability",
+      "depth": 1,
+      "number": "4.1"
+    },
+    {
+      "page": "variable_bindings/scope",
+      "title": "Scope and Shadowing",
+      "depth": 1,
+      "number": "4.2"
+    },
+    {
+      "page": "variable_bindings/declare",
+      "title": "Declare first",
+      "depth": 1,
+      "number": "4.3"
+    },
+    {
+      "page": "variable_bindings/freeze",
+      "title": "Freezing",
+      "depth": 1,
+      "number": "4.4"
+    },
+    {
+      "page": "types",
+      "title": "Types",
+      "depth": 0,
+      "number": "5"
+    },
+    {
+      "page": "types/cast",
+      "title": "Casting",
+      "depth": 1,
+      "number": "5.1"
+    },
+    {
+      "page": "types/literals",
+      "title": "Literals",
+      "depth": 1,
+      "number": "5.2"
+    },
+    {
+      "page": "types/inference",
+      "title": "Inference",
+      "depth": 1,
+      "number": "5.3"
+    },
+    {
+      "page": "types/alias",
+      "title": "Aliasing",
+      "depth": 1,
+      "number": "5.4"
+    },
+    {
+      "page": "conversion",
+      "title": "Conversion",
+      "depth": 0,
+      "number": "6"
+    },
+    {
+      "page": "conversion/from_into",
+      "title": "From and Into",
+      "depth": 1,
+      "number": "6.1"
+    },
+    {
+      "page": "conversion/try_from_try_into",
+      "title": "TryFrom and TryInto",
+      "depth": 1,
+      "number": "6.2"
+    },
+    {
+      "page": "conversion/string",
+      "title": "To and from Strings",
+      "depth": 1,
+      "number": "6.3"
+    },
+    {
+      "page": "expression",
+      "title": "Expressions",
+      "depth": 0,
+      "number": "7"
+    },
+    {
+      "page": "flow_control",
+      "title": "Flow of Control",
+      "depth": 0,
+      "number": "8"
+    },
+    {
+      "page": "flow_control/if_else",
+      "title": "if/else",
+      "depth": 1,
+      "number": "8.1"
+    },
+    {
+      "page": "flow_control/loop",
+      "title": "loop",
+      "depth": 1,
+      "number": "8.2"
+    },
+    {
+      "page": "flow_control/loop/nested",
+      "title": "Nesting and labels",
+      "depth": 2,
+      "number": "8.2.1"
+    },
+    {
+      "page": "flow_control/loop/return",
+      "title": "Returning from loops",
+      "depth": 2,
+      "number": "8.2.2"
+    },
+    {
+      "page": "flow_control/while",
+      "title": "while",
+      "depth": 1,
+      "number": "8.3"
+    },
+    {
+      "page": "flow_control/for",
+      "title": "for and range",
+      "depth": 1,
+      "number": "8.4"
+    },
+    {
+      "page": "flow_control/match",
+      "title": "match",
+      "depth": 1,
+      "number": "8.5"
+    },
+    {
+      "page": "flow_control/match/destructuring",
+      "title": "Destructuring",
+      "depth": 2,
+      "number": "8.5.1"
+    },
+    {
+      "page": "flow_control/match/destructuring/destructure_tuple",
+      "title": "tuples",
+      "depth": 3,
+      "number": "8.5.1.1"
+    },
+    {
+      "page": "flow_control/match/destructuring/destructure_slice",
+      "title": "arrays/slices",
+      "depth": 3,
+      "number": "8.5.1.2"
+    },
+    {
+      "page": "flow_control/match/destructuring/destructure_enum",
+      "title": "enums",
+      "depth": 3,
+      "number": "8.5.1.3"
+    },
+    {
+      "page": "flow_control/match/destructuring/destructure_pointers",
+      "title": "pointers/ref",
+      "depth": 3,
+      "number": "8.5.1.4"
+    },
+    {
+      "page": "flow_control/match/destructuring/destructure_structures",
+      "title": "structs",
+      "depth": 3,
+      "number": "8.5.1.5"
+    },
+    {
+      "page": "flow_control/match/guard",
+      "title": "Guards",
+      "depth": 2,
+      "number": "8.5.2"
+    },
+    {
+      "page": "flow_control/match/binding",
+      "title": "Binding",
+      "depth": 2,
+      "number": "8.5.3"
+    },
+    {
+      "page": "flow_control/if_let",
+      "title": "if let",
+      "depth": 1,
+      "number": "8.6"
+    },
+    {
+      "page": "flow_control/let_else",
+      "title": "let-else",
+      "depth": 1,
+      "number": "8.7"
+    },
+    {
+      "page": "flow_control/while_let",
+      "title": "while let",
+      "depth": 1,
+      "number": "8.8"
+    },
+    {
+      "page": "fn",
+      "title": "Functions",
+      "depth": 0,
+      "number": "9"
+    },
+    {
+      "page": "fn/methods",
+      "title": "Methods",
+      "depth": 1,
+      "number": "9.1"
+    },
+    {
+      "page": "fn/closures",
+      "title": "Closures",
+      "depth": 1,
+      "number": "9.2"
+    },
+    {
+      "page": "fn/closures/capture",
+      "title": "Capturing",
+      "depth": 2,
+      "number": "9.2.1"
+    },
+    {
+      "page": "fn/closures/input_parameters",
+      "title": "As input parameters",
+      "depth": 2,
+      "number": "9.2.2"
+    },
+    {
+      "page": "fn/closures/anonymity",
+      "title": "Type anonymity",
+      "depth": 2,
+      "number": "9.2.3"
+    },
+    {
+      "page": "fn/closures/input_functions",
+      "title": "Input functions",
+      "depth": 2,
+      "number": "9.2.4"
+    },
+    {
+      "page": "fn/closures/output_parameters",
+      "title": "As output parameters",
+      "depth": 2,
+      "number": "9.2.5"
+    },
+    {
+      "page": "fn/closures/closure_examples",
+      "title": "Examples in std",
+      "depth": 2,
+      "number": "9.2.6"
+    },
+    {
+      "page": "fn/closures/closure_examples/iter_any",
+      "title": "Iterator::any",
+      "depth": 3,
+      "number": "9.2.6.1"
+    },
+    {
+      "page": "fn/closures/closure_examples/iter_find",
+      "title": "Searching through iterators",
+      "depth": 3,
+      "number": "9.2.6.2"
+    },
+    {
+      "page": "fn/hof",
+      "title": "Higher Order Functions",
+      "depth": 1,
+      "number": "9.3"
+    },
+    {
+      "page": "fn/diverging",
+      "title": "Diverging functions",
+      "depth": 1,
+      "number": "9.4"
+    },
+    {
+      "page": "mod",
+      "title": "Modules",
+      "depth": 0,
+      "number": "10"
+    },
+    {
+      "page": "mod/visibility",
+      "title": "Visibility",
+      "depth": 1,
+      "number": "10.1"
+    },
+    {
+      "page": "mod/struct_visibility",
+      "title": "Struct visibility",
+      "depth": 1,
+      "number": "10.2"
+    },
+    {
+      "page": "mod/use",
+      "title": "The use declaration",
+      "depth": 1,
+      "number": "10.3"
+    },
+    {
+      "page": "mod/super",
+      "title": "super and self",
+      "depth": 1,
+      "number": "10.4"
+    },
+    {
+      "page": "mod/split",
+      "title": "File hierarchy",
+      "depth": 1,
+      "number": "10.5"
+    },
+    {
+      "page": "crates",
+      "title": "Crates",
+      "depth": 0,
+      "number": "11"
+    },
+    {
+      "page": "crates/lib",
+      "title": "Creating a Library",
+      "depth": 1,
+      "number": "11.1"
+    },
+    {
+      "page": "crates/using_lib",
+      "title": "Using a Library",
+      "depth": 1,
+      "number": "11.2"
+    },
+    {
+      "page": "cargo",
+      "title": "Cargo",
+      "depth": 0,
+      "number": "12"
+    },
+    {
+      "page": "cargo/deps",
+      "title": "Dependencies",
+      "depth": 1,
+      "number": "12.1"
+    },
+    {
+      "page": "cargo/conventions",
+      "title": "Conventions",
+      "depth": 1,
+      "number": "12.2"
+    },
+    {
+      "page": "cargo/test",
+      "title": "Tests",
+      "depth": 1,
+      "number": "12.3"
+    },
+    {
+      "page": "cargo/build_scripts",
+      "title": "Build Scripts",
+      "depth": 1,
+      "number": "12.4"
+    },
+    {
+      "page": "attribute",
+      "title": "Attributes",
+      "depth": 0,
+      "number": "13"
+    },
+    {
+      "page": "attribute/unused",
+      "title": "dead_code",
+      "depth": 1,
+      "number": "13.1"
+    },
+    {
+      "page": "attribute/crate",
+      "title": "Crates",
+      "depth": 1,
+      "number": "13.2"
+    },
+    {
+      "page": "attribute/cfg",
+      "title": "cfg",
+      "depth": 1,
+      "number": "13.3"
+    },
+    {
+      "page": "attribute/cfg/custom",
+      "title": "Custom",
+      "depth": 2,
+      "number": "13.3.1"
+    },
+    {
+      "page": "generics",
+      "title": "Generics",
+      "depth": 0,
+      "number": "14"
+    },
+    {
+      "page": "generics/gen_fn",
+      "title": "Functions",
+      "depth": 1,
+      "number": "14.1"
+    },
+    {
+      "page": "generics/impl",
+      "title": "Implementation",
+      "depth": 1,
+      "number": "14.2"
+    },
+    {
+      "page": "generics/gen_trait",
+      "title": "Traits",
+      "depth": 1,
+      "number": "14.3"
+    },
+    {
+      "page": "generics/bounds",
+      "title": "Bounds",
+      "depth": 1,
+      "number": "14.4"
+    },
+    {
+      "page": "generics/bounds/testcase_empty",
+      "title": "Testcase: empty bounds",
+      "depth": 2,
+      "number": "14.4.1"
+    },
+    {
+      "page": "generics/multi_bounds",
+      "title": "Multiple bounds",
+      "depth": 1,
+      "number": "14.5"
+    },
+    {
+      "page": "generics/where",
+      "title": "Where clauses",
+      "depth": 1,
+      "number": "14.6"
+    },
+    {
+      "page": "generics/new_types",
+      "title": "New Type Idiom",
+      "depth": 1,
+      "number": "14.7"
+    },
+    {
+      "page": "generics/assoc_items",
+      "title": "Associated items",
+      "depth": 1,
+      "number": "14.8"
+    },
+    {
+      "page": "generics/assoc_items/the_problem",
+      "title": "The Problem",
+      "depth": 2,
+      "number": "14.8.1"
+    },
+    {
+      "page": "generics/assoc_items/types",
+      "title": "Associated types",
+      "depth": 2,
+      "number": "14.8.2"
+    },
+    {
+      "page": "generics/phantom",
+      "title": "Phantom type parameters",
+      "depth": 1,
+      "number": "14.9"
+    },
+    {
+      "page": "generics/phantom/testcase_units",
+      "title": "Testcase: unit clarification",
+      "depth": 2,
+      "number": "14.9.1"
+    },
+    {
+      "page": "scope",
+      "title": "Scoping rules",
+      "depth": 0,
+      "number": "15"
+    },
+    {
+      "page": "scope/raii",
+      "title": "RAII",
+      "depth": 1,
+      "number": "15.1"
+    },
+    {
+      "page": "scope/move",
+      "title": "Ownership and moves",
+      "depth": 1,
+      "number": "15.2"
+    },
+    {
+      "page": "scope/move/mut",
+      "title": "Mutability",
+      "depth": 2,
+      "number": "15.2.1"
+    },
+    {
+      "page": "scope/move/partial_move",
+      "title": "Partial moves",
+      "depth": 2,
+      "number": "15.2.2"
+    },
+    {
+      "page": "scope/borrow",
+      "title": "Borrowing",
+      "depth": 1,
+      "number": "15.3"
+    },
+    {
+      "page": "scope/borrow/mut",
+      "title": "Mutability",
+      "depth": 2,
+      "number": "15.3.1"
+    },
+    {
+      "page": "scope/borrow/alias",
+      "title": "Aliasing",
+      "depth": 2,
+      "number": "15.3.2"
+    },
+    {
+      "page": "scope/borrow/ref",
+      "title": "The ref pattern",
+      "depth": 2,
+      "number": "15.3.3"
+    },
+    {
+      "page": "scope/lifetime",
+      "title": "Lifetimes",
+      "depth": 1,
+      "number": "15.4"
+    },
+    {
+      "page": "scope/lifetime/explicit",
+      "title": "Explicit annotation",
+      "depth": 2,
+      "number": "15.4.1"
+    },
+    {
+      "page": "scope/lifetime/fn",
+      "title": "Functions",
+      "depth": 2,
+      "number": "15.4.2"
+    },
+    {
+      "page": "scope/lifetime/methods",
+      "title": "Methods",
+      "depth": 2,
+      "number": "15.4.3"
+    },
+    {
+      "page": "scope/lifetime/struct",
+      "title": "Structs",
+      "depth": 2,
+      "number": "15.4.4"
+    },
+    {
+      "page": "scope/lifetime/trait",
+      "title": "Traits",
+      "depth": 2,
+      "number": "15.4.5"
+    },
+    {
+      "page": "scope/lifetime/lifetime_bounds",
+      "title": "Bounds",
+      "depth": 2,
+      "number": "15.4.6"
+    },
+    {
+      "page": "scope/lifetime/lifetime_coercion",
+      "title": "Coercion",
+      "depth": 2,
+      "number": "15.4.7"
+    },
+    {
+      "page": "scope/lifetime/static_lifetime",
+      "title": "Static",
+      "depth": 2,
+      "number": "15.4.8"
+    },
+    {
+      "page": "scope/lifetime/elision",
+      "title": "Elision",
+      "depth": 2,
+      "number": "15.4.9"
+    },
+    {
+      "page": "trait",
+      "title": "Traits",
+      "depth": 0,
+      "number": "16"
+    },
+    {
+      "page": "trait/derive",
+      "title": "Derive",
+      "depth": 1,
+      "number": "16.1"
+    },
+    {
+      "page": "trait/dyn",
+      "title": "Returning Traits with dyn",
+      "depth": 1,
+      "number": "16.2"
+    },
+    {
+      "page": "trait/ops",
+      "title": "Operator Overloading",
+      "depth": 1,
+      "number": "16.3"
+    },
+    {
+      "page": "trait/drop",
+      "title": "Drop",
+      "depth": 1,
+      "number": "16.4"
+    },
+    {
+      "page": "trait/iter",
+      "title": "Iterators",
+      "depth": 1,
+      "number": "16.5"
+    },
+    {
+      "page": "trait/impl_trait",
+      "title": "impl Trait",
+      "depth": 1,
+      "number": "16.6"
+    },
+    {
+      "page": "trait/clone",
+      "title": "Clone",
+      "depth": 1,
+      "number": "16.7"
+    },
+    {
+      "page": "trait/supertraits",
+      "title": "Supertraits",
+      "depth": 1,
+      "number": "16.8"
+    },
+    {
+      "page": "trait/disambiguating",
+      "title": "Disambiguating overlapping traits",
+      "depth": 1,
+      "number": "16.9"
+    },
+    {
+      "page": "macros",
+      "title": "macro_rules!",
+      "depth": 0,
+      "number": "17"
+    },
+    {
+      "page": "macros/syntax",
+      "title": "Syntax",
+      "depth": 1,
+      "number": "17.1"
+    },
+    {
+      "page": "macros/designators",
+      "title": "Designators",
+      "depth": 2,
+      "number": "17.1.1"
+    },
+    {
+      "page": "macros/overload",
+      "title": "Overload",
+      "depth": 2,
+      "number": "17.1.2"
+    },
+    {
+      "page": "macros/repeat",
+      "title": "Repeat",
+      "depth": 2,
+      "number": "17.1.3"
+    },
+    {
+      "page": "macros/dry",
+      "title": "DRY (Don't Repeat Yourself)",
+      "depth": 1,
+      "number": "17.2"
+    },
+    {
+      "page": "macros/dsl",
+      "title": "DSL (Domain Specific Languages)",
+      "depth": 1,
+      "number": "17.3"
+    },
+    {
+      "page": "macros/variadics",
+      "title": "Variadics",
+      "depth": 1,
+      "number": "17.4"
+    },
+    {
+      "page": "error",
+      "title": "Error handling",
+      "depth": 0,
+      "number": "18"
+    },
+    {
+      "page": "error/panic",
+      "title": "panic",
+      "depth": 1,
+      "number": "18.1"
+    },
+    {
+      "page": "error/abort_unwind",
+      "title": "abort & unwind",
+      "depth": 1,
+      "number": "18.2"
+    },
+    {
+      "page": "error/option_unwrap",
+      "title": "Option & unwrap",
+      "depth": 1,
+      "number": "18.3"
+    },
+    {
+      "page": "error/option_unwrap/question_mark",
+      "title": "Unpacking options with ?",
+      "depth": 2,
+      "number": "18.3.1"
+    },
+    {
+      "page": "error/option_unwrap/map",
+      "title": "Combinators: map",
+      "depth": 2,
+      "number": "18.3.2"
+    },
+    {
+      "page": "error/option_unwrap/and_then",
+      "title": "Combinators: and_then",
+      "depth": 2,
+      "number": "18.3.3"
+    },
+    {
+      "page": "error/option_unwrap/defaults",
+      "title": "Defaults: or, or_else, get_or_insert, get_or_insert_with",
+      "depth": 2,
+      "number": "18.3.4"
+    },
+    {
+      "page": "error/result",
+      "title": "Result",
+      "depth": 1,
+      "number": "18.4"
+    },
+    {
+      "page": "error/result/result_map",
+      "title": "map for Result",
+      "depth": 2,
+      "number": "18.4.1"
+    },
+    {
+      "page": "error/result/result_alias",
+      "title": "aliases for Result",
+      "depth": 2,
+      "number": "18.4.2"
+    },
+    {
+      "page": "error/result/early_returns",
+      "title": "Early returns",
+      "depth": 2,
+      "number": "18.4.3"
+    },
+    {
+      "page": "error/result/enter_question_mark",
+      "title": "Introducing ?",
+      "depth": 2,
+      "number": "18.4.4"
+    },
+    {
+      "page": "error/multiple_error_types",
+      "title": "Multiple error types",
+      "depth": 1,
+      "number": "18.5"
+    },
+    {
+      "page": "error/multiple_error_types/option_result",
+      "title": "Pulling Results out of Options",
+      "depth": 2,
+      "number": "18.5.1"
+    },
+    {
+      "page": "error/multiple_error_types/define_error_type",
+      "title": "Defining an error type",
+      "depth": 2,
+      "number": "18.5.2"
+    },
+    {
+      "page": "error/multiple_error_types/boxing_errors",
+      "title": "Boxing errors",
+      "depth": 2,
+      "number": "18.5.3"
+    },
+    {
+      "page": "error/multiple_error_types/reenter_question_mark",
+      "title": "Other uses of ?",
+      "depth": 2,
+      "number": "18.5.4"
+    },
+    {
+      "page": "error/multiple_error_types/wrap_error",
+      "title": "Wrapping errors",
+      "depth": 2,
+      "number": "18.5.5"
+    },
+    {
+      "page": "error/iter_result",
+      "title": "Iterating over Results",
+      "depth": 1,
+      "number": "18.6"
+    },
+    {
+      "page": "std",
+      "title": "Std library types",
+      "depth": 0,
+      "number": "19"
+    },
+    {
+      "page": "std/box",
+      "title": "Box, stack and heap",
+      "depth": 1,
+      "number": "19.1"
+    },
+    {
+      "page": "std/vec",
+      "title": "Vectors",
+      "depth": 1,
+      "number": "19.2"
+    },
+    {
+      "page": "std/str",
+      "title": "Strings",
+      "depth": 1,
+      "number": "19.3"
+    },
+    {
+      "page": "std/option",
+      "title": "Option",
+      "depth": 1,
+      "number": "19.4"
+    },
+    {
+      "page": "std/result",
+      "title": "Result",
+      "depth": 1,
+      "number": "19.5"
+    },
+    {
+      "page": "std/result/question_mark",
+      "title": "?",
+      "depth": 2,
+      "number": "19.5.1"
+    },
+    {
+      "page": "std/panic",
+      "title": "panic!",
+      "depth": 1,
+      "number": "19.6"
+    },
+    {
+      "page": "std/hash",
+      "title": "HashMap",
+      "depth": 1,
+      "number": "19.7"
+    },
+    {
+      "page": "std/hash/alt_key_types",
+      "title": "Alternate/custom key types",
+      "depth": 2,
+      "number": "19.7.1"
+    },
+    {
+      "page": "std/hash/hashset",
+      "title": "HashSet",
+      "depth": 2,
+      "number": "19.7.2"
+    },
+    {
+      "page": "std/rc",
+      "title": "Rc",
+      "depth": 1,
+      "number": "19.8"
+    },
+    {
+      "page": "std/arc",
+      "title": "Arc",
+      "depth": 1,
+      "number": "19.9"
+    },
+    {
+      "page": "std_misc",
+      "title": "Std misc",
+      "depth": 0,
+      "number": "20"
+    },
+    {
+      "page": "std_misc/threads",
+      "title": "Threads",
+      "depth": 1,
+      "number": "20.1"
+    },
+    {
+      "page": "std_misc/threads/testcase_mapreduce",
+      "title": "Testcase: map-reduce",
+      "depth": 2,
+      "number": "20.1.1"
+    },
+    {
+      "page": "std_misc/channels",
+      "title": "Channels",
+      "depth": 1,
+      "number": "20.2"
+    },
+    {
+      "page": "std_misc/path",
+      "title": "Path",
+      "depth": 1,
+      "number": "20.3"
+    },
+    {
+      "page": "std_misc/file",
+      "title": "File I/O",
+      "depth": 1,
+      "number": "20.4"
+    },
+    {
+      "page": "std_misc/file/open",
+      "title": "open",
+      "depth": 2,
+      "number": "20.4.1"
+    },
+    {
+      "page": "std_misc/file/create",
+      "title": "create",
+      "depth": 2,
+      "number": "20.4.2"
+    },
+    {
+      "page": "std_misc/file/read_lines",
+      "title": "read_lines",
+      "depth": 2,
+      "number": "20.4.3"
+    },
+    {
+      "page": "std_misc/process",
+      "title": "Child processes",
+      "depth": 1,
+      "number": "20.5"
+    },
+    {
+      "page": "std_misc/process/pipe",
+      "title": "Pipes",
+      "depth": 2,
+      "number": "20.5.1"
+    },
+    {
+      "page": "std_misc/process/wait",
+      "title": "Wait",
+      "depth": 2,
+      "number": "20.5.2"
+    },
+    {
+      "page": "std_misc/fs",
+      "title": "Filesystem Operations",
+      "depth": 1,
+      "number": "20.6"
+    },
+    {
+      "page": "std_misc/arg",
+      "title": "Program arguments",
+      "depth": 1,
+      "number": "20.7"
+    },
+    {
+      "page": "std_misc/arg/matching",
+      "title": "Argument parsing",
+      "depth": 2,
+      "number": "20.7.1"
+    },
+    {
+      "page": "std_misc/ffi",
+      "title": "Foreign Function Interface",
+      "depth": 1,
+      "number": "20.8"
+    },
+    {
+      "page": "testing",
+      "title": "Testing",
+      "depth": 0,
+      "number": "21"
+    },
+    {
+      "page": "testing/unit_testing",
+      "title": "Unit testing",
+      "depth": 1,
+      "number": "21.1"
+    },
+    {
+      "page": "testing/doc_testing",
+      "title": "Documentation testing",
+      "depth": 1,
+      "number": "21.2"
+    },
+    {
+      "page": "testing/integration_testing",
+      "title": "Integration testing",
+      "depth": 1,
+      "number": "21.3"
+    },
+    {
+      "page": "testing/dev_dependencies",
+      "title": "Dev-dependencies",
+      "depth": 1,
+      "number": "21.4"
+    },
+    {
+      "page": "unsafe",
+      "title": "Unsafe Operations",
+      "depth": 0,
+      "number": "22"
+    },
+    {
+      "page": "unsafe/asm",
+      "title": "Inline assembly",
+      "depth": 1,
+      "number": "22.1"
+    },
+    {
+      "page": "compatibility",
+      "title": "Compatibility",
+      "depth": 0,
+      "number": "23"
+    },
+    {
+      "page": "compatibility/raw_identifiers",
+      "title": "Raw identifiers",
+      "depth": 1,
+      "number": "23.1"
+    },
+    {
+      "page": "meta",
+      "title": "Meta",
+      "depth": 0,
+      "number": "24"
+    },
+    {
+      "page": "meta/doc",
+      "title": "Documentation",
+      "depth": 1,
+      "number": "24.1"
+    },
+    {
+      "page": "meta/playground",
+      "title": "Playground",
+      "depth": 1,
+      "number": "24.2"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+// Your game, written in Jack (Project 9).
+// Compile and open the VM emulator: press Run.
+// Each TODO is one step in the Guide.
+
+class Main {
+    function void main() {
+        var char key;
+
+        do Output.printString("Hello from Hobby Hub!");
+        do Output.println();
+        do Output.printString("Press keys, q quits");
+
+        // TODO: draw something with Screen.drawRectangle(x1, y1, x2, y2).
+        // The screen is 512 x 256 pixels and (0, 0) is the top left corner.
+
+        // The game loop: read a key, react, repeat.
+        let key = 0;
+        while (~(key = 81)) {  // 81 is q
+            let key = Keyboard.keyPressed();
+            // TODO: move your shape when an arrow key is held down
+            // (130 left, 131 up, 132 right, 133 down). Erase it with
+            // Screen.setColor(false), move it, draw it again with
+            // Screen.setColor(true).
+            do Sys.wait(20);
+        }
+        return;
+    }
+}
