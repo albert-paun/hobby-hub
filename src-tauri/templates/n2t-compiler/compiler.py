@@ -8,7 +8,7 @@ Project 11, code generation: writes Name.vm next to each Name.jack.
     python3 compiler.py nand2tetris/projects/11/Seven
     python3 check.py 11
 
-Each TODO is one step in the Guide.
+Each TODO is one step in the Lesson.
 """
 import re
 import sys

@@ -2,6 +2,7 @@ import { api, type WritingItem } from "../api";
 import { randomTopic } from "../data/topics";
 import { setPendingSave } from "../pendingSaves";
 import { clear, errorText, h } from "../ui/dom";
+import { createFindBar, textareaBackend, type FindBar } from "../ui/findBar";
 import { check, plus } from "../ui/icons";
 
 export const AUTOSAVE_MS = 800;
@@ -122,10 +123,11 @@ export async function renderWriting(root: HTMLElement): Promise<void> {
     }
   };
 
-  const save = async () => {
+  /** Returns the error when the draft could not be saved. */
+  const save = async (): Promise<string | null> => {
     clearTimeout(timer);
     timer = undefined;
-    if (!title.value.trim() && !editor.value.trim()) return;
+    if (!title.value.trim() && !editor.value.trim()) return null;
     if (!current) {
       current = uniqueName(slugify(title.value) || "untitled", drafts.map((d) => d.name));
     }
@@ -135,8 +137,10 @@ export async function renderWriting(root: HTMLElement): Promise<void> {
       drafts = await api.listWriting();
       drawDrafts();
       updateFinished();
+      return null;
     } catch (e) {
       saveState.textContent = `Not saved: ${errorText(e)}`;
+      return errorText(e);
     }
   };
   const scheduleSave = () => {
@@ -146,7 +150,8 @@ export async function renderWriting(root: HTMLElement): Promise<void> {
   };
   // A draft still waiting for its autosave is written before Restart now.
   setPendingSave("writing", async () => {
-    if (timer) await save();
+    const error = timer ? await save() : null;
+    return error === null ? [] : [{ path: `${current ?? "draft"}.md`, reason: error }];
   });
   const show = (name: string | null, text: { title: string; body: string }, isFinished: boolean) => {
     current = name;
@@ -251,6 +256,17 @@ export async function renderWriting(root: HTMLElement): Promise<void> {
     }
   };
   window.addEventListener("keydown", onKey);
+  // Cmd+F finds in the essay. The listener is on the view's own element, so
+  // it goes when the view does.
+  let find: FindBar | null = null;
+  layout.addEventListener("keydown", (ev) => {
+    if (!ev.metaKey || ev.shiftKey || ev.altKey || ev.key.toLowerCase() !== "f") return;
+    ev.preventDefault();
+    if (find) return find.focus();
+    find = createFindBar(layout, textareaBackend(editor), () => {
+      find = null;
+    });
+  });
 
   updateCount();
   updateFinished();

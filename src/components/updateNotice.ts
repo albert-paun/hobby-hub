@@ -1,5 +1,5 @@
 import { api, type UpdateStatus } from "../api";
-import { savePending } from "../pendingSaves";
+import { failureText, savePending } from "../pendingSaves";
 import { errorText, h } from "../ui/dom";
 /** 20260512143005 -> "2026-05-12 14:30 UTC"; anything else is shown as is. */
 export function formatBuild(build: number): string {
@@ -47,8 +47,14 @@ export function updateNotice(): HTMLElement {
     restarting = true;
     draw();
     try {
-      // Unsaved workbench tabs and a pending Writing autosave go to disk first.
-      await savePending();
+      // Unsaved workbench tabs, kept documents and a pending Writing autosave go
+      // to disk first; nothing restarts while one of them failed.
+      const failed = await savePending();
+      if (failed.length > 0) {
+        restarting = false;
+        draw(`${failureText(failed)}, so Hobby Hub didn't restart.`);
+        return;
+      }
       await api.updateRestart();
     } catch (e) {
       restarting = false;

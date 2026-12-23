@@ -1,8 +1,11 @@
 import { FitAddon } from "@xterm/addon-fit";
+import { SearchAddon } from "@xterm/addon-search";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { api } from "../api";
+import { register } from "../editCommands";
 import { errorText, h } from "../ui/dom";
+import { createFindBar, xtermBackend, type FindBar } from "../ui/findBar";
 import { plus, x } from "../ui/icons";
 import { findFileRefs, resolveRef } from "./fileLinks";
 
@@ -19,6 +22,10 @@ interface Tab {
   exited: boolean;
   body: HTMLElement;
   button: HTMLElement;
+  /** Null when the search add-on failed to load; Cmd+F then does nothing. */
+  search: SearchAddon | null;
+  find: FindBar | null;
+  unregister: () => void;
 }
 
 export interface RunOptions {
@@ -35,15 +42,27 @@ export interface FileLinkTarget {
   open(path: string, line: number, col: number): void;
 }
 
+export interface NoticeAction {
+  label: string;
+  onClick(): void;
+}
+
 export interface TerminalPanel {
   el: HTMLElement;
   /** Type `command` (+ Enter unless `enter` is false) into a terminal and show it. */
   run(command: string, options?: RunOptions): Promise<void>;
   newTerminal(): Tab;
   killActive(): void;
+  /** A tab left of the terminals that cannot be closed and has no shell (the Check tab). */
+  addFixedTab(name: string, body: HTMLElement): void;
+  /** Shows the fixed tab; Run still goes to the last terminal and brings it back. */
+  selectFixed(): void;
   show(): void;
   toggle(): void;
   isVisible(): boolean;
+  /** A one-line notice at the top of the panel (Run blocked by an unsaved file). */
+  showNotice(text: string, actions: NoticeAction[]): void;
+  clearNotice(): void;
   /** Kill every PTY and dispose every xterm. */
   dispose(): void;
 }
@@ -56,17 +75,23 @@ export function createTerminalPanel(
   links?: FileLinkTarget,
 ): TerminalPanel {
   const tabs: Tab[] = [];
-  let active: Tab | null = null;
+  /** The last selected terminal: the one Run, Kill and fitting use. */
+  let activeTerminal: Tab | null = null;
+  /** What the panel shows: a terminal, the fixed tab, or nothing yet. */
+  let selected: Tab | "fixed" | null = null;
+  let fixed: { button: HTMLElement; body: HTMLElement } | null = null;
   let counter = 0;
   let disposed = false;
 
   const strip = h("div", { class: "panel-tabs", role: "tablist", "aria-label": "Terminals" });
   const bodies = h("div", { class: "panel-bodies" });
   const handle = h("div", { class: "panel-resize", role: "separator", "aria-orientation": "horizontal", "aria-label": "Resize terminal panel" });
+  const notice = h("div", { class: "panel-notice", role: "alert", hidden: true });
   const el = h(
     "section",
     { class: "panel", "aria-label": "Terminal" },
     handle,
+    notice,
     h(
       "div",
       { class: "panel-header" },
@@ -78,6 +103,7 @@ export function createTerminalPanel(
     bodies,
   );
 
+  const killButton = () => el.querySelector<HTMLButtonElement>(".panel-kill")!;
   const fitTab = (tab: Tab) => {
     if (tab.body.hidden || el.hidden) return;
     try {
@@ -88,23 +114,49 @@ export function createTerminalPanel(
     if (tab.ptyId !== null) void api.ptyResize(tab.ptyId, tab.term.cols, tab.term.rows).catch(() => {});
   };
 
-  const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => active && fitTab(active));
+  const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => fitShown());
   resizeObserver?.observe(bodies);
 
-  function select(tab: Tab): void {
-    active = tab;
+  /** Only a shown terminal is fitted; the fixed tab has no terminal. */
+  const fitShown = () => {
+    if (selected && selected !== "fixed") fitTab(selected);
+  };
+  const markSelected = () => {
     for (const t of tabs) {
-      const on = t === tab;
+      const on = t === selected;
       t.body.hidden = !on;
       t.button.classList.toggle("active", on);
       t.button.setAttribute("aria-selected", String(on));
     }
+    if (fixed) {
+      const on = selected === "fixed";
+      fixed.body.hidden = !on;
+      fixed.button.classList.toggle("active", on);
+      fixed.button.setAttribute("aria-selected", String(on));
+    }
+    const kill = killButton();
+    kill.disabled = selected === "fixed";
+    kill.title = selected === "fixed" ? "Select a terminal to close it" : "Kill terminal";
+  };
+
+  function select(tab: Tab): void {
+    activeTerminal = tab;
+    selected = tab;
+    markSelected();
     fitTab(tab);
+  }
+
+  function selectFixed(): void {
+    if (!fixed) return;
+    selected = "fixed";
+    markSelected();
   }
 
   function newTerminal(): Tab {
     counter += 1;
     const term = new Terminal({
+      // The search add-on's highlights and result count use the decoration API.
+      allowProposedApi: true,
       fontFamily: 'ui-monospace, "SF Mono", Menlo, monospace',
       fontSize: 13,
       cursorBlink: true,
@@ -112,6 +164,14 @@ export function createTerminalPanel(
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
+    let search: SearchAddon | null;
+    try {
+      search = new SearchAddon();
+      term.loadAddon(search);
+    } catch (e) {
+      search = null;
+      console.error("Terminal search is not available:", e);
+    }
     // src/main.rs:4:5 and File "main.py", line 12 open the file at that line.
     if (links) {
       term.registerLinkProvider({
@@ -143,11 +203,29 @@ export function createTerminalPanel(
       exited: false,
       body,
       button: h("button", { class: "panel-tab", role: "tab", "aria-selected": "false", onclick: () => select(tab) }, name),
+      search,
+      find: null,
+      // Select All selects the terminal's text; shells have no undo, so Undo and
+      // Redo do nothing rather than editing xterm's hidden textarea.
+      unregister: register({
+        name: "terminal",
+        owns: () => !!term.textarea && term.textarea === document.activeElement,
+        run: (cmd) => {
+          if (cmd === "selectAll") term.selectAll();
+          return true;
+        },
+      }),
     };
     tabs.push(tab);
     strip.append(tab.button);
     bodies.append(body);
     term.open(body);
+    // Cmd+F opens the find bar over this terminal instead of reaching the shell.
+    term.attachCustomKeyEventHandler((ev) => {
+      if (ev.type !== "keydown" || !ev.metaKey || ev.shiftKey || ev.altKey || ev.key.toLowerCase() !== "f") return true;
+      openFind(tab);
+      return false;
+    });
     term.onData((data) => {
       if (tab.ptyId !== null) void api.ptyWrite(tab.ptyId, data).catch(() => {});
     });
@@ -177,7 +255,15 @@ export function createTerminalPanel(
     return tab;
   }
 
+  function openFind(tab: Tab): void {
+    if (!tab.search) return;
+    if (tab.find) return tab.find.focus();
+    tab.find = createFindBar(tab.body, xtermBackend(tab.term, tab.search), () => {
+      tab.find = null;
+    });
+  }
   const closeTab = (tab: Tab) => {
+    tab.unregister();
     if (tab.ptyId !== null) void api.ptyKill(tab.ptyId).catch(() => {});
     tab.ptyId = null;
     tab.term.dispose();
@@ -187,18 +273,26 @@ export function createTerminalPanel(
   };
 
   function killActive(): void {
-    if (!active) return;
-    const index = tabs.indexOf(active);
-    closeTab(active);
-    active = null;
+    if (!activeTerminal) return;
+    const index = tabs.indexOf(activeTerminal);
+    const wasShown = selected === activeTerminal;
+    closeTab(activeTerminal);
+    activeTerminal = null;
     const next = tabs[Math.min(index, tabs.length - 1)];
+    if (!wasShown) {
+      // The Check tab stays shown; the next terminal is the one Run uses.
+      activeTerminal = next ?? null;
+      return;
+    }
+    selected = null;
     if (next) select(next);
+    else markSelected();
   }
 
   const setVisible = (visible: boolean) => {
     el.hidden = !visible;
     onVisibility(visible);
-    if (visible && active) fitTab(active);
+    if (visible) fitShown();
   };
 
   // Drag the top edge to resize: 120px up to 70% of the workbench.
@@ -214,7 +308,7 @@ export function createTerminalPanel(
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
-      if (active) fitTab(active);
+      fitShown();
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -223,7 +317,7 @@ export function createTerminalPanel(
   return {
     el,
     async run(command, options = {}) {
-      const tab = options.newTerminal || !active || active.exited ? newTerminal() : active;
+      const tab = options.newTerminal || !activeTerminal || activeTerminal.exited ? newTerminal() : activeTerminal;
       select(tab);
       setVisible(true);
       const id = await tab.pty;
@@ -238,14 +332,38 @@ export function createTerminalPanel(
     },
     newTerminal,
     killActive,
+    addFixedTab(name, body) {
+      if (fixed) return;
+      const button = h("button", { class: "panel-tab panel-tab-fixed", role: "tab", "aria-selected": "false", onclick: () => selectFixed() }, name);
+      body.classList.add("panel-body", "panel-fixed");
+      body.setAttribute("role", "tabpanel");
+      fixed = { button, body };
+      strip.prepend(button);
+      bodies.prepend(body);
+      markSelected();
+    },
+    selectFixed,
     show: () => setVisible(true),
     toggle: () => setVisible(!!el.hidden),
     isVisible: () => !el.hidden,
+    showNotice(text, actions) {
+      notice.replaceChildren(
+        h("span", { class: "panel-notice-text" }, text),
+        ...actions.map((a) => h("button", { class: "btn btn-quiet panel-notice-action", onclick: () => a.onClick() }, a.label)),
+      );
+      notice.hidden = false;
+      setVisible(true);
+    },
+    clearNotice() {
+      notice.hidden = true;
+      notice.replaceChildren();
+    },
     dispose() {
       disposed = true;
       resizeObserver?.disconnect();
       for (const tab of [...tabs]) closeTab(tab);
-      active = null;
+      activeTerminal = null;
+      selected = null;
     },
   };
 }

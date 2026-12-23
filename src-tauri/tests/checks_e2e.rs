@@ -1,4 +1,4 @@
-//! End to end: set activities up in a temp workspace, then run the Guide's
+//! End to end: set activities up in a temp workspace, then run the Lesson's
 //! checks from the embedded catalog against wrong and right answers, in
 //! Rust, Python and a git practice situation.
 use std::path::{Path, PathBuf};

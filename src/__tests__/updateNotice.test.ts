@@ -79,6 +79,7 @@ describe("update notice", () => {
     setPendingSave("test", async () => {
       await flush();
       order.push("saved");
+      return [];
     });
     const box = updateNotice();
     await flush();
@@ -87,5 +88,18 @@ describe("update notice", () => {
     await flush();
     setPendingSave("test", null);
     expect(order).toEqual(["update_status", "saved", "update_restart"]);
+  });
+  it("does not restart while a save failed, and says which", async () => {
+    invoke.mockImplementation(async (cmd: string) => (cmd === "update_status" ? status({ ready }) : undefined));
+    setPendingSave("test", async () => [{ path: "activities/rust-book/src/main.rs", reason: "disk full" }]);
+    const box = updateNotice();
+    await flush();
+    (box.querySelector(".update-restart") as HTMLButtonElement).click();
+    await flush();
+    await flush();
+    setPendingSave("test", null);
+    expect(invoke).not.toHaveBeenCalledWith("update_restart");
+    expect(box.querySelector(".update-error")?.textContent).toBe("Couldn't save main.rs: disk full, so Hobby Hub didn't restart.");
+    expect((box.querySelector(".update-restart") as HTMLButtonElement).disabled).toBe(false);
   });
 });

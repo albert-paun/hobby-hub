@@ -1,6 +1,6 @@
 //! The git-practice template: practice.py makes each situation, check.py
 //! reports it unsolved, wrong attempts fail with the right FAIL line, and the
-//! by-hand commands from the Guide solve it. Git runs with a temp global
+//! by-hand commands from the Lesson solve it. Git runs with a temp global
 //! config and HOME, so the user's own git config cannot change the results.
 use std::fs;
 use std::path::{Path, PathBuf};

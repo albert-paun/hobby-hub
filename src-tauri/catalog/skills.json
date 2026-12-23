@@ -1,0 +1,176 @@
+{
+  "skills": [
+    {
+      "id": "rust",
+      "title": "Rust",
+      "tracks": ["coding/Rust", "coding/Tauri"],
+      "activities": [],
+      "levels": [
+        { "at": 4, "can": "Build and run a Cargo project and read the compiler's errors" },
+        { "at": 12, "can": "Write programs with variables, functions, if and loops" },
+        { "at": 20, "can": "Write a program that reads input, handles bad values and loops until it is right" },
+        { "at": 28, "can": "Fix small broken programs by reading what the compiler asks for" },
+        { "at": 34, "can": "Build a small desktop app with a Rust backend" }
+      ]
+    },
+    {
+      "id": "python",
+      "title": "Python",
+      "tracks": ["coding/Networking", "coding/AI from scratch", "puzzles/Advent of Code"],
+      "activities": ["flask-first-app", "python-har-reader"],
+      "levels": [
+        { "at": 4, "can": "Run a Python script and read its traceback" },
+        { "at": 14, "can": "Talk to a network service from Python with sockets and plain bytes" },
+        { "at": 28, "can": "Write a tool that reads real data files and reports what is in them" },
+        { "at": 42, "can": "Build a program that calls an AI model and acts on its answer" },
+        { "at": 57, "can": "Solve puzzle-sized problems in Python and build a small web app" }
+      ]
+    },
+    {
+      "id": "javascript",
+      "title": "JavaScript",
+      "tracks": ["coding/JavaScript", "coding/Tauri"],
+      "activities": ["react-from-zero"],
+      "levels": [
+        { "at": 4, "can": "Run a JavaScript file with Node and read its errors" },
+        { "at": 12, "can": "Write small Node programs with functions, arrays and objects" },
+        { "at": 22, "can": "Serve web pages from your own Node server" },
+        { "at": 30, "can": "Build a page from React components with their own state" },
+        { "at": 36, "can": "Build the front end of a small desktop app" }
+      ]
+    },
+    {
+      "id": "networking",
+      "title": "Networking",
+      "tracks": ["coding/Networking", "homelab/Network"],
+      "activities": ["mitmproxy-own-traffic", "python-har-reader"],
+      "levels": [
+        { "at": 4, "can": "Explain what happens when a program connects to a server" },
+        { "at": 14, "can": "Speak HTTP by hand and read what the server sends back" },
+        { "at": 28, "can": "Look up names in DNS yourself and read your own traffic" },
+        { "at": 44, "can": "Run name filtering and a private tunnel on your own network" },
+        { "at": 59, "can": "Split a home network into zones and check what can reach what" }
+      ]
+    },
+    {
+      "id": "security",
+      "title": "Security",
+      "tracks": ["coding/Web security", "puzzles/Wargames", "puzzles/CTF", "homelab/Security"],
+      "activities": [],
+      "levels": [
+        { "at": 4, "can": "Read a web request and see where untrusted input goes in" },
+        { "at": 12, "can": "Find and exploit common web flaws in practice labs" },
+        { "at": 24, "can": "Work through a wargame shell level by level" },
+        { "at": 34, "can": "Solve beginner capture-the-flag challenges across categories" },
+        { "at": 41, "can": "Test your own services the way an attacker would" }
+      ]
+    },
+    {
+      "id": "linux",
+      "title": "Linux",
+      "tracks": ["puzzles/Wargames", "homelab/Network", "homelab/Services", "opensource/Distro testing"],
+      "activities": [],
+      "levels": [
+        { "at": 4, "can": "Move around a Linux shell and read files and permissions" },
+        { "at": 16, "can": "Find files, read logs and run services from the command line" },
+        { "at": 32, "can": "Run and update services on your own server" },
+        { "at": 50, "can": "Install a Linux distribution in a virtual machine and test it" },
+        { "at": 69, "can": "Set up network services and test pre-release builds" }
+      ]
+    },
+    {
+      "id": "hardware",
+      "title": "Hardware",
+      "tracks": ["nand2tetris/Part I: Hardware"],
+      "activities": [],
+      "levels": [
+        { "at": 4, "can": "Build logic gates from a single Nand gate" },
+        { "at": 12, "can": "Build multiplexers and multi-bit chips in a hardware description language" },
+        { "at": 20, "can": "Build an adder and an arithmetic logic unit" },
+        { "at": 27, "can": "Build registers, memory and a program counter" },
+        { "at": 34, "can": "Write machine language programs for a computer you built" },
+        { "at": 37, "can": "Put a CPU and memory together into a working computer" }
+      ]
+    },
+    {
+      "id": "systems",
+      "title": "Computer systems",
+      "tracks": ["nand2tetris/Part II: Software"],
+      "activities": [],
+      "levels": [
+        { "at": 4, "can": "Turn assembly into machine code with your own assembler" },
+        { "at": 14, "can": "Translate stack machine code into assembly" },
+        { "at": 27, "can": "Write a small game in a high-level language for your own computer" },
+        { "at": 40, "can": "Parse and compile a high-level language" },
+        { "at": 48, "can": "Write the operating system library a computer's programs rely on" }
+      ]
+    },
+    {
+      "id": "osint",
+      "title": "OSINT",
+      "tracks": ["geolocation/Learn", "geolocation/Practise"],
+      "activities": [],
+      "levels": [
+        { "at": 4, "can": "Find where a photo was taken from what is visible in it" },
+        { "at": 14, "can": "Narrow down a country from small details such as signs and road markings" },
+        { "at": 26, "can": "Confirm a location with satellite views and map searches" },
+        { "at": 36, "can": "Estimate time and direction from shadows and the sun" },
+        { "at": 44, "can": "Locate videos and solve open geolocation challenges" }
+      ]
+    },
+    {
+      "id": "repair",
+      "title": "Repair",
+      "tracks": ["repair/Start here", "repair/Repairs"],
+      "activities": [],
+      "levels": [
+        { "at": 4, "can": "Work safely on small electronics and know what not to open" },
+        { "at": 13, "can": "Find out what is wrong with a device before opening it" },
+        { "at": 27, "can": "Open a device, find the fault and fix it" },
+        { "at": 39, "can": "Make one working device from the parts of two broken ones" },
+        { "at": 47, "can": "Repair a laptop and help others fix their things" }
+      ]
+    },
+    {
+      "id": "git",
+      "title": "Git",
+      "tracks": ["opensource/Git by hand", "opensource/Practice contribution", "opensource/GitHub practice"],
+      "activities": ["oss-start"],
+      "levels": [
+        { "at": 4, "can": "Explain what a commit, a branch and a remote are" },
+        { "at": 20, "can": "Make commits, branches and merges by hand" },
+        { "at": 45, "can": "Resolve conflicts, rebase and keep a fork in sync" },
+        { "at": 75, "can": "Fork a project, work on an issue and open a pull request" },
+        { "at": 100, "can": "Answer review comments and keep a pull request up to date" },
+        { "at": 122, "can": "Work through the whole pull request flow on real projects" }
+      ]
+    },
+    {
+      "id": "opensource",
+      "title": "Open source",
+      "tracks": ["opensource/Bug reports", "opensource/Triage", "opensource/Distro testing", "opensource/First real contribution"],
+      "activities": ["first-contributions", "gh-review"],
+      "levels": [
+        { "at": 4, "can": "Write a bug report a maintainer can act on" },
+        { "at": 14, "can": "Reproduce and triage reported bugs" },
+        { "at": 30, "can": "Test a distribution's builds and report what you find" },
+        { "at": 50, "can": "Get set up to contribute to a real project" },
+        { "at": 70, "can": "Make real contributions to code and documentation" },
+        { "at": 88, "can": "Find the next issue yourself and contribute on your own" }
+      ]
+    },
+    {
+      "id": "writing",
+      "title": "Writing",
+      "tracks": [],
+      "activities": [],
+      "writing": true,
+      "levels": [
+        { "at": 3, "can": "Finish a short piece of writing" },
+        { "at": 9, "can": "Finish pieces that each make one clear point" },
+        { "at": 18, "can": "Keep a steady voice across many pieces" },
+        { "at": 30, "can": "Keep a regular writing habit going" }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Git practice
 This folder is a practice repository that this activity created. Type every
-git command yourself in the terminal; the Guide says which one and why.
+git command yourself in the terminal; the Lesson says which one and why.
 
 - `practice.py` and `check.py` are Hobby Hub's helpers. Git ignores them, and
   this README, through `.git/info/exclude`, so they never show up in
@@ -17,7 +17,7 @@ about it. Fix the first `FAIL`, then run it again. The last line says
 ## Starting over
 `python3 practice.py <situation> --reset` deletes the repository and the files
 it made, then makes them again. It never touches this README, `practice.py` or
-`check.py`. The situation is the one named in the Guide, for example
+`check.py`. The situation is the one named in the Lesson, for example
 `commits`.
 
 ## If a text editor opens

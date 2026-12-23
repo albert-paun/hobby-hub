@@ -219,4 +219,79 @@ mod tests {
         assert!(is_unlocked(p2, 0, &completed));
         assert_eq!(lock_reason(p2, &catalog, 0, &completed), None);
     }
+    /// For a few progress states, what is unlocked and what finishing each
+    /// unfinished activity would open, by `is_unlocked`. The frontend's
+    /// `opensOnFinish` is held to src/__tests__/fixtures/unlocks.json, so
+    /// the two rules cannot drift. With HH_WRITE_UNLOCKS=1 the file is
+    /// written instead, to be read by hand.
+    #[test]
+    fn unlocks_match_the_fixture() {
+        let catalog = catalog::load().unwrap();
+        let library = books::load_seed().unwrap();
+        let states: [&[&str]; 4] = [
+            &[],
+            &["rust-book"],
+            &["rust-book", "rust-guessing-game"],
+            &["n2t-01-logic"],
+        ];
+        let open = |p: &Progress| -> BTreeSet<&str> {
+            let pts = points(p, &catalog, &library);
+            catalog
+                .activities
+                .iter()
+                .filter(|a| is_unlocked(a, pts, &p.completed))
+                .map(|a| a.id.as_str())
+                .collect()
+        };
+        let mut got = Vec::new();
+        for done in states {
+            let p = Progress {
+                completed: done.iter().map(|s| s.to_string()).collect(),
+                ..Progress::default()
+            };
+            let before = open(&p);
+            let mut opens = serde_json::Map::new();
+            for a in catalog
+                .activities
+                .iter()
+                .filter(|a| !p.completed.contains(&a.id))
+            {
+                let mut q = p.clone();
+                q.completed.insert(a.id.clone());
+                let after = open(&q);
+                let new: Vec<&str> = catalog
+                    .activities
+                    .iter()
+                    .map(|b| b.id.as_str())
+                    .filter(|id| after.contains(id) && !before.contains(id))
+                    .collect();
+                opens.insert(a.id.clone(), serde_json::json!(new));
+            }
+            let unlocked: Vec<&str> = catalog
+                .activities
+                .iter()
+                .map(|a| a.id.as_str())
+                .filter(|id| before.contains(id))
+                .collect();
+            got.push(serde_json::json!({
+                "completed": done,
+                "points": points(&p, &catalog, &library),
+                "unlocked": unlocked,
+                "opens": opens,
+            }));
+        }
+        let got = serde_json::Value::Array(got);
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../src/__tests__/fixtures/unlocks.json");
+        if std::env::var("HH_WRITE_UNLOCKS").as_deref() == Ok("1") {
+            fs::write(&path, serde_json::to_string_pretty(&got).unwrap() + "\n").unwrap();
+        }
+        let text = fs::read_to_string(&path)
+            .expect("unlocks.json is missing: run with HH_WRITE_UNLOCKS=1");
+        let stored: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(
+            got, stored,
+            "unlocks.json is stale: run with HH_WRITE_UNLOCKS=1 and review it"
+        );
+    }
 }

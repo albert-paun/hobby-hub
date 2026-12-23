@@ -28,6 +28,11 @@ sha2 = "0.11"
 uuid = { version = "1", features = ["v4"] }
 [target.'cfg(target_os = "macos")'.dependencies]
 security-framework = "3"
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSResponder"] }
+objc2-user-notifications = { version = "0.3.2", default-features = false, features = ["std", "block2", "bitflags", "UNUserNotificationCenter", "UNNotificationRequest", "UNNotificationContent", "UNNotificationTrigger", "UNNotificationSettings", "UNError"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSCalendar", "NSError", "NSSet", "NSArray", "NSBundle"] }
+block2 = "0.6.2"
 
 [dev-dependencies]
 tempfile = "3"

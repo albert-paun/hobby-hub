@@ -6,7 +6,7 @@ A folder:   python3 vm_translator.py nand2tetris/projects/8/FunctionCalls/Fibona
             translates every .vm file in it into FibonacciElement/FibonacciElement.asm.
 Test:       python3 check.py 7   (then 8)
 
-Each TODO is one step in the Guide. Project 7 fills in the first two
+Each TODO is one step in the Lesson. Project 7 fills in the first two
 functions; Project 8 fills in the rest.
 """
 import sys

@@ -210,7 +210,7 @@ CHECKS = {"commits": check_commits, "branch": check_branch, "merge": check_merge
 
 def main() -> None:
     if not STATE.exists():
-        print("Set this activity up first: python3 practice.py <situation>, as in the Guide.")
+        print("Set this activity up first: python3 practice.py <situation>, as in the Lesson.")
         sys.exit(2)
     state = json.loads(STATE.read_text())
     situation = state["situation"]

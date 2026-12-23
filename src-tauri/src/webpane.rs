@@ -1,4 +1,4 @@
-//! The Course pane's embedded browser view: one child webview ("docs") in
+//! The Lesson's embedded browser view: one child webview ("docs") in
 //! the main window, placed over the pane's box by the frontend. Remote pages
 //! get no IPC (the capability is scoped to the main webview, and Tauri
 //! refuses app commands from remote origins). A few hosts always open in the
@@ -300,6 +300,26 @@ pub async fn web_pane_bounds(
     pane.with(|w| w.set_bounds(rect)).map(|_| ())
 }
 
+/// Sets the bounds of the view and shows it, on the page it holds. False
+/// when no view exists yet.
+fn show_at(pane: &WebPane, rect: Rect) -> Result<bool, String> {
+    pane.with(|w| {
+        w.set_bounds(rect)?;
+        w.show()
+    })
+    .map(|r| r.is_some())
+}
+/// Shows the hidden docs webview again at `bounds`, on the page it holds,
+/// without navigating. Returns false when no view exists yet.
+#[tauri::command]
+pub async fn web_pane_show(
+    app: AppHandle,
+    pane: State<'_, WebPane>,
+    bounds: Bounds,
+) -> Result<bool, String> {
+    let rect = bounds.rect(top_inset(&app, &bounds))?;
+    show_at(&pane, rect)
+}
 #[tauri::command]
 pub async fn web_pane_hide(pane: State<'_, WebPane>) -> Result<(), String> {
     pane.with(|w| w.hide()).map(|_| ())
@@ -327,6 +347,16 @@ pub async fn web_pane_close(pane: State<'_, WebPane>) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn showing_without_a_view_reports_false() {
+        let pane = WebPane::default();
+        let rect = Rect {
+            position: LogicalPosition::new(0.0, 0.0).into(),
+            size: LogicalSize::new(10.0, 10.0).into(),
+        };
+        assert_eq!(pane.with(|_| Ok(())), Ok(None));
+        assert_eq!(show_at(&pane, rect), Ok(false));
+    }
 
     #[test]
     fn browser_only_hosts_and_their_subdomains_open_in_the_browser() {

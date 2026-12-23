@@ -15,17 +15,22 @@ interface TermState {
   /** Lines the terminal shows, for the link provider. */
   lines: string[];
   provideLinks?: (y: number, cb: (links: LinkStub[] | undefined) => void) => void;
+  keyHandler?: (ev: KeyboardEvent) => boolean;
+  addons: unknown[];
+  options?: { allowProposedApi?: boolean };
 }
 const terms = vi.hoisted(() => [] as TermState[]);
 const recorder = vi.hoisted(() => {
   interface Handlers {
     onDirtyChange(path: string, dirty: boolean): void;
+    onChange(path: string): void;
     onCursor(line: number, col: number): void;
     onSave(): void;
+    onBlur(): void;
   }
   // Stands in for the Monaco CodeEditor and records what the workbench does with it.
   function makeRecorder(handlers: Handlers) {
-    const docs = new Map<string, { text: string; dirty: boolean }>();
+    const docs = new Map<string, { text: string; dirty: boolean; version: number }>();
     let active: string | null = null;
     const rec = {
       handlers,
@@ -34,7 +39,7 @@ const recorder = vi.hoisted(() => {
       revealed: [] as [number, number][],
       disposed: false,
       openDocument(path: string, text: string) {
-        if (!docs.has(path)) docs.set(path, { text, dirty: false });
+        if (!docs.has(path)) docs.set(path, { text, dirty: false, version: 1 });
         active = path;
         rec.opened.push(path);
         handlers.onCursor(1, 1);
@@ -45,6 +50,20 @@ const recorder = vi.hoisted(() => {
       },
       activePath: () => active,
       getText: (path: string) => docs.get(path)?.text ?? "",
+      versionId: (path: string) => docs.get(path)?.version ?? -1,
+      applyDiskText(path: string, text: string) {
+        const d = docs.get(path)!;
+        d.text = text;
+        d.version += 1;
+        rec.markSaved(path);
+      },
+      markUnsaved(path: string) {
+        const d = docs.get(path);
+        if (d && !d.dirty) {
+          d.dirty = true;
+          handlers.onDirtyChange(path, true);
+        }
+      },
       markSaved(path: string) {
         rec.saved.push(path);
         const d = docs.get(path);
@@ -67,8 +86,12 @@ const recorder = vi.hoisted(() => {
       edit(path: string, text: string) {
         const d = docs.get(path)!;
         d.text = text;
-        d.dirty = true;
-        handlers.onDirtyChange(path, true);
+        d.version += 1;
+        if (!d.dirty) {
+          d.dirty = true;
+          handlers.onDirtyChange(path, true);
+        }
+        handlers.onChange(path);
       },
     };
     return rec;
@@ -89,15 +112,26 @@ vi.mock("@xterm/xterm", () => ({
   Terminal: class {
     cols = 80;
     rows = 24;
-    state: TermState = { written: [], disposed: false, lines: [] };
+    state: TermState = { written: [], disposed: false, lines: [], addons: [] };
     buffer = { active: { getLine: (i: number) => ({ translateToString: () => this.state.lines[i] ?? "" }) } };
-    constructor() {
+    textarea = document.createElement("textarea");
+    constructor(options?: TermState["options"]) {
+      this.state.options = options;
       terms.push(this.state);
     }
+    attachCustomKeyEventHandler(handler: (ev: KeyboardEvent) => boolean) {
+      this.state.keyHandler = handler;
+    }
+    getSelection() {
+      return "";
+    }
+    selectAll() {}
     registerLinkProvider(provider: { provideLinks: TermState["provideLinks"] }) {
       this.state.provideLinks = provider.provideLinks;
     }
-    loadAddon() {}
+    loadAddon(addon: unknown) {
+      this.state.addons.push(addon);
+    }
     open(el: HTMLElement) {
       el.append(Object.assign(document.createElement("div"), { className: "xterm" }));
     }
@@ -114,6 +148,14 @@ vi.mock("@xterm/xterm", () => ({
   },
 }));
 vi.mock("@xterm/addon-fit", () => ({ FitAddon: class { fit() {} } }));
+vi.mock("@xterm/addon-search", () => ({
+  SearchAddon: class {
+    findNext = vi.fn(() => true);
+    findPrevious = vi.fn(() => true);
+    clearDecorations = vi.fn();
+    onDidChangeResults = () => ({ dispose() {} });
+  },
+}));
 vi.mock("../workbench/monaco", () => ({
   createCodeEditor: (_parent: HTMLElement, handlers: Parameters<typeof recorder.makeRecorder>[0]) => {
     const rec = recorder.makeRecorder(handlers);
@@ -123,8 +165,12 @@ vi.mock("../workbench/monaco", () => ({
 }));
 
 import { openUrl } from "@tauri-apps/plugin-opener";
+import type { ActivityPatch, Learning, PagePatch } from "../api";
+import { applyActivityPatch, applyPagePatch, learning, resetLearningForTests } from "../learning";
 import { disposeWorkbench, renderWorkbench } from "../workbench";
+import { sha256Hex } from "../workbench/autosave";
 import { checkNewFileName } from "../workbench/explorer";
+import { clearKept } from "../workbench/lifecycle";
 import { languageFor, languageLabel } from "../workbench/languages";
 
 const folder = "/home/me/HobbyHub/activities/rust-book";
@@ -179,15 +225,34 @@ function backend(setUp: boolean, missing: string[] = []) {
     }
   });
 }
-/** The Course pane's commands, shared by every backend below. */
+/** learning.json as the fake backend keeps it. */
+let stored: Learning = { version: 1, pages: {}, activities: {} };
+/** The Course pane's and the learning data's commands, shared by every backend below. */
 function course(cmd: string, args?: Record<string, unknown>): unknown {
   switch (cmd) {
+    case "learning_get":
+    case "learning_import":
+      return structuredClone(stored);
+    case "learning_set_activity": {
+      const id = String(args?.id);
+      stored.activities[id] = applyActivityPatch(stored.activities[id], args?.patch as ActivityPatch, 1);
+      return stored.activities[id];
+    }
+    case "learning_set_page": {
+      const key = String(args?.key);
+      stored.pages[key] = applyPagePatch(stored.pages[key], args?.patch as PagePatch, 1);
+      return stored.pages[key];
+    }
     case "content_index":
       return courseIndex;
     case "content_page":
       return coursePages[String(args?.page)];
+    case "display_path":
+      return String(args?.path).replace(/^\/home\/me(?=\/)/, "~");
     case "web_pane_open":
       return "pane";
+    case "web_pane_show":
+      return true;
     case "web_pane_bounds":
     case "web_pane_hide":
     case "web_pane_close":
@@ -237,10 +302,15 @@ beforeEach(() => {
   invoke.mockReset();
   vi.mocked(openUrl).mockClear();
   localStorage.clear();
+  stored = { version: 1, pages: {}, activities: {} };
+  resetLearningForTests();
   Element.prototype.scrollIntoView = vi.fn();
   terms.length = 0;
   recorder.editors.length = 0;
+  clearKept();
 });
+/** The hash autosave sends as `base` for a file the backend served unchanged. */
+const diskHash = (path: string) => sha256Hex(`// ${path}\n`);
 
 afterEach(() => {
   vi.useRealTimers();
@@ -261,27 +331,32 @@ describe("workbench", () => {
     expect(recorder.editors).toHaveLength(0);
   });
 
-  it("lays out title bar, activity bar, guide, editor, terminal and status bar", async () => {
+  it("lays out title bar, activity bar, Lesson, editor, terminal and status bar", async () => {
     await open();
     expect(root.querySelector(".titlebar .wb-back")?.textContent).toBe("Coding");
     expect(root.querySelector(".titlebar .wb-title")?.textContent).toBe("The Rust Book, chapters 1-3");
     const run = root.querySelector<HTMLButtonElement>(".titlebar .wb-run")!;
     expect(run.textContent).toBe("Run");
     expect(run.title).toBe("Run: cargo run (F5)");
-    expect(texts(".activitybar .ab-item").length).toBe(2);
-    expect([...root.querySelectorAll(".ab-item")].map((b) => b.getAttribute("aria-label"))).toEqual(["Explorer", "Guide"]);
-    // Guide is selected on open.
-    expect(root.querySelector<HTMLElement>(".guide")!.hidden).toBe(false);
-    expect(root.querySelector<HTMLElement>(".explorer")!.hidden).toBe(true);
+    // The Lesson replaces the title bar's Read button.
+    expect(root.querySelector(".titlebar .wb-read")).toBeNull();
+    expect([...root.querySelectorAll(".ab-item")].map((b) => b.getAttribute("aria-label"))).toEqual(["Lesson", "Explorer"]);
+    // The Lesson is open and the file column closed when a workbench opens.
+    expect(root.querySelector<HTMLElement>(".lesson")!.hidden).toBe(false);
+    expect(root.querySelector('.ab-item[data-view="lesson"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(root.querySelector<HTMLElement>(".wb-files")!.hidden).toBe(true);
+    expect(root.querySelector(".lesson-step")?.textContent).toBe("Step 1 of 5");
     expect(root.querySelector(".panel .xterm")).not.toBeNull();
+    // No step has a check, so there is no Check tab.
     expect(texts(".panel-tab")).toEqual(["Terminal 1"]);
     expect(calls("pty_spawn")[0][1]).toMatchObject({ cwd: "activities/rust-book", cols: 80, rows: 24 });
     expect(terms[0].written).toContain("$ ");
-    expect(root.querySelector(".sb-folder")?.textContent).toBe(folder);
+    // The home folder shows as ~, the full path in the tooltip.
+    expect(root.querySelector(".sb-folder")?.textContent).toBe("~/HobbyHub/activities/rust-book");
+    expect(root.querySelector<HTMLElement>(".sb-folder")?.title).toBe(folder);
     expect(root.querySelector(".sb-cursor")?.textContent).toBe("Ln 1, Col 1");
     expect(root.querySelector(".sb-save")?.textContent).toBe("Saved");
   });
-
   it("opens a course step in its shared folder with the terminal hidden when it has nothing to run", async () => {
     const repairFolder = "/home/me/HobbyHub/activities/repair";
     invoke.mockImplementation(async (cmd: string) => {
@@ -353,14 +428,17 @@ describe("workbench", () => {
     });
     await renderWorkbench(root, "course-01-fork");
     await flush();
-    expect([...root.querySelectorAll(".ab-item")].map((b) => b.getAttribute("aria-label"))).toEqual(["Explorer", "Guide", "Project"]);
+    expect([...root.querySelectorAll(".ab-item")].map((b) => b.getAttribute("aria-label"))).toEqual(["Lesson", "Explorer", "Project"]);
     expect(root.querySelector<HTMLElement>(".project")!.hidden).toBe(true);
     expect(calls("course_open")).toHaveLength(0);
+    Object.defineProperty(root.querySelector(".workbench")!, "clientWidth", { value: 1280 });
     click('.ab-item[data-view="project"]');
     await flush();
     expect(calls("course_open")).toHaveLength(1);
     expect(root.querySelector<HTMLElement>(".project")!.hidden).toBe(false);
-    expect(root.querySelector<HTMLElement>(".guide")!.hidden).toBe(true);
+    // The Project view opens the file column at 280 px, next to the Lesson.
+    expect(root.querySelector<HTMLElement>(".wb-files")!.style.width).toBe("280px");
+    expect(root.querySelector<HTMLElement>(".lesson")!.hidden).toBe(false);
     expect(root.querySelector(".project-name")?.textContent).toBe("tinyquery");
     // The Open button next to the description opens PULL_REQUEST.md in the editor.
     click(".project-open-description");
@@ -376,17 +454,53 @@ describe("workbench", () => {
     await renderWorkbench(root, "repair-02-find");
     expect(root.querySelector(".wb-message .lock")?.textContent).toBe("Unlocks when you finish Safety and a basic toolkit");
   });
-  it("clicking the selected view again hides the side bar", async () => {
+  it("the file column and the Lesson have their own icons", async () => {
     await open();
-    const sidebar = root.querySelector<HTMLElement>(".wb-sidebar")!;
-    click('.ab-item[data-view="guide"]');
-    expect(sidebar.hidden).toBe(true);
+    Object.defineProperty(root.querySelector(".workbench")!, "clientWidth", { value: 1280 });
+    const files = root.querySelector<HTMLElement>(".wb-files")!;
+    const lesson = root.querySelector<HTMLElement>(".lesson")!;
     click('.ab-item[data-view="explorer"]');
-    expect(sidebar.hidden).toBe(false);
+    expect(files.hidden).toBe(false);
+    // The Explorer opens at 240 px and the Lesson stays next to it.
+    expect(files.style.width).toBe("240px");
     expect(root.querySelector<HTMLElement>(".explorer")!.hidden).toBe(false);
-    expect(root.querySelector<HTMLElement>(".guide")!.hidden).toBe(true);
+    expect(lesson.hidden).toBe(false);
+    // The Lesson keeps 360 px for the editor: 1280 - 48 - 240 - 360 at most.
+    expect(parseFloat(lesson.style.width)).toBeLessThanOrEqual(632);
+    click('.ab-item[data-view="explorer"]');
+    expect(files.hidden).toBe(true);
+    click('.ab-item[data-view="lesson"]');
+    expect(lesson.hidden).toBe(true);
+    expect(root.querySelector('.ab-item[data-view="lesson"]')?.getAttribute("aria-pressed")).toBe("false");
+    click('.ab-item[data-view="lesson"]');
+    expect(lesson.hidden).toBe(false);
   });
 
+  it("on a narrow workbench the Explorer replaces the Lesson while it is open", async () => {
+    await open();
+    const wb = root.querySelector<HTMLElement>(".workbench")!;
+    let width = 1000;
+    Object.defineProperty(wb, "clientWidth", { get: () => width });
+    const lesson = root.querySelector<HTMLElement>(".lesson")!;
+    click('.ab-item[data-view="explorer"]');
+    expect(lesson.hidden).toBe(true);
+    expect(root.querySelector('.ab-item[data-view="lesson"]')?.getAttribute("aria-pressed")).toBe("false");
+    click('.ab-item[data-view="explorer"]');
+    expect(lesson.hidden).toBe(false);
+    // Pressing the Lesson icon brings it back and closes the file column.
+    click('.ab-item[data-view="explorer"]');
+    expect(lesson.hidden).toBe(true);
+    click('.ab-item[data-view="lesson"]');
+    expect(lesson.hidden).toBe(false);
+    expect(root.querySelector<HTMLElement>(".wb-files")!.hidden).toBe(true);
+    // Growing the window past 48 + 240 + 720 brings the Lesson back next to the Explorer.
+    click('.ab-item[data-view="explorer"]');
+    expect(lesson.hidden).toBe(true);
+    width = 1280;
+    window.dispatchEvent(new Event("resize"));
+    expect(lesson.hidden).toBe(false);
+    expect(root.querySelector<HTMLElement>(".wb-files")!.hidden).toBe(false);
+  });
   it("opens open_file first", async () => {
     await open();
     expect(recorder.editors[0].opened[0]).toBe(MAIN);
@@ -427,22 +541,22 @@ describe("workbench", () => {
     expect(root.querySelector(".editor-tab.active")?.getAttribute("data-path")).toBe(README);
   });
 
-  it("guide shows numbered steps and runs step commands in the terminal", async () => {
+  it("the step card runs its command in the terminal", async () => {
     await open();
-    expect(root.querySelector(".guide-steps")?.tagName).toBe("OL");
-    expect(texts(".guide-steps > li > p")).toEqual(["Press Run.", "List the files.", "Second terminal.", "Log in.", "Finished: it runs."]);
-    expect(texts(".guide-steps .step-command code")).toEqual(["ls", "nc 127.0.0.1 7878", "ssh <your-server>"]);
-    expect(texts(".guide-docs a")).toEqual(["The Rust Book"]);
-    // Docs come before the steps that refer to them.
-    expect(texts(".guide-body > h3")).toEqual(["The Rust Book, chapters 1-3", "Docs", "Steps"]);
-    expect(texts(".guide-steps .step-run")).toEqual(["Run", "Run", "Type"]);
-    const [ls, nc] = [...root.querySelectorAll<HTMLButtonElement>(".guide-steps .step-run")];
-    ls.click();
+    expect(root.querySelector(".step-card .card-text")?.textContent).toBe("Press Run.");
+    expect(root.querySelector(".step-card .step-command")).toBeNull();
+    click(".lesson-next");
+    await flush();
+    expect(root.querySelector(".step-card .card-text")?.textContent).toBe("List the files.");
+    expect(texts(".step-card .step-command code")).toEqual(["ls"]);
+    click(".step-card .step-run");
     await flush();
     expect(calls("pty_write")).toEqual([["pty_write", { id: 7, data: "ls\r" }]]);
     expect(calls("pty_spawn")).toHaveLength(1);
     // A new_terminal step opens a second terminal and types there.
-    nc.click();
+    click(".lesson-next");
+    await flush();
+    click(".step-card .step-run");
     await flush();
     expect(calls("pty_spawn")).toHaveLength(2);
     expect(calls("pty_write")[1]).toEqual(["pty_write", { id: 8, data: "nc 127.0.0.1 7878\r" }]);
@@ -451,11 +565,15 @@ describe("workbench", () => {
     // Typing in the terminal goes to its PTY.
     terms[0].onDataCb!("pwd\r");
     expect(calls("pty_write")[2]).toEqual(["pty_write", { id: 7, data: "pwd\r" }]);
+    // Docs list the activity's links.
+    click(".lesson-docs");
+    expect(texts(".docs-link")).toEqual(["The Rust Book"]);
   });
-
   it("types placeholder commands without Enter so they can be edited", async () => {
     await open();
-    const type = root.querySelector<HTMLButtonElement>(".guide-steps .step-type")!;
+    click('.seg[data-step="4"]');
+    await flush();
+    const type = root.querySelector<HTMLButtonElement>(".step-card .step-type")!;
     expect(type.textContent).toBe("Type");
     expect(type.title).toContain("Replace the part in <...>");
     type.click();
@@ -473,6 +591,28 @@ describe("workbench", () => {
     for (const c of withAngle) expect(hasPlaceholder(c), c).toBe(true);
     expect(hasPlaceholder("wg genkey | tee laptop.key | wg pubkey > laptop.pub")).toBe(false);
     expect(hasPlaceholder("ls")).toBe(false);
+  });
+  it("reopens the stored file at its line, and saves the position only after a real move", async () => {
+    stored.activities["rust-book"] = { current_step: 1, done_steps: [], visited_steps: [1], last_url: null, updated: 1, editor: { path: "README.md", line: 2, col: 1 } };
+    await open();
+    const editor = recorder.editors[0];
+    expect(editor.activePath()).toBe(README);
+    expect(editor.revealed).toEqual([[2, 1]]);
+    const editorPatches = () => calls("learning_set_activity").filter((c) => (c[1] as { patch: ActivityPatch }).patch.editor);
+    vi.useFakeTimers();
+    await vi.advanceTimersByTimeAsync(2000);
+    // Opening and restoring wrote nothing, so looking does not make the activity the newest.
+    expect(editorPatches()).toEqual([]);
+    editor.handlers.onCursor(1, 3);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(editorPatches().map((c) => (c[1] as { patch: ActivityPatch }).patch.editor)).toEqual([{ path: "README.md", line: 1, col: 3 }]);
+  });
+  it("a stored file that is gone falls back to open_file", async () => {
+    stored.activities["rust-book"] = { current_step: 1, done_steps: [], visited_steps: [1], last_url: null, updated: 1, editor: { path: "src/gone.rs", line: 9, col: 1 } };
+    await open(["activities/rust-book/src/gone.rs"]);
+    expect(recorder.editors[0].activePath()).toBe(MAIN);
+    expect(recorder.editors[0].revealed).toEqual([]);
+    expect(root.querySelector(".sb-message")?.textContent).toBe("");
   });
   it("file:line in terminal output opens the file at that line", async () => {
     await open();
@@ -510,21 +650,22 @@ describe("workbench", () => {
     expect(resolveRef("/usr/lib/python3/os.py", base, folder)).toBeNull();
     expect(resolveRef("../other/x.rs", base, folder)).toBeNull();
   });
-  it("the side bar can be dragged wider", async () => {
+  it("the file column can be dragged wider", async () => {
     await open();
-    const sidebar = root.querySelector<HTMLElement>(".wb-sidebar")!;
-    const handle = sidebar.querySelector<HTMLElement>(".sidebar-resize")!;
+    click('.ab-item[data-view="explorer"]');
+    const files = root.querySelector<HTMLElement>(".wb-files")!;
+    const handle = files.querySelector<HTMLElement>(".sidebar-resize")!;
     expect(handle.getAttribute("role")).toBe("separator");
     Object.defineProperty(root.querySelector(".workbench")!, "clientWidth", { value: 1200 });
     handle.dispatchEvent(Object.assign(new Event("pointerdown"), { clientX: 300 }));
-    window.dispatchEvent(Object.assign(new Event("pointermove"), { clientX: 400 }));
+    window.dispatchEvent(Object.assign(new Event("pointermove"), { clientX: 200 }));
     window.dispatchEvent(new Event("pointerup"));
-    // jsdom has no layout, so the start width is 0 and the clamp sets 200..600.
-    expect(sidebar.style.width).toBe("200px");
+    // jsdom has no layout, so the start width is the style's 240 px; the clamp is 200..600.
+    expect(files.style.width).toBe("200px");
     handle.dispatchEvent(Object.assign(new Event("pointerdown"), { clientX: 0 }));
     window.dispatchEvent(Object.assign(new Event("pointermove"), { clientX: 2000 }));
     window.dispatchEvent(new Event("pointerup"));
-    expect(sidebar.style.width).toBe("600px");
+    expect(files.style.width).toBe("600px");
   });
   it("step text turns backtick spans into code without parsing HTML", async () => {
     const { stepText } = await import("../workbench/guide");
@@ -544,20 +685,47 @@ describe("workbench", () => {
     const editor = recorder.editors[0];
     editor.edit(MAIN, "fn main() {}\n");
     expect(root.querySelector(".editor-tab.dirty .tab-dirty")).not.toBeNull();
-    expect(root.querySelector(".sb-save")?.textContent).toBe("Unsaved changes");
-    vi.useFakeTimers();
+    expect(root.querySelector(".sb-save")?.textContent).toBe("Saving\u2026");
     click(".wb-run");
-    await vi.advanceTimersByTimeAsync(0);
-    expect(calls("ws_write_file")).toEqual([["ws_write_file", { path: MAIN, contents: "fn main() {}\n" }]]);
+    await vi.waitFor(() => expect(calls("pty_write")).toHaveLength(1));
+    expect(calls("ws_write_file")).toEqual([["ws_write_file", { path: MAIN, contents: "fn main() {}\n", base: await diskHash(MAIN) }]]);
     expect(editor.saved).toEqual([MAIN]);
     expect(root.querySelector(".sb-save")?.textContent).toBe("Saved");
     expect(calls("pty_write")).toEqual([["pty_write", { id: 7, data: "\x03" }]]);
-    await vi.advanceTimersByTimeAsync(149);
-    expect(calls("pty_write")).toHaveLength(1);
-    await vi.advanceTimersByTimeAsync(1);
+    await vi.waitFor(() => expect(calls("pty_write")).toHaveLength(2));
     expect(calls("pty_write")[1]).toEqual(["pty_write", { id: 7, data: "cargo run\r" }]);
     const order = invoke.mock.calls.map((c) => c[0]);
     expect(order.indexOf("ws_write_file")).toBeLessThan(order.indexOf("pty_write"));
+  });
+
+  it("Run and step commands do not start while a file is not saved; Retry runs them once it saves", async () => {
+    await open();
+    const base = invoke.getMockImplementation()!;
+    let full = true;
+    invoke.mockImplementation(async (cmd: string, args?: Record<string, unknown>) => {
+      if (cmd === "ws_write_file" && full) throw "disk full";
+      return base(cmd, args);
+    });
+    recorder.editors[0].edit(MAIN, "fn main() {}\n");
+    click(".wb-run");
+    await vi.waitFor(() => expect(root.querySelector<HTMLElement>(".panel-notice")!.hidden).toBe(false));
+    expect(root.querySelector(".panel-notice-text")?.textContent).toBe("main.rs isn't saved (disk full), so Run didn't start.");
+    expect(texts(".panel-notice-action")).toEqual(["Retry", "Close"]);
+    expect(calls("pty_write")).toHaveLength(0);
+    expect(root.querySelector(".sb-save.error")?.textContent).toBe("Couldn't save main.rs: disk full");
+    // A step command is blocked the same way.
+    click(".lesson-next");
+    await flush();
+    root.querySelector<HTMLElement>(".step-card .step-run")!.click();
+    await flush();
+    expect(calls("pty_write")).toHaveLength(0);
+    full = false;
+    // Retry saves, then runs the blocked step command.
+    root.querySelector<HTMLElement>(".panel-notice-action")!.click();
+    await vi.waitFor(() => expect(calls("pty_write")).toHaveLength(1));
+    expect(calls("pty_write")[0]).toEqual(["pty_write", { id: 7, data: "ls\r" }]);
+    expect(root.querySelector<HTMLElement>(".panel-notice")!.hidden).toBe(true);
+    expect(root.querySelector(".sb-save")?.textContent).toBe("Saved");
   });
 
   it("F5 runs too", async () => {
@@ -585,9 +753,8 @@ describe("workbench", () => {
     await open();
     recorder.editors[0].edit(MAIN, "changed\n");
     click(".editor-tab .tab-close");
-    await flush();
-    expect(calls("ws_write_file")).toEqual([["ws_write_file", { path: MAIN, contents: "changed\n" }]]);
-    expect(texts(".editor-tab")).toEqual([]);
+    await vi.waitFor(() => expect(texts(".editor-tab")).toEqual([]));
+    expect(calls("ws_write_file")).toEqual([["ws_write_file", { path: MAIN, contents: "changed\n", base: await diskHash(MAIN) }]]);
     expect(root.querySelector<HTMLElement>(".editor-empty")!.hidden).toBe(false);
   });
 
@@ -607,6 +774,30 @@ describe("workbench", () => {
     expect(root.querySelector(".panel-tab.active")?.textContent).toBe("Terminal 1");
   });
 
+  it("Cmd+F in a terminal opens its find bar instead of reaching the shell", async () => {
+    await open();
+    const term = terms[0];
+    expect(term.options?.allowProposedApi).toBe(true);
+    expect(term.addons).toHaveLength(2);
+    const handler = term.keyHandler!;
+    const ev = (key: string, init: KeyboardEventInit = {}, type = "keydown") => new KeyboardEvent(type, { key, ...init });
+    // Other keys pass through to xterm.
+    expect(handler(ev("f"))).toBe(true);
+    expect(handler(ev("c", { metaKey: true }))).toBe(true);
+    expect(handler(ev("f", { metaKey: true, shiftKey: true }))).toBe(true);
+    expect(handler(ev("f", { metaKey: true, altKey: true }))).toBe(true);
+    expect(handler(ev("f", { metaKey: true }, "keyup"))).toBe(true);
+    expect(root.querySelector(".find-bar")).toBeNull();
+    expect(handler(ev("f", { metaKey: true }))).toBe(false);
+    const body = root.querySelector<HTMLElement>(".panel-body")!;
+    expect(body.querySelector(".find-bar")).not.toBeNull();
+    expect(document.activeElement).toBe(body.querySelector(".find-input"));
+    // A second Cmd+F reuses the open bar.
+    expect(handler(ev("f", { metaKey: true }))).toBe(false);
+    expect(root.querySelectorAll(".find-bar")).toHaveLength(1);
+    body.querySelector<HTMLElement>(".find-close")!.click();
+    expect(root.querySelector(".find-bar")).toBeNull();
+  });
   it("leaving kills every terminal, saves and disposes the editor", async () => {
     await open();
     click(".panel-new");
@@ -616,11 +807,31 @@ describe("workbench", () => {
     expect(calls("pty_kill").map((c) => c[1])).toEqual([{ id: 7 }, { id: 8 }]);
     expect(terms.every((t) => t.disposed)).toBe(true);
     expect(recorder.editors[0].disposed).toBe(true);
-    expect(calls("ws_write_file")).toEqual([["ws_write_file", { path: MAIN, contents: "unsaved\n" }]]);
+    // The kept map writes it in the background, with base.
+    await vi.waitFor(() => expect(calls("ws_write_file")).toHaveLength(1));
+    expect(calls("ws_write_file")).toEqual([["ws_write_file", { path: MAIN, contents: "unsaved\n", base: await diskHash(MAIN) }]]);
     // Shortcuts are removed with it.
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "F5" }));
     await flush();
     expect(calls("pty_write")).toHaveLength(0);
+  });
+
+  it("New File never overwrites an existing file", async () => {
+    await open();
+    const base = invoke.getMockImplementation()!;
+    invoke.mockImplementation(async (cmd: string, args?: Record<string, unknown>) => {
+      if (cmd === "ws_write_file") throw "main.rs already exists";
+      return base(cmd, args);
+    });
+    click('.ab-item[data-view="explorer"]');
+    click(".new-file");
+    const input = root.querySelector<HTMLInputElement>(".new-file-input")!;
+    input.value = "src/main.rs";
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    await flush();
+    expect(calls("ws_write_file")).toEqual([["ws_write_file", { path: MAIN, contents: "", createNew: true }]]);
+    expect(root.querySelector(".explorer-message")?.textContent).toBe("main.rs already exists");
+    expect(input.hidden).toBe(false);
   });
 
   it("new file names stay inside the activity folder", () => {
@@ -663,68 +874,58 @@ describe("workbench", () => {
     expect(languageLabel("plaintext")).toBe("Plain Text");
     expect(languageLabel("unknown")).toBe("Plain Text");
   });
-  it("the Course pane opens at the first step's page, with the attribution, right of the editor", async () => {
+  it("the Lesson shows the step's page under the card, with the attribution", async () => {
     await open();
-    const pane = root.querySelector<HTMLElement>(".course-pane")!;
-    expect(pane.hidden).toBe(false);
-    // Grid order: activity bar, side bar, editor, Course pane.
+    const lesson = root.querySelector<HTMLElement>(".lesson")!;
+    // Grid order: activity bar, file column, Lesson, editor.
     const kids = [...root.querySelector(".workbench")!.children].map((e) => e.className.split(" ")[0]);
-    expect(kids).toEqual(["titlebar", "activitybar", "wb-sidebar", "wb-main", "course-pane", "statusbar"]);
+    expect(kids).toEqual(["titlebar", "activitybar", "wb-files", "lesson", "wb-main", "statusbar"]);
     expect(calls("content_page").map((c) => c[1])).toEqual([{ source: "rust-book", page: "ch01-03-hello-cargo" }]);
-    expect(pane.querySelector(".cp-page")?.textContent).toBe("1.3 Hello, Cargo!");
-    expect(pane.querySelector(".course-text h2")?.textContent).toBe("Hello, Cargo!");
-    expect(pane.querySelector(".cp-attrib")?.textContent).toContain("Steve Klabnik, Carol Nichols and Chris Krycho");
-    expect(pane.querySelector(".cp-licence")?.textContent).toBe("Licence");
-    const read = root.querySelector<HTMLElement>(".titlebar .wb-read")!;
-    expect(read.textContent).toBe("Read");
-    expect(read.getAttribute("aria-pressed")).toBe("true");
-    // Read hides it again and remembers that.
-    read.click();
-    expect(pane.hidden).toBe(true);
-    expect(read.getAttribute("aria-pressed")).toBe("false");
-    expect(localStorage.getItem("hh.course.rust-book")).toBe("");
+    expect(lesson.querySelector(".cp-page")?.textContent).toBe("1.3 Hello, Cargo!");
+    expect(lesson.querySelector(".course-text h2")?.textContent).toBe("Hello, Cargo!");
+    expect(lesson.querySelector(".cp-attrib")?.textContent).toContain("Steve Klabnik, Carol Nichols and Chris Krycho");
+    expect(lesson.querySelector(".cp-licence")?.textContent).toBe("Licence");
+    // Nothing writes the old Course pane key any more.
+    expect(localStorage.getItem("hh.course.rust-book")).toBeNull();
   });
-  it("the Course pane reopens at the page last read", async () => {
-    localStorage.setItem("hh.course.rust-book", "https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html#shadowing");
+  it("a step without reading opens the page last shown", async () => {
+    stored.activities["rust-book"] = {
+      current_step: 2,
+      done_steps: [],
+      visited_steps: [1],
+      last_url: "https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html#shadowing",
+      updated: 1,
+    };
     await open();
+    expect(root.querySelector(".lesson-step")?.textContent).toBe("Step 2 of 5");
     expect(calls("content_page").map((c) => c[1])).toEqual([{ source: "rust-book", page: "ch03-01-variables-and-mutability" }]);
-    expect(root.querySelector(".cp-page")?.textContent).toBe("3.1 Variables and Mutability");
+    expect(root.querySelector(".lesson .cp-page")?.textContent).toBe("3.1 Variables and Mutability");
   });
-  it("a closed pane stays closed, and a step's Read button opens its page", async () => {
-    localStorage.setItem("hh.course.rust-book", "");
+  it("Docs links open in the Lesson, not straight in the browser", async () => {
     await open();
-    expect(root.querySelector<HTMLElement>(".course-pane")!.hidden).toBe(true);
-    expect(calls("content_page")).toHaveLength(0);
-    const readStep = root.querySelector<HTMLElement>(".guide-steps .step-read")!;
-    expect(readStep.textContent).toBe("Read 1.3 Hello, Cargo!");
-    readStep.click();
-    await flush();
-    expect(root.querySelector<HTMLElement>(".course-pane")!.hidden).toBe(false);
-    expect(root.querySelector(".cp-page")?.textContent).toBe("1.3 Hello, Cargo!");
-  });
-  it("Docs links open in the Course pane, not straight in the browser", async () => {
-    await open();
-    click(".guide-docs a");
+    click(".lesson-docs");
+    click(".docs-link");
     await flush();
     expect(calls("content_page").at(-1)![1]).toEqual({ source: "rust-book", page: "title-page" });
     expect(openUrl).not.toHaveBeenCalled();
     // A site that is not bundled shows in the embedded browser view.
     await openOther("repair-01-safety");
-    expect(root.querySelector<HTMLElement>(".course-pane")!.hidden).toBe(true);
+    // Nothing to read in its steps, so the Lesson lists them.
+    expect(root.querySelector<HTMLElement>(".steps-list")!.hidden).toBe(false);
     expect(calls("web_pane_open")).toHaveLength(0);
-    expect(root.querySelector(".titlebar .wb-read")).not.toBeNull();
-    click(".guide-docs a");
+    click(".lesson-docs");
+    click(".docs-link");
     await flush();
     expect(calls("web_pane_open")[0][1]).toMatchObject({ url: "https://www.ifixit.com/Guide" });
-    expect(root.querySelector<HTMLElement>(".cp-web-host")!.hidden).toBe(false);
+    expect(root.querySelector<HTMLElement>(".lesson .cp-web-host")!.hidden).toBe(false);
     expect(openUrl).not.toHaveBeenCalled();
     disposeWorkbench();
     expect(calls("web_pane_close")).toHaveLength(1);
   });
-  it("an activity with no links or reads has no Read button and no pane", async () => {
+  it("an activity with no links or reads lists its steps and has no Docs", async () => {
     await openOther("pihole-by-hand");
-    expect(root.querySelector(".titlebar .wb-read")).toBeNull();
-    expect(root.querySelector<HTMLElement>(".course-pane")!.hidden).toBe(true);
+    expect(root.querySelector(".lesson-docs")).toBeNull();
+    expect(texts(".steps-list .steps-text")).toEqual(["Read the page.", "Write it down.", "Finished: it is written down."]);
     expect(calls("content_page")).toHaveLength(0);
   });
 });
@@ -788,19 +989,36 @@ describe("step checks", () => {
     await renderWorkbench(root, "rust-book");
     await flush();
   }
-  const stepEl = (n: number) => root.querySelectorAll<HTMLElement>(".guide-steps > li")[n - 1];
-  const pressCheck = async (n: number) => {
-    stepEl(n).querySelector<HTMLElement>(".step-check")!.click();
+  /** The Lesson's step `n`, and its Check button pressed. */
+  const goTo = async (n: number) => {
+    click(`.seg[data-step="${n}"]`);
     await flush();
   };
+  const pressCheck = async (n: number) => {
+    await goTo(n);
+    click(".step-card .card-check");
+    await flush();
+  };
+  const tab = () => root.querySelector<HTMLElement>(".check-panel")!;
 
-  it("a Check button sits in the command row, or in its own row without a command", async () => {
+  it("a Check tab sits left of the terminals, and Check selects it", async () => {
     await openChecked();
-    expect(stepEl(1).querySelector(".step-check-row .step-check")?.textContent).toBe("Check");
-    expect(stepEl(2).querySelector(".step-command .step-run + .step-check")?.textContent).toBe("Check");
-    expect(stepEl(2).querySelector<HTMLElement>(".step-check")!.title).toBe("Check: The program runs");
-    expect(stepEl(3).querySelector(".step-check")).toBeNull();
-    expect(stepEl(1).querySelector(".check-result")?.getAttribute("aria-live")).toBe("polite");
+    expect(texts(".panel-tab")).toEqual(["Check", "Terminal 1"]);
+    expect(root.querySelector(".panel-tab.active")?.textContent).toBe("Terminal 1");
+    expect(root.querySelector<HTMLButtonElement>(".step-card .card-check")!.title).toBe("Check this step's result");
+    await goTo(2);
+    expect(root.querySelector<HTMLButtonElement>(".step-card .card-check")!.title).toBe("Check: The program runs");
+    await goTo(3);
+    expect(root.querySelector(".step-card .card-check")).toBeNull();
+    expect(tab().textContent).toBe("Step 3Step 3 has no check.");
+    await pressCheck(1);
+    expect(root.querySelector(".panel-tab.active")?.textContent).toBe("Check");
+    expect(root.querySelector<HTMLButtonElement>(".panel-kill")!.disabled).toBe(true);
+    expect(tab().getAttribute("aria-live")).toBe("polite");
+    // Run writes to Terminal 1 and brings it back.
+    click(".wb-run");
+    await vi.waitFor(() => expect(calls("pty_write").length).toBeGreaterThan(0));
+    expect(root.querySelector(".panel-tab.active")?.textContent).toBe("Terminal 1");
     // claude_status is asked once, when the workbench opens.
     expect(calls("claude_status")).toHaveLength(1);
   });
@@ -809,35 +1027,37 @@ describe("step checks", () => {
     await openChecked();
     await pressCheck(1);
     expect(calls("run_check")[0][1]).toMatchObject({ activityId: "rust-book", step: 1 });
-    const box = stepEl(1).querySelector(".check-box.passed")!;
+    const box = tab().querySelector(".check-box.passed")!;
     expect(box.querySelector(".check-heading")?.textContent).toBe("Passed");
     expect(box.querySelector(".check-hint")).toBeNull();
     expect(box.querySelector(".check-rows")).toBeNull();
     expect(texts(".check-item-label")).toEqual(["Prints \"Hello from Hobby Hub!\""]);
-    // Step 1 is not the last checked step, so it does not offer Mark done.
-    expect(box.querySelector(".check-done")).toBeNull();
+    expect(root.querySelector(".step-card .card-status")?.textContent).toBe("Passed");
+    // Next step goes on; Claude is not installed, so there is no Ask button.
+    expect(box.querySelector(".check-next")?.textContent).toBe("Next step");
     expect(box.querySelector(".check-ai-ask")).toBeNull();
   });
 
-  it("a failing check shows Expected, What you got, the hint and the output", async () => {
+  it("a failing check shows the first difference, Expected, What you got, the hint and the output", async () => {
     await openChecked({ runCheck: async () => failed });
     await pressCheck(2);
-    const box = stepEl(2).querySelector(".check-box.failed")!;
+    const box = tab().querySelector(".check-box.failed")!;
+    expect(tab().querySelector(".check-panel-heading")?.textContent).toBe("Step 2 \u00b7 The program runs");
     expect(box.querySelector(".check-heading")?.textContent).toBe("Not yet");
     expect(box.querySelector(".check-label")?.textContent).toBe("The program runs");
-    expect([...box.querySelectorAll(".check-item")].map((li) => li.className)).toEqual(["check-item pass", "check-item fail"]);
+    // The failed item, and so the first difference, comes first.
+    expect([...box.querySelectorAll(".check-item")].map((li) => li.className)).toEqual(["check-item fail", "check-item pass"]);
+    expect(box.querySelector(".check-summary")?.textContent).toBe("Line 2 is \"2\", expected \"4\"");
     expect([...box.querySelectorAll(".check-rows dt")].map((e) => e.textContent)).toEqual(["Expected", "What you got"]);
-    expect([...box.querySelectorAll(".check-rows dd")].map((e) => e.textContent)).toEqual([
-      "1\n4\n9",
-      "1\n2\n3\n\nLine 2 is \"2\", expected \"4\"",
-    ]);
+    expect([...box.querySelectorAll(".check-rows dd")].map((e) => e.textContent)).toEqual(["1\n4\n9", "1\n2\n3"]);
     expect(box.querySelector(".check-hint")?.textContent).toBe("Hint: Use a for loop over a range, as in chapter 3.5.");
     expect(box.querySelector(".check-output summary")?.textContent).toBe("Show output");
     expect(box.querySelector(".check-output pre")?.textContent).toBe("1\n2\n3");
-    expect(box.querySelector(".check-done")).toBeNull();
+    expect(box.querySelector(".check-next")).toBeNull();
+    expect(root.querySelector(".step-card .card-status")?.textContent).toBe("Not yet \u00b7 Show details");
   });
 
-  it("check.py report items say What's wrong, and values wrap after a slash", async () => {
+  it("check.py report items say What's wrong in the body font; a label that quotes the value drops Expected", async () => {
     const report: CheckResult = {
       passed: false,
       items: [
@@ -853,85 +1073,119 @@ describe("step checks", () => {
     };
     await openChecked({ runCheck: async () => report });
     await pressCheck(2);
-    const box = stepEl(2).querySelector(".check-box.failed")!;
+    const box = tab().querySelector(".check-box.failed")!;
     const rows = [...box.querySelectorAll(".check-item")].map((li) => [...li.querySelectorAll("dt")].map((e) => e.textContent));
-    expect(rows).toEqual([[], ["What's wrong"], [], ["Expected", "What you got"]]);
+    // Failed items first, in their order, then what passed.
+    expect(rows).toEqual([["What's wrong"], [], ["What you got"], []]);
     expect(box.textContent).not.toContain("PASS");
-    const dd = box.querySelector(".check-item:nth-child(4) dd")!;
-    expect(dd.textContent).toBe("GET 200 https://example.com/about");
-    expect(dd.querySelectorAll("wbr")).toHaveLength(3);
+    const label = box.querySelector(".check-item:nth-child(3) .check-item-label")!;
+    expect(label.textContent).toBe("Prints \"GET 200 https://example.com/about\"");
+    expect(label.querySelectorAll("wbr")).toHaveLength(3);
     expect(box.querySelector(".check-hint")?.textContent).toBe("Hint: Start with the first item marked with a cross.");
-    const flag = box.querySelector(".check-item:nth-child(2) dd .nowrap");
-    expect(flag?.textContent).toBe("--no-edit");
-    expect(box.querySelector(".check-item:nth-child(2) dd")?.textContent).toBe("on main, run git merge --no-edit order-by-total");
+    const wrong = box.querySelector(".check-item:nth-child(1) dd")!;
+    expect(wrong.className).toBe("check-prose");
+    expect(wrong.querySelector(".nowrap")?.textContent).toBe("--no-edit");
+    expect(wrong.textContent).toBe("on main, run git merge --no-edit order-by-total");
   });
-  it("a passed step keeps its mark after the workbench reopens, until a check fails", async () => {
+  it("a passed step keeps its mark after the workbench reopens, and after a later failure", async () => {
     await openChecked();
-    const mark = () => stepEl(1).querySelector<HTMLElement>(".step-passed-mark")!;
-    expect(mark().hidden).toBe(true);
-    expect(stepEl(1).classList.contains("step-passed")).toBe(false);
-    // The Check button's icon is not a tick before anything ran.
-    expect(stepEl(1).querySelector(".step-check circle")).not.toBeNull();
+    const seg = () => root.querySelector<HTMLElement>('.seg[data-step="1"]')!;
+    expect(seg().classList.contains("done")).toBe(false);
     await pressCheck(1);
-    expect(mark().hidden).toBe(false);
-    expect(mark().textContent).toBe("Passed");
-    expect(stepEl(1).classList.contains("step-passed")).toBe(true);
-    expect(localStorage.getItem("hh.checks.rust-book")).toBe("[1]");
+    expect(seg().classList.contains("done")).toBe(true);
+    await goTo(1);
+    expect(root.querySelector(".step-card .step-mark")?.getAttribute("aria-label")).toBe("Done");
+    // The mark goes to the learning data, not localStorage.
+    expect(learning.activity("rust-book")?.done_steps).toEqual([1]);
+    expect(await learning.flush()).toEqual([]);
+    const patches = calls("learning_set_activity").map((c) => c[1] as { id: string; patch: ActivityPatch });
+    expect(patches.filter((p) => p.patch.done_add?.length)).toEqual([{ id: "rust-book", patch: expect.objectContaining({ done_add: [1] }) }]);
+    expect(stored.activities["rust-book"].done_steps).toEqual([1]);
+    expect(localStorage.getItem("hh.checks.rust-book")).toBeNull();
     disposeWorkbench();
     await openChecked({ runCheck: async () => failed });
-    expect(mark().hidden).toBe(false);
-    expect(stepEl(1).classList.contains("step-passed")).toBe(true);
-    expect(stepEl(2).querySelector<HTMLElement>(".step-passed-mark")!.hidden).toBe(true);
-    await pressCheck(1);
-    expect(mark().hidden).toBe(true);
-    expect(localStorage.getItem("hh.checks.rust-book")).toBe("[]");
+    expect(seg().classList.contains("done")).toBe(true);
+    expect(root.querySelector('.seg[data-step="2"]')!.classList.contains("done")).toBe(false);
+    // The Lesson opens at the stored step; step 1 offers Next step now.
+    expect(root.querySelector(".lesson-step")?.textContent).toBe("Step 1 of 5");
+    expect(texts(".step-card .card-actions .btn")).toEqual(["Next step"]);
+    await pressCheck(2);
+    expect(tab().querySelector(".check-box.failed")).not.toBeNull();
+    expect(seg().classList.contains("done")).toBe(true);
+    await learning.flush();
+    expect(calls("learning_set_activity").filter((c) => (c[1] as { patch: ActivityPatch }).patch.done_remove?.length)).toHaveLength(0);
   });
   it("saves dirty files before running the check", async () => {
     await openChecked();
     recorder.editors[0].edit(MAIN, "fn main() {}\n");
     await pressCheck(1);
+    await vi.waitFor(() => expect(calls("run_check")).toHaveLength(1));
     const order = invoke.mock.calls.map((c) => c[0]);
-    expect(calls("ws_write_file")).toEqual([["ws_write_file", { path: MAIN, contents: "fn main() {}\n" }]]);
+    expect(calls("ws_write_file")).toEqual([["ws_write_file", { path: MAIN, contents: "fn main() {}\n", base: await diskHash(MAIN) }]]);
     expect(order.indexOf("ws_write_file")).toBeLessThan(order.indexOf("run_check"));
+  });
+
+  it("does not run the check while a file is not saved, and Retry runs it", async () => {
+    await openChecked();
+    const base = invoke.getMockImplementation()!;
+    let full = true;
+    invoke.mockImplementation(async (cmd: string, args?: Record<string, unknown>) => {
+      if (cmd === "ws_write_file" && full) throw "disk full";
+      return base(cmd, args);
+    });
+    recorder.editors[0].edit(MAIN, "fn main() {}\n");
+    await pressCheck(1);
+    await vi.waitFor(() => expect(tab().querySelector(".check-blocked")).not.toBeNull());
+    expect(tab().querySelector(".check-blocked")?.textContent).toBe("main.rs isn't saved (disk full), so the check didn't start. Retry");
+    expect(calls("run_check")).toHaveLength(0);
+    full = false;
+    tab().querySelector<HTMLElement>(".check-retry")!.click();
+    await vi.waitFor(() => expect(calls("run_check")).toHaveLength(1));
+    await vi.waitFor(() => expect(tab().querySelector(".check-box.passed")).not.toBeNull());
   });
 
   it("shows Checking… and Stop while it runs; Stop calls ai_cancel", async () => {
     let reject: (e: Error) => void = () => {};
     await openChecked({ runCheck: () => new Promise<CheckResult>((_, r) => (reject = r)) });
     await pressCheck(1);
-    const button = stepEl(1).querySelector<HTMLButtonElement>(".step-check")!;
-    expect(button.textContent).toBe("Checking…");
+    expect(root.querySelector(".step-card .card-status")?.textContent).toBe("Checking\u2026 Stop");
+    expect(tab().querySelector(".check-running")?.textContent).toBe("Checking\u2026 Stop");
     // One check at a time.
-    expect(stepEl(2).querySelector<HTMLButtonElement>(".step-check")!.disabled).toBe(true);
-    const stop = stepEl(1).querySelector<HTMLElement>(".step-check-stop")!;
-    expect(stop.hidden).toBe(false);
-    stop.click();
+    await goTo(2);
+    expect(root.querySelector<HTMLButtonElement>(".step-card .card-check")!.disabled).toBe(true);
+    await goTo(1);
+    click(".step-card .card-stop");
     await flush();
     const runId = calls("run_check")[0][1].runId;
     expect(calls("ai_cancel")).toEqual([["ai_cancel", { runId }]]);
     reject(new Error("stopped"));
     await flush();
-    expect(button.textContent).toBe("Check");
-    expect(stop.hidden).toBe(true);
-    expect(stepEl(2).querySelector<HTMLButtonElement>(".step-check")!.disabled).toBe(false);
-    expect(stepEl(1).querySelector(".check-stopped")?.textContent).toBe("Stopped.");
+    expect(root.querySelector(".step-card .card-status")?.textContent).toBe("Stopped");
+    expect(tab().querySelector(".check-stopped")?.textContent).toBe("Stopped.");
+    await goTo(2);
+    expect(root.querySelector<HTMLButtonElement>(".step-card .card-check")!.disabled).toBe(false);
   });
 
-  it("offers Mark done only when the last checked step passes and the activity is not done", async () => {
+  it("Mark done on the last step is the title bar's Mark done", async () => {
     await openChecked();
-    await pressCheck(2);
-    const done = stepEl(2).querySelector<HTMLElement>(".check-done")!;
-    expect(done.textContent).toBe("Mark done");
-    done.click();
+    await goTo(5);
+    expect(root.querySelector(".step-card .card-mark-done")?.textContent).toBe("Mark done (+30 points)");
+    click(".step-card .card-mark-done");
     await flush();
     expect(calls("set_activity_done")).toEqual([["set_activity_done", { id: "rust-book", done: true }]]);
-    expect(stepEl(2).querySelector(".check-done")).toBeNull();
     expect(root.querySelector(".titlebar .done-toggle")?.textContent).toBe("Done");
+    // The completion card takes the step card's place until Close.
+    expect(root.querySelector(".step-card .completion-title")?.textContent).toBe("Finished: The Rust Book, chapters 1-3");
+    expect(root.querySelector(".step-card .completion-back")?.textContent).toBe("Back to Coding");
+    click(".step-card .completion-close");
+    expect(root.querySelector(".step-card .completion")).toBeNull();
+    expect(root.querySelector(".step-card .card-finished")?.textContent).toBe("Finished");
+    expect(learning.activity("rust-book")?.done_steps).toEqual([5]);
     disposeWorkbench();
     await openChecked({ done: true });
-    await pressCheck(2);
-    expect(stepEl(2).querySelector(".check-box.passed")).not.toBeNull();
-    expect(stepEl(2).querySelector(".check-done")).toBeNull();
+    await goTo(2);
+    expect(root.querySelector(".step-card .card-finished")).not.toBeNull();
+    expect(root.querySelector(".step-card .card-check")).toBeNull();
   });
 
   it("Ask Claude for feedback is there only when Claude is installed, and its reply renders", async () => {
@@ -949,31 +1203,31 @@ describe("step checks", () => {
       },
     });
     await pressCheck(2);
-    const ask = stepEl(2).querySelector<HTMLElement>(".check-ai-ask")!;
+    const ask = tab().querySelector<HTMLElement>(".check-ai-ask")!;
     expect(ask.textContent).toBe("Ask Claude for feedback");
     ask.click();
     await flush();
     expect(calls("ai_check")[0][1]).toMatchObject({ activityId: "rust-book", step: 2, result: failed });
-    expect(ask.hidden).toBe(true);
-    const ai = stepEl(2).querySelector(".check-ai")!;
-    expect(ai.querySelector(".check-ai-name")?.textContent).toBe("Claude");
-    expect(ai.querySelector(".check-ai-live")?.textContent).toBe("Reading src/main.rs");
-    ai.querySelector<HTMLElement>(".check-ai-stop")!.click();
+    expect(tab().querySelector(".check-ai-ask")).toBeNull();
+    const ai = () => tab().querySelector(".check-ai")!;
+    expect(ai().querySelector(".check-ai-name")?.textContent).toBe("Claude");
+    expect(ai().querySelector(".check-ai-live")?.textContent).toBe("Reading src/main.rs");
+    ai().querySelector<HTMLElement>(".check-ai-stop")!.click();
     expect(calls("ai_cancel")[0][1]).toEqual({ runId: calls("ai_check")[0][1].runId });
     finish({ text: "Line 3 prints **n**. What should it print?", code_removed: false });
     await flush();
-    expect(ai.querySelector(".check-ai-running")).toBeNull();
-    expect(ai.querySelector(".check-ai-body strong")?.textContent).toBe("n");
-    expect(ai.querySelector(".check-ai-body")?.textContent).toContain("What should it print?");
+    expect(ai().querySelector(".check-ai-running")).toBeNull();
+    expect(ai().querySelector(".check-ai-body strong")?.textContent).toBe("n");
+    expect(ai().querySelector(".check-ai-body")?.textContent).toContain("What should it print?");
   });
 
   it("a signed-out Claude shows how to sign in", async () => {
     await openChecked({ installed: true, runCheck: async () => failed, aiCheck: async () => Promise.reject(SIGNED_OUT) });
     await pressCheck(2);
-    stepEl(2).querySelector<HTMLElement>(".check-ai-ask")!.click();
+    tab().querySelector<HTMLElement>(".check-ai-ask")!.click();
     await flush();
-    expect(stepEl(2).querySelector(".check-ai .check-error")?.textContent).toBe(SIGNED_OUT);
+    expect(tab().querySelector(".check-ai .check-error")?.textContent).toBe(SIGNED_OUT);
     // The check itself still works.
-    expect(stepEl(2).querySelector<HTMLButtonElement>(".step-check")!.disabled).toBe(false);
+    expect(root.querySelector<HTMLButtonElement>(".step-card .card-check")!.disabled).toBe(false);
   });
 });

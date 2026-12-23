@@ -734,7 +734,7 @@ mod tests {
         assert_eq!(solved.items[0].label, "Runs without errors");
         let none = judge(
             &c,
-            "Set this activity up first: python3 practice.py <situation>, as in the Guide.\n",
+            "Set this activity up first: python3 practice.py <situation>, as in the Lesson.\n",
             "",
             Some(2),
             false,
@@ -747,7 +747,7 @@ mod tests {
                 "check.py report",
                 false,
                 "PASS and FAIL lines",
-                "no PASS or FAIL lines; it printed \"Set this activity up first: python3 practice.py <situation>, as in the Guide.\""
+                "no PASS or FAIL lines; it printed \"Set this activity up first: python3 practice.py <situation>, as in the Lesson.\""
             )
         );
     }

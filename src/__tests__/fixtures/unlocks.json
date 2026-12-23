@@ -1,0 +1,2312 @@
+[
+  {
+    "completed": [],
+    "opens": {
+      "aoc-archive": [],
+      "attack-own-services": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "bandit": [],
+      "bugs-good-report": [
+        "bugs-nightly",
+        "triage-reproduce"
+      ],
+      "bugs-nightly": [],
+      "code-docs-alternative": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "code-next-issues": [],
+      "code-packaging": [],
+      "code-sqlfluff-dialect": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "code-next-issues",
+        "code-packaging"
+      ],
+      "code-sqlfluff-setup": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "code-sqlfluff-dialect"
+      ],
+      "course-01-fork": [
+        "course-02-issue"
+      ],
+      "course-02-issue": [
+        "course-03-fix"
+      ],
+      "course-03-fix": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "course-04-pr"
+      ],
+      "course-04-pr": [
+        "course-05-review"
+      ],
+      "course-05-review": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "first-contributions"
+      ],
+      "distro-release-testing": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "distro-test-day": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "distro-release-testing"
+      ],
+      "distro-vm": [
+        "distro-test-day"
+      ],
+      "first-contributions": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "gh-review",
+        "code-sqlfluff-setup",
+        "code-docs-alternative"
+      ],
+      "flask-first-app": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "geo-01-first": [
+        "geo-02-clues",
+        "geo-03-from-above",
+        "geo-04-map-search",
+        "geo-05-sun",
+        "geo-06-video",
+        "geo-07-challenges"
+      ],
+      "geo-02-clues": [],
+      "geo-03-from-above": [],
+      "geo-04-map-search": [],
+      "geo-05-sun": [],
+      "geo-06-video": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "geo-07-challenges": [],
+      "gh-conflicts": [],
+      "gh-egghead": [],
+      "gh-intro": [
+        "gh-egghead"
+      ],
+      "gh-review": [],
+      "git-branch": [
+        "git-merge",
+        "gh-intro"
+      ],
+      "git-commits": [
+        "git-branch"
+      ],
+      "git-conflict": [
+        "git-rebase",
+        "gh-conflicts"
+      ],
+      "git-fork-sync": [
+        "course-01-fork"
+      ],
+      "git-learn-branching": [
+        "git-commits"
+      ],
+      "git-merge": [
+        "git-conflict"
+      ],
+      "git-oh-my-git": [],
+      "git-rebase": [
+        "git-fork-sync"
+      ],
+      "homelab-linux-basics": [],
+      "mitmproxy-own-traffic": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "n2t-01-logic": [
+        "n2t-02-arithmetic"
+      ],
+      "n2t-02-arithmetic": [
+        "n2t-03-memory"
+      ],
+      "n2t-03-memory": [
+        "n2t-04-machine-language"
+      ],
+      "n2t-04-machine-language": [
+        "n2t-05-computer"
+      ],
+      "n2t-05-computer": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-06-assembler"
+      ],
+      "n2t-06-assembler": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-07-vm-stack"
+      ],
+      "n2t-07-vm-stack": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-08-vm-functions"
+      ],
+      "n2t-08-vm-functions": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-09-jack-game"
+      ],
+      "n2t-09-jack-game": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-10-parser"
+      ],
+      "n2t-10-parser": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-11-codegen"
+      ],
+      "n2t-11-codegen": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-12-os"
+      ],
+      "n2t-12-os": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "network-segmentation": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-basics": [],
+      "node-web-server": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "oss-start": [
+        "git-learn-branching",
+        "git-oh-my-git",
+        "bugs-good-report",
+        "distro-vm"
+      ],
+      "picoctf": [],
+      "pihole-by-hand": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "portswigger-academy": [],
+      "python-agent-loop": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "python-chat-room": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "python-dns-lookup": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "python-har-reader": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "python-http-by-hand": [],
+      "python-tool-calling": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "react-from-zero": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "repair-01-safety": [
+        "repair-02-find",
+        "repair-07-restart-party"
+      ],
+      "repair-02-find": [
+        "repair-03-diagnose"
+      ],
+      "repair-03-diagnose": [
+        "repair-04-first-fix",
+        "repair-06-laptop"
+      ],
+      "repair-04-first-fix": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "repair-05-donor"
+      ],
+      "repair-05-donor": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "repair-06-laptop": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "repair-07-restart-party": [],
+      "rust-book": [],
+      "rust-guessing-game": [],
+      "rustlings": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "selfhost-by-hand": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "tauri-from-scratch": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "tauri-second-app": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "triage-reproduce": [],
+      "wireguard-by-hand": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ]
+    },
+    "points": 0,
+    "unlocked": [
+      "rust-book",
+      "rust-guessing-game",
+      "node-basics",
+      "python-http-by-hand",
+      "portswigger-academy",
+      "aoc-archive",
+      "bandit",
+      "pihole-by-hand",
+      "homelab-linux-basics",
+      "selfhost-by-hand",
+      "n2t-01-logic",
+      "geo-01-first",
+      "repair-01-safety",
+      "oss-start"
+    ]
+  },
+  {
+    "completed": [
+      "rust-book"
+    ],
+    "opens": {
+      "aoc-archive": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "attack-own-services": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "bandit": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "bugs-good-report": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "bugs-nightly",
+        "triage-reproduce"
+      ],
+      "bugs-nightly": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "code-docs-alternative": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "code-next-issues": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "code-packaging": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "code-sqlfluff-dialect": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "code-next-issues",
+        "code-packaging"
+      ],
+      "code-sqlfluff-setup": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "code-sqlfluff-dialect"
+      ],
+      "course-01-fork": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "course-02-issue"
+      ],
+      "course-02-issue": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "course-03-fix"
+      ],
+      "course-03-fix": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "course-04-pr"
+      ],
+      "course-04-pr": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "course-05-review"
+      ],
+      "course-05-review": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "first-contributions"
+      ],
+      "distro-release-testing": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "distro-test-day": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "distro-release-testing"
+      ],
+      "distro-vm": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "distro-test-day"
+      ],
+      "first-contributions": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "gh-review",
+        "code-sqlfluff-setup",
+        "code-docs-alternative"
+      ],
+      "flask-first-app": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "geo-01-first": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "geo-02-clues",
+        "geo-03-from-above",
+        "geo-04-map-search",
+        "geo-05-sun",
+        "geo-06-video",
+        "geo-07-challenges"
+      ],
+      "geo-02-clues": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "geo-03-from-above": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "geo-04-map-search": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "geo-05-sun": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "geo-06-video": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "geo-07-challenges": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "gh-conflicts": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "gh-egghead": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "gh-intro": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "gh-egghead"
+      ],
+      "gh-review": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "git-branch": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "git-merge",
+        "gh-intro"
+      ],
+      "git-commits": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "git-branch"
+      ],
+      "git-conflict": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "git-rebase",
+        "gh-conflicts"
+      ],
+      "git-fork-sync": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "course-01-fork"
+      ],
+      "git-learn-branching": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "git-commits"
+      ],
+      "git-merge": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "git-conflict"
+      ],
+      "git-oh-my-git": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "git-rebase": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "git-fork-sync"
+      ],
+      "homelab-linux-basics": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "mitmproxy-own-traffic": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "n2t-01-logic": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-02-arithmetic"
+      ],
+      "n2t-02-arithmetic": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-03-memory"
+      ],
+      "n2t-03-memory": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-04-machine-language"
+      ],
+      "n2t-04-machine-language": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-05-computer"
+      ],
+      "n2t-05-computer": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-06-assembler"
+      ],
+      "n2t-06-assembler": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "n2t-07-vm-stack"
+      ],
+      "n2t-07-vm-stack": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "n2t-08-vm-functions"
+      ],
+      "n2t-08-vm-functions": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "n2t-09-jack-game"
+      ],
+      "n2t-09-jack-game": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "n2t-10-parser"
+      ],
+      "n2t-10-parser": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "n2t-11-codegen"
+      ],
+      "n2t-11-codegen": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "n2t-12-os"
+      ],
+      "n2t-12-os": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "network-segmentation": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "node-basics": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-web-server": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "oss-start": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "git-learn-branching",
+        "git-oh-my-git",
+        "bugs-good-report",
+        "distro-vm"
+      ],
+      "picoctf": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "pihole-by-hand": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "portswigger-academy": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "python-agent-loop": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "python-chat-room": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "python-dns-lookup": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "python-har-reader": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "python-http-by-hand": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "python-tool-calling": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "react-from-zero": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "repair-01-safety": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "repair-02-find",
+        "repair-07-restart-party"
+      ],
+      "repair-02-find": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "repair-03-diagnose"
+      ],
+      "repair-03-diagnose": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "repair-04-first-fix",
+        "repair-06-laptop"
+      ],
+      "repair-04-first-fix": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "repair-05-donor"
+      ],
+      "repair-05-donor": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "repair-06-laptop": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "repair-07-restart-party": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "rust-guessing-game": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "rustlings": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "selfhost-by-hand": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "tauri-from-scratch": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "tauri-second-app": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "triage-reproduce": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "wireguard-by-hand": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ]
+    },
+    "points": 30,
+    "unlocked": [
+      "rust-book",
+      "rust-guessing-game",
+      "node-basics",
+      "python-http-by-hand",
+      "portswigger-academy",
+      "aoc-archive",
+      "bandit",
+      "pihole-by-hand",
+      "homelab-linux-basics",
+      "selfhost-by-hand",
+      "n2t-01-logic",
+      "geo-01-first",
+      "repair-01-safety",
+      "oss-start"
+    ]
+  },
+  {
+    "completed": [
+      "rust-book",
+      "rust-guessing-game"
+    ],
+    "opens": {
+      "aoc-archive": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "attack-own-services": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "bandit": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "bugs-good-report": [
+        "bugs-nightly",
+        "triage-reproduce"
+      ],
+      "bugs-nightly": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "code-docs-alternative": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "code-next-issues": [],
+      "code-packaging": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "code-sqlfluff-dialect": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "code-next-issues",
+        "code-packaging"
+      ],
+      "code-sqlfluff-setup": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "code-sqlfluff-dialect"
+      ],
+      "course-01-fork": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "course-02-issue"
+      ],
+      "course-02-issue": [
+        "course-03-fix"
+      ],
+      "course-03-fix": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "course-04-pr"
+      ],
+      "course-04-pr": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "course-05-review"
+      ],
+      "course-05-review": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "first-contributions"
+      ],
+      "distro-release-testing": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "distro-test-day": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "distro-release-testing"
+      ],
+      "distro-vm": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "distro-test-day"
+      ],
+      "first-contributions": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "gh-review",
+        "code-sqlfluff-setup",
+        "code-docs-alternative"
+      ],
+      "flask-first-app": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "geo-01-first": [
+        "geo-02-clues",
+        "geo-03-from-above",
+        "geo-04-map-search",
+        "geo-05-sun",
+        "geo-06-video",
+        "geo-07-challenges"
+      ],
+      "geo-02-clues": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "geo-03-from-above": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "geo-04-map-search": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "geo-05-sun": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "geo-06-video": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "geo-07-challenges": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "gh-conflicts": [],
+      "gh-egghead": [],
+      "gh-intro": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "gh-egghead"
+      ],
+      "gh-review": [],
+      "git-branch": [
+        "git-merge",
+        "gh-intro"
+      ],
+      "git-commits": [
+        "git-branch"
+      ],
+      "git-conflict": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "git-rebase",
+        "gh-conflicts"
+      ],
+      "git-fork-sync": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "course-01-fork"
+      ],
+      "git-learn-branching": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "git-commits"
+      ],
+      "git-merge": [
+        "git-conflict"
+      ],
+      "git-oh-my-git": [],
+      "git-rebase": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "git-fork-sync"
+      ],
+      "homelab-linux-basics": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "mitmproxy-own-traffic": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "n2t-01-logic": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "n2t-02-arithmetic"
+      ],
+      "n2t-02-arithmetic": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "n2t-03-memory"
+      ],
+      "n2t-03-memory": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "n2t-04-machine-language"
+      ],
+      "n2t-04-machine-language": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "n2t-05-computer"
+      ],
+      "n2t-05-computer": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "n2t-06-assembler"
+      ],
+      "n2t-06-assembler": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "n2t-07-vm-stack"
+      ],
+      "n2t-07-vm-stack": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "n2t-08-vm-functions"
+      ],
+      "n2t-08-vm-functions": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "n2t-09-jack-game"
+      ],
+      "n2t-09-jack-game": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "n2t-10-parser"
+      ],
+      "n2t-10-parser": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "n2t-11-codegen"
+      ],
+      "n2t-11-codegen": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "n2t-12-os"
+      ],
+      "n2t-12-os": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "network-segmentation": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "node-basics": [],
+      "node-web-server": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "oss-start": [
+        "git-learn-branching",
+        "git-oh-my-git",
+        "bugs-good-report",
+        "distro-vm"
+      ],
+      "picoctf": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "pihole-by-hand": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "portswigger-academy": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "python-agent-loop": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "python-chat-room": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "python-dns-lookup": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "python-har-reader": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "python-http-by-hand": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "python-tool-calling": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "react-from-zero": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "repair-01-safety": [
+        "repair-02-find",
+        "repair-07-restart-party"
+      ],
+      "repair-02-find": [
+        "repair-03-diagnose"
+      ],
+      "repair-03-diagnose": [
+        "repair-04-first-fix",
+        "repair-06-laptop"
+      ],
+      "repair-04-first-fix": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation",
+        "repair-05-donor"
+      ],
+      "repair-05-donor": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "repair-06-laptop": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "repair-07-restart-party": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "rustlings": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "selfhost-by-hand": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "tauri-from-scratch": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "tauri-second-app": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "triage-reproduce": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ],
+      "wireguard-by-hand": [
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "react-from-zero",
+        "network-segmentation"
+      ]
+    },
+    "points": 50,
+    "unlocked": [
+      "rust-book",
+      "rust-guessing-game",
+      "rustlings",
+      "node-basics",
+      "python-http-by-hand",
+      "portswigger-academy",
+      "flask-first-app",
+      "aoc-archive",
+      "bandit",
+      "picoctf",
+      "pihole-by-hand",
+      "homelab-linux-basics",
+      "selfhost-by-hand",
+      "wireguard-by-hand",
+      "n2t-01-logic",
+      "geo-01-first",
+      "repair-01-safety",
+      "oss-start"
+    ]
+  },
+  {
+    "completed": [
+      "n2t-01-logic"
+    ],
+    "opens": {
+      "aoc-archive": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "attack-own-services": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "bandit": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "bugs-good-report": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "bugs-nightly",
+        "triage-reproduce"
+      ],
+      "bugs-nightly": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "code-docs-alternative": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "code-next-issues": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "code-packaging": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "code-sqlfluff-dialect": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "code-next-issues",
+        "code-packaging"
+      ],
+      "code-sqlfluff-setup": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "code-sqlfluff-dialect"
+      ],
+      "course-01-fork": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "course-02-issue"
+      ],
+      "course-02-issue": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "course-03-fix"
+      ],
+      "course-03-fix": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "course-04-pr"
+      ],
+      "course-04-pr": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "course-05-review"
+      ],
+      "course-05-review": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "first-contributions"
+      ],
+      "distro-release-testing": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "distro-test-day": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "distro-release-testing"
+      ],
+      "distro-vm": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "distro-test-day"
+      ],
+      "first-contributions": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "gh-review",
+        "code-sqlfluff-setup",
+        "code-docs-alternative"
+      ],
+      "flask-first-app": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "geo-01-first": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "geo-02-clues",
+        "geo-03-from-above",
+        "geo-04-map-search",
+        "geo-05-sun",
+        "geo-06-video",
+        "geo-07-challenges"
+      ],
+      "geo-02-clues": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "geo-03-from-above": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "geo-04-map-search": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "geo-05-sun": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "geo-06-video": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "geo-07-challenges": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "gh-conflicts": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "gh-egghead": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "gh-intro": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "gh-egghead"
+      ],
+      "gh-review": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "git-branch": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "git-merge",
+        "gh-intro"
+      ],
+      "git-commits": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "git-branch"
+      ],
+      "git-conflict": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "git-rebase",
+        "gh-conflicts"
+      ],
+      "git-fork-sync": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "course-01-fork"
+      ],
+      "git-learn-branching": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "git-commits"
+      ],
+      "git-merge": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "git-conflict"
+      ],
+      "git-oh-my-git": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "git-rebase": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "git-fork-sync"
+      ],
+      "homelab-linux-basics": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "mitmproxy-own-traffic": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "n2t-02-arithmetic": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-03-memory"
+      ],
+      "n2t-03-memory": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-04-machine-language"
+      ],
+      "n2t-04-machine-language": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-05-computer"
+      ],
+      "n2t-05-computer": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "n2t-06-assembler"
+      ],
+      "n2t-06-assembler": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "n2t-07-vm-stack"
+      ],
+      "n2t-07-vm-stack": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "n2t-08-vm-functions"
+      ],
+      "n2t-08-vm-functions": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "n2t-09-jack-game"
+      ],
+      "n2t-09-jack-game": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "n2t-10-parser"
+      ],
+      "n2t-10-parser": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "n2t-11-codegen"
+      ],
+      "n2t-11-codegen": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation",
+        "n2t-12-os"
+      ],
+      "n2t-12-os": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "network-segmentation": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "node-basics": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-web-server": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "oss-start": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "git-learn-branching",
+        "git-oh-my-git",
+        "bugs-good-report",
+        "distro-vm"
+      ],
+      "picoctf": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "pihole-by-hand": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "portswigger-academy": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "python-agent-loop": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "python-chat-room": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "python-dns-lookup": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "python-har-reader": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "python-http-by-hand": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "python-tool-calling": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "react-from-zero": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "repair-01-safety": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "repair-02-find",
+        "repair-07-restart-party"
+      ],
+      "repair-02-find": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "repair-03-diagnose"
+      ],
+      "repair-03-diagnose": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "repair-04-first-fix",
+        "repair-06-laptop"
+      ],
+      "repair-04-first-fix": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand",
+        "repair-05-donor"
+      ],
+      "repair-05-donor": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "repair-06-laptop": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "repair-07-restart-party": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "rust-book": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "rust-guessing-game": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "rustlings": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "selfhost-by-hand": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "tauri-from-scratch": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "tauri-second-app": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
+      ],
+      "triage-reproduce": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "wireguard-by-hand": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ]
+    },
+    "points": 30,
+    "unlocked": [
+      "rust-book",
+      "rust-guessing-game",
+      "node-basics",
+      "python-http-by-hand",
+      "portswigger-academy",
+      "aoc-archive",
+      "bandit",
+      "pihole-by-hand",
+      "homelab-linux-basics",
+      "selfhost-by-hand",
+      "n2t-01-logic",
+      "n2t-02-arithmetic",
+      "geo-01-first",
+      "repair-01-safety",
+      "oss-start"
+    ]
+  }
+]

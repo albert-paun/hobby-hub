@@ -1,50 +1,41 @@
-// VS Code-style workbench: title bar with Run, activity bar, side bar
-// (Explorer, Guide), Monaco editor tabs, terminal panel, the Course pane
-// right of the editor, and the status bar.
-import { api, type Activity, type CourseManifest, type ProgressView } from "../api";
+// VS Code-style workbench: title bar with Run, activity bar, a file column
+// (Explorer or Project), the Lesson column (the step card and its reading),
+// Monaco editor tabs, the bottom panel (Check tab and terminals) and the
+// status bar.
+import { api, type Activity, type Catalog, type CourseManifest, type ProgressView } from "../api";
 import { lockLabel } from "../components/activityCard";
 import { setupDialog } from "../components/setupDialog";
+import { learning, loadContentIndex } from "../learning";
 import { setPendingSave } from "../pendingSaves";
 import { href } from "../router";
 import { clear, errorText, h } from "../ui/dom";
-import { arrowLeft, book, check, file, gitPullRequest, list, lock, play, x } from "../ui/icons";
-import { createCoursePane, hasCourse, startUrl } from "./coursePane";
+import { arrowLeft, book, check, file, gitPullRequest, lock, play, x } from "../ui/icons";
+import { apiIO, createAutosave } from "./autosave";
+import { createCheckPanel } from "./checkPanel";
+import { createEditorPosition, openAtStart } from "./editorPos";
 import { createExplorer } from "./explorer";
-import { createGuide } from "./guide";
 import { languageFor } from "./languages";
-import { disposeWorkbench, setWorkbenchCleanup } from "./lifecycle";
+import { createLesson, isNarrow } from "./lesson";
+import { disposeWorkbench, keep, setOverlayHandler, setStepHandler, setWorkbenchCleanup, takeKept } from "./lifecycle";
 import { createCodeEditor } from "./monaco";
 import { createProjectView } from "./project";
 import { createStatusBar } from "./statusBar";
 import { createTerminalPanel } from "./terminalPanel";
 
 export { disposeWorkbench };
-const SIDEBAR_MIN = 200;
-const SIDEBAR_MAX_SHARE = 0.5;
-const ACTIVITYBAR = 48;
-/** The Course pane starts at this share of the space right of the side bar. */
-const PANE_SHARE = 0.4;
-/** Web pages (Learn Git Branching, the Nand2Tetris IDE) start wider. */
-const PANE_WEB_SHARE = 0.6;
-const PANE_MAX_SHARE = 0.6;
-/** The editor always keeps this much. */
-const EDITOR_MIN = 320;
-/** The bundled course texts never change while the app runs. */
-let contentIndex: Promise<CourseManifest[]> | null = null;
-const loadContentIndex = () => {
-  contentIndex ??= api.contentIndex().catch(() => {
-    contentIndex = null;
-    return [];
-  });
-  return contentIndex;
-};
+/** The file column opens at these widths (not stored) and drags from 200 px to half the workbench. */
+const EXPLORER_WIDTH = 240;
+const PROJECT_WIDTH = 280;
+const FILES_MIN = 200;
+const FILES_MAX = 360;
+const FILES_MAX_SHARE = 0.5;
 
 const backLink = (activity: Activity, sectionTitle: string) =>
   h("a", { class: "wb-back", href: href(activity.section) }, arrowLeft(), sectionTitle);
 
 export async function renderWorkbench(root: HTMLElement, id: string): Promise<void> {
   disposeWorkbench();
-  const [catalog, view, index] = await Promise.all([api.getCatalog(), api.getProgress(), loadContentIndex()]);
+  const [catalog, view, index] = await Promise.all([api.getCatalog(), api.getProgress(), loadContentIndex(), learning.load()]);
   const activity = catalog.activities.find((a) => a.id === id);
   clear(root);
   if (!activity) {
@@ -68,22 +59,23 @@ export async function renderWorkbench(root: HTMLElement, id: string): Promise<vo
     root.append(await setupDialog(activity, () => void renderWorkbench(root, id), sectionTitle));
     return;
   }
-  openWorkbench(root, activity, view, sectionTitle, index);
+  openWorkbench(root, activity, view, sectionTitle, index, catalog);
 }
 
-type SideView = "explorer" | "guide" | "project";
+type FileView = "explorer" | "project";
 /** True when the activity has a Run command or a step command. */
 export function usesTerminal(activity: Activity): boolean {
   return !!activity.run_command || activity.steps.some((s) => !!s.command);
 }
 
-function openWorkbench(root: HTMLElement, activity: Activity, view: ProgressView, sectionTitle: string, index: CourseManifest[]): void {
+function openWorkbench(root: HTMLElement, activity: Activity, view: ProgressView, sectionTitle: string, index: CourseManifest[], catalog: Catalog): void {
   const folder = `activities/${activity.folder ?? activity.id}`;
   const folderPath = view.progress.setup_done[activity.id];
   let closed = false;
 
   const workbench = h("div", { class: "workbench" });
-  const status = createStatusBar(folderPath, () => panel.toggle());
+  const status = createStatusBar(folderPath, () => panel.toggle(), (path) => api.displayPath(path));
+  learning.setMessageHandler((text) => status.setMessage(text, true));
   const panel = createTerminalPanel(folder, workbench, (visible) => status.setTerminalVisible(visible), {
     folderAbs: folderPath,
     open: (path, line, col) => void openFileAt(path, line, col),
@@ -93,12 +85,8 @@ function openWorkbench(root: HTMLElement, activity: Activity, view: ProgressView
   const tabStrip = h("div", { class: "editor-tabs", role: "tablist", "aria-label": "Open files" });
   const editorHost = h("div", { class: "editor-host", hidden: true });
   const empty = h("p", { class: "editor-empty" }, "Open a file from the Explorer");
+  const conflictHost = h("div", { class: "conflict-host", hidden: true });
   const tabs = new Map<string, HTMLElement>();
-
-  const refreshSave = () => {
-    const path = editor.activePath();
-    status.setSaveState(path === null ? "" : editor.isDirty(path) ? "Unsaved changes" : "Saved");
-  };
 
   const editor = createCodeEditor(editorHost, {
     onDirtyChange: (path, dirty) => {
@@ -106,29 +94,54 @@ function openWorkbench(root: HTMLElement, activity: Activity, view: ProgressView
       tab?.classList.toggle("dirty", dirty);
       const dot = tab?.querySelector<HTMLElement>(".tab-dirty");
       if (dot) dot.hidden = !dirty;
-      if (path === editor.activePath()) refreshSave();
+      autosave.refresh();
     },
-    onCursor: (line, col) => status.setCursor(line, col),
+    onChange: (path) => autosave.changed(path),
+    onCursor: (line, col) => {
+      status.setCursor(line, col);
+      editorPos.onCursor(line, col);
+    },
     onSave: () => {
       const path = editor.activePath();
-      if (path) void saveDoc(path);
+      if (path) void autosave.save(path);
     },
+    onBlur: () => autosave.saveDirty(),
+  });
+  // The file and cursor to come back to, saved only when the learner moves.
+  const editorPos = createEditorPosition({ activityId: activity.id, folder, learning, activePath: () => editor.activePath() });
+  // The only writer of open documents.
+  const autosave = createAutosave(editor, apiIO, {
+    setSaveState: (s) => status.setSaveState(s),
+    setMessage: (text, isError) => status.setMessage(text, isError),
+    conflictHost,
+    open: (path) => void openFile(path),
+    close: (path) => dropTab(path),
   });
 
-  const saveDoc = async (path: string): Promise<void> => {
-    const text = editor.getText(path);
-    try {
-      await api.writeFile(path, text);
-      // Typing during the write keeps the document unsaved.
-      if (!closed && editor.getText(path) === text) editor.markSaved(path);
-      if (!closed) refreshSave();
-    } catch (e) {
-      status.setSaveState(errorText(e), true);
-    }
+  /**
+   * Run, F5, Check and step commands start only on saved files. Resolves to
+   * the blocked notice, or null when the action may start.
+   */
+  const flushFor = async (action: string): Promise<string | null> => {
+    const result = await autosave.flushAll();
+    const blocked = autosave.blockedText(result, action);
+    // A conflict's buttons are on its bar, above its editor.
+    if (blocked && !closed && result.failed.length === 0 && result.conflicted.length === 1) void openFile(result.conflicted[0]);
+    return blocked;
   };
-
-  const saveAll = async (): Promise<void> => {
-    for (const path of editor.dirtyPaths()) await saveDoc(path);
+  /** Runs `start` once every file is saved; otherwise shows why it did not. */
+  const whenSaved = async (start: () => Promise<void>): Promise<void> => {
+    const blocked = await flushFor("Run");
+    if (closed) return;
+    if (blocked) {
+      panel.showNotice(blocked, [
+        { label: "Retry", onClick: () => void whenSaved(start) },
+        { label: "Close", onClick: () => panel.clearNotice() },
+      ]);
+      return;
+    }
+    panel.clearNotice();
+    await start();
   };
 
   const showActive = () => {
@@ -142,7 +155,7 @@ function openWorkbench(root: HTMLElement, activity: Activity, view: ProgressView
     empty.hidden = path !== null;
     explorer.setActive(path);
     status.setLanguage(path === null ? null : languageFor(path));
-    refreshSave();
+    autosave.activate(path);
   };
 
   const addTab = (path: string) => {
@@ -158,23 +171,31 @@ function openWorkbench(root: HTMLElement, activity: Activity, view: ProgressView
     tabStrip.append(tab);
   };
 
-  /** Open a file in a tab. `quiet` hides the error when the file is missing. */
-  const openFile = async (path: string, quiet = false): Promise<boolean> => {
+  /**
+   * Open a file in a tab. `quiet` hides the error when the file is missing;
+   * `auto` (the workbench opening a file by itself) saves no editor position.
+   */
+  const openFile = async (path: string, quiet = false, auto = false): Promise<boolean> => {
+    const load = (fn: () => void) => (auto ? editorPos.quietly(fn) : fn());
+    // Documents kept from the last visit open first, with their edits.
+    await restored;
+    if (closed) return false;
     if (!tabs.has(path)) {
       let text: string;
       try {
         text = await api.readFile(path);
+        await autosave.track(path, text);
       } catch (e) {
-        if (!quiet && !closed) status.setSaveState(errorText(e), true);
+        if (!quiet && !closed) status.setMessage(errorText(e), true);
         return false;
       }
       if (closed) return false;
       if (!tabs.has(path)) {
-        editor.openDocument(path, text);
+        load(() => editor.openDocument(path, text));
         addTab(path);
       }
     }
-    editor.openDocument(path, "");
+    load(() => editor.openDocument(path, ""));
     showActive();
     return true;
   };
@@ -183,81 +204,66 @@ function openWorkbench(root: HTMLElement, activity: Activity, view: ProgressView
     if ((await openFile(path)) && !closed) editor.reveal(line, col);
   };
   const closeTab = async (path: string): Promise<void> => {
-    if (editor.isDirty(path)) await saveDoc(path);
+    if (editor.isDirty(path)) await autosave.save(path);
+    // A file that did not save stays open; the save slot or its bar says why.
     if (closed || editor.isDirty(path)) return;
+    dropTab(path);
+  };
+  /** Close a tab without saving. */
+  const dropTab = (path: string): void => {
+    if (!tabs.has(path)) return;
     const order = [...tabs.keys()];
     const wasActive = editor.activePath() === path;
     editor.closeDocument(path);
     tabs.get(path)?.remove();
     tabs.delete(path);
+    autosave.forget(path);
     const rest = order.filter((p) => p !== path);
     if (wasActive && rest.length > 0) {
-      await openFile(rest[Math.min(order.indexOf(path), rest.length - 1)]);
+      void openFile(rest[Math.min(order.indexOf(path), rest.length - 1)]);
     } else {
       showActive();
     }
   };
 
-  // ---- side bar ----
-  const explorer = createExplorer(folder, activity.folder ?? activity.id, (path) => void openFile(path));
-  // ---- Course pane ----
-  const sidebarWidth = () => (sidebar.hidden ? 0 : sidebar.getBoundingClientRect().width);
-  const readButton = hasCourse(activity)
-    ? h("button", { class: "btn btn-quiet wb-read", "aria-pressed": "false", title: "Show or hide the course text", onclick: () => void pane.toggle() }, book(14), "Read")
-    : null;
-  const pane = createCoursePane({
-    activity,
-    index,
-    onStatus: (message, isError) => status.setSaveState(message, isError),
-    onOpenChange: (open) => readButton?.setAttribute("aria-pressed", String(open)),
-    defaultWidth: (kind) => (workbench.clientWidth - ACTIVITYBAR - sidebarWidth()) * (kind === "web" ? PANE_WEB_SHARE : PANE_SHARE),
-    maxWidth: () => Math.min(workbench.clientWidth * PANE_MAX_SHARE, workbench.clientWidth - ACTIVITYBAR - sidebarWidth() - EDITOR_MIN),
-  });
-  let done = view.progress.completed.includes(activity.id);
-  const doneButton = h("button", { class: "btn btn-quiet done-toggle" });
-  const drawDone = () => {
-    doneButton.classList.toggle("is-done", done);
-    doneButton.setAttribute("aria-pressed", String(done));
-    doneButton.replaceChildren(...(done ? [check(), "Done"] : ["Mark done"]));
-  };
-  drawDone();
-  const setDone = async (next: boolean): Promise<void> => {
-    try {
-      await api.setActivityDone(activity.id, next);
-      done = next;
-      drawDone();
-    } catch (e) {
-      status.setSaveState(errorText(e), true);
+  // Edits kept when this activity's workbench last closed come back as
+  // unsaved documents, after their background writes finished.
+  const restored = (async () => {
+    const entries = await autosave.restorable(await takeKept(activity.id));
+    if (closed) {
+      if (entries.size > 0) keep(activity.id, entries, apiIO);
+      return;
     }
-  };
-  doneButton.addEventListener("click", () => void setDone(!done));
-  // Claude is asked about only when a step has a check to give feedback on.
-  const claudeInstalled = activity.steps.some((s) => s.check)
-    ? api.claudeStatus().then((s) => s.installed, () => false)
-    : Promise.resolve(false);
-  const guide = createGuide(
-    activity,
-    (command, newTerminal, enter) => void panel.run(command, { newTerminal, enter }),
-    { open: (url) => void pane.open(url), index },
-    { saveAll, isDone: () => done, markDone: () => setDone(true), claudeInstalled },
-  );
+    for (const [path, entry] of entries) {
+      if (tabs.has(path)) continue;
+      editorPos.quietly(() => editor.openDocument(path, entry.text));
+      addTab(path);
+      autosave.adopt(path, entry);
+    }
+    if (entries.size > 0) showActive();
+  })();
+
+  // ---- file column ----
+  const explorer = createExplorer(folder, activity.folder ?? activity.id, (path) => void openFile(path));
   // The contribution course's pretend GitHub, only for its activities.
   const project = activity.project_panel
     ? createProjectView({
         openFile: (path) => void openFile(`${folder}/${path}`),
-        onError: (message) => status.setSaveState(message, true),
+        onError: (message) => status.setMessage(message, true),
       })
     : null;
-  const sidebarHandle = h("div", { class: "sidebar-resize", role: "separator", "aria-orientation": "vertical", "aria-label": "Resize side bar" });
-  const sidebar = h("aside", { class: "wb-sidebar" }, h("div", { class: "sb-scroll" }, explorer.el, guide.el, project?.el), sidebarHandle);
+  const filesHandle = h("div", { class: "sidebar-resize", role: "separator", "aria-orientation": "vertical", "aria-label": "Resize file column" });
+  const files = h("aside", { class: "wb-files", hidden: true }, h("div", { class: "sb-scroll" }, explorer.el, project?.el), filesHandle);
+  const fileWidth = () => (files.hidden ? 0 : parseFloat(files.style.width) || 0);
   // Drag the right edge to resize: 200px up to half the workbench.
-  sidebarHandle.addEventListener("pointerdown", (down: PointerEvent) => {
+  filesHandle.addEventListener("pointerdown", (down: PointerEvent) => {
     down.preventDefault();
     const startX = down.clientX;
-    const startWidth = sidebar.getBoundingClientRect().width;
+    const startWidth = files.getBoundingClientRect().width || fileWidth();
     const move = (ev: PointerEvent) => {
-      const max = Math.max(SIDEBAR_MIN, workbench.clientWidth * SIDEBAR_MAX_SHARE);
-      sidebar.style.width = `${Math.min(max, Math.max(SIDEBAR_MIN, startWidth + ev.clientX - startX))}px`;
+      const max = Math.max(FILES_MAX, workbench.clientWidth * FILES_MAX_SHARE);
+      files.style.width = `${Math.min(max, Math.max(FILES_MIN, startWidth + ev.clientX - startX))}px`;
+      layout();
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
@@ -266,36 +272,127 @@ function openWorkbench(root: HTMLElement, activity: Activity, view: ProgressView
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   });
-  const viewButtons: Partial<Record<SideView, HTMLElement>> = {
-    explorer: h("button", { class: "ab-item", "data-view": "explorer", "aria-label": "Explorer", title: "Explorer", onclick: () => pickView("explorer") }, file(22)),
-    guide: h("button", { class: "ab-item", "data-view": "guide", "aria-label": "Guide", title: "Guide", onclick: () => pickView("guide") }, list(22)),
+
+  // ---- Mark done ----
+  let done = view.progress.completed.includes(activity.id);
+  const doneButton = h("button", { class: "btn btn-quiet done-toggle" });
+  const drawDone = () => {
+    doneButton.classList.toggle("is-done", done);
+    doneButton.setAttribute("aria-pressed", String(done));
+    doneButton.replaceChildren(...(done ? [check(), "Done"] : ["Mark done"]));
   };
-  if (project) {
-    viewButtons.project = h("button", { class: "ab-item", "data-view": "project", "aria-label": "Project", title: "Project", onclick: () => pickView("project") }, gitPullRequest(22));
+  drawDone();
+  // The title bar and the step card's Mark done are this one action.
+  // The last progress seen here, for the completion card's unlock diff.
+  let lastView = view;
+  const setDone = async (next: boolean): Promise<void> => {
+    try {
+      const before = lastView;
+      const after = await api.setActivityDone(activity.id, next);
+      lastView = after;
+      const finished = next && !done;
+      done = next;
+      drawDone();
+      if (finished) lesson.showCompletion({ before, after, catalog, sectionTitle });
+      lesson.refresh();
+    } catch (e) {
+      status.setMessage(errorText(e), true);
+    }
+  };
+  doneButton.addEventListener("click", () => void setDone(!done));
+
+  // ---- Lesson ----
+  const lesson = createLesson({
+    activity,
+    index,
+    // Step commands run on saved files too.
+    run: (command, newTerminal, enter) => void whenSaved(() => panel.run(command, { newTerminal, enter })),
+    flush: () => flushFor("the check"),
+    showCheck: () => {
+      panel.selectFixed();
+      panel.show();
+    },
+    isDone: () => done,
+    markDone: () => setDone(true),
+    setMessage: (text, isError) => status.setMessage(text, isError),
+    workbenchWidth: () => workbench.clientWidth,
+    fileWidth,
+    catalog,
+    view: () => lastView,
+  });
+  setOverlayHandler((open) => lesson.setOverlay(open));
+  setStepHandler((id, step) => {
+    if (id !== activity.id || closed) return false;
+    lesson.go(step);
+    return true;
+  });
+  // Claude is asked about only when a step has a check to give feedback on.
+  const checkPanel = lesson.hasChecks
+    ? createCheckPanel({
+        activity,
+        runner: lesson.runner,
+        current: lesson.current,
+        onNext: lesson.next,
+        claudeInstalled: api.claudeStatus().then((s) => s.installed, () => false),
+      })
+    : null;
+  if (checkPanel) {
+    panel.addFixedTab("Check", checkPanel.el);
+    lesson.onStepChange(() => checkPanel.render());
   }
-  let current: SideView | null = null;
-  const showView = (v: SideView | null) => {
-    current = v;
-    sidebar.hidden = v === null;
-    explorer.el.hidden = v !== "explorer";
-    guide.el.hidden = v !== "guide";
-    if (project) {
-      project.el.hidden = v !== "project";
-      if (v === "project") void project.refresh();
-    }
+
+  // ---- activity bar ----
+  const viewButton = (name: string, label: string, icon: SVGSVGElement, onclick: () => void) =>
+    h("button", { class: "ab-item", "data-view": name, "aria-label": label, title: label, onclick }, icon);
+  const viewButtons: Record<string, HTMLElement> = {
+    lesson: viewButton("lesson", "Lesson", book(22), () => pickLesson()),
+    explorer: viewButton("explorer", "Explorer", file(22), () => pickFile("explorer")),
+  };
+  if (project) viewButtons.project = viewButton("project", "Project", gitPullRequest(22), () => pickFile("project"));
+  let fileView: FileView | null = null;
+  /** The learner's choice for the Lesson; a narrow workbench may still hide it while the file column is open. */
+  let lessonWanted = true;
+  /** Shows the columns as chosen: below 48 + E + 720 px the file column replaces the Lesson. */
+  const layout = () => {
+    files.hidden = fileView === null;
+    explorer.el.hidden = fileView !== "explorer";
+    if (project) project.el.hidden = fileView !== "project";
+    const showLesson = lessonWanted && !(fileView !== null && isNarrow(workbench.clientWidth, fileWidth()));
+    lesson.setVisible(showLesson);
+    lesson.relayout();
+    const on: Record<string, boolean> = { lesson: showLesson, explorer: fileView === "explorer", project: fileView === "project" };
     for (const [name, button] of Object.entries(viewButtons)) {
-      button.classList.toggle("active", name === v);
-      button.setAttribute("aria-pressed", String(name === v));
+      button.classList.toggle("active", on[name]);
+      button.setAttribute("aria-pressed", String(on[name]));
     }
   };
-  // Clicking the selected view again hides the side bar.
-  const pickView = (v: SideView) => showView(current === v ? null : v);
+  // Clicking the selected Explorer or Project again closes the file column.
+  const pickFile = (v: FileView) => {
+    if (fileView === v) fileView = null;
+    else {
+      fileView = v;
+      files.style.width = `${v === "project" ? PROJECT_WIDTH : EXPLORER_WIDTH}px`;
+      if (v === "project") void project?.refresh();
+    }
+    layout();
+  };
+  const pickLesson = () => {
+    if (lesson.isVisible()) lessonWanted = false;
+    else {
+      lessonWanted = true;
+      // On a narrow workbench the Lesson comes back in place of the file column.
+      if (fileView !== null && isNarrow(workbench.clientWidth, fileWidth())) fileView = null;
+    }
+    layout();
+  };
+  const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => layout());
+  window.addEventListener("resize", layout);
 
   // ---- title bar ----
   const run = async (): Promise<void> => {
-    if (!activity.run_command || closed) return;
-    await saveAll();
-    if (!closed) await panel.run(activity.run_command, { interrupt: true });
+    const command = activity.run_command;
+    if (!command || closed) return;
+    await whenSaved(() => panel.run(command, { interrupt: true }));
   };
   const titlebar = h(
     "header",
@@ -303,7 +400,6 @@ function openWorkbench(root: HTMLElement, activity: Activity, view: ProgressView
     backLink(activity, sectionTitle),
     h("h1", { class: "wb-title" }, activity.title),
     h("span", { class: "tb-spacer" }),
-    readButton,
     activity.run_command &&
       h("button", { class: "btn btn-primary wb-run", title: `Run: ${activity.run_command} (F5)`, onclick: () => void run() }, play(14), "Run"),
     doneButton,
@@ -312,26 +408,25 @@ function openWorkbench(root: HTMLElement, activity: Activity, view: ProgressView
   workbench.append(
     titlebar,
     h("nav", { class: "activitybar", "aria-label": "Views" }, Object.values(viewButtons)),
-    sidebar,
+    files,
+    lesson.el,
     h(
       "div",
       { class: "wb-main" },
-      h("div", { class: "editor-group" }, tabStrip, h("div", { class: "editor-body" }, editorHost, empty)),
+      h("div", { class: "editor-group" }, tabStrip, conflictHost, h("div", { class: "editor-body" }, editorHost, empty)),
       panel.el,
     ),
-    pane.el,
     status.el,
   );
   root.append(workbench);
-  showView("guide");
+  layout();
+  resizeObserver?.observe(workbench);
+  lesson.start();
   showActive();
   panel.newTerminal();
   // Activities done away from the keyboard (a browser site, a repair at the
   // desk) have nothing to type, so the terminal starts hidden. Cmd+` shows it.
   if (!usesTerminal(activity)) panel.toggle();
-  // The course text opens by itself only for a bundled page (see startUrl).
-  const start = startUrl(activity, index);
-  if (start) void pane.open(start);
 
   const onKey = (ev: KeyboardEvent) => {
     if (ev.key === "F5") {
@@ -347,20 +442,40 @@ function openWorkbench(root: HTMLElement, activity: Activity, view: ProgressView
 
   void explorer.refresh();
   void (async () => {
-    const candidates = [activity.open_file, "README.md"].filter((p): p is string => !!p).map((p) => `${folder}/${p}`);
-    for (const path of candidates) if (await openFile(path, true)) break;
+    await restored;
+    // The file and line the learner left, else the activity's own file.
+    await openAtStart({
+      folder,
+      stored: learning.activity(activity.id)?.editor,
+      fallback: [activity.open_file, "README.md"].filter((p): p is string => !!p),
+      open: (path) => openFile(path, true, true),
+      text: (path) => editor.getText(path),
+      reveal: (line, col) => {
+        if (!closed) editorPos.quietly(() => editor.reveal(line, col));
+      },
+    });
   })();
 
-  setPendingSave("workbench", saveAll);
+  setPendingSave("workbench", async () => {
+    const { failed, conflicted } = await autosave.flushAll();
+    return [...failed, ...conflicted.map((path) => ({ path, reason: autosave.conflictReason(path) }))];
+  });
   setWorkbenchCleanup(() => {
     closed = true;
+    editorPos.dispose();
+    setOverlayHandler(null);
+    setStepHandler(null);
     setPendingSave("workbench", null);
+    learning.setMessageHandler(null);
     window.removeEventListener("keydown", onKey, true);
-    for (const path of editor.dirtyPaths()) void api.writeFile(path, editor.getText(path)).catch(() => {});
+    window.removeEventListener("resize", layout);
+    resizeObserver?.disconnect();
+    // Unsaved documents go to the kept map and are written in the background.
+    autosave.disposeAndFlush(activity.id);
     editor.dispose();
     panel.dispose();
-    pane.dispose();
-    guide.dispose();
+    lesson.dispose();
+    checkPanel?.dispose();
     project?.dispose();
   });
 }

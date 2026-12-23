@@ -7,5 +7,6 @@ A working Tauri v2 desktop app with one Rust command, `greet`.
 - `src-tauri/capabilities/default.json`: what the page is allowed to call.
 1. `npm run tauri dev` builds the app (the first build takes a few minutes),
    prints `Hello from Hobby Hub!` and opens the window.
-2. Save a file and Tauri reloads the page or rebuilds the Rust side.
+2. Edit a file: a moment after you stop typing, Tauri reloads the page or
+   rebuilds the Rust side.
 Docs: https://v2.tauri.app/develop/calling-rust/

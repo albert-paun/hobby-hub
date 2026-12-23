@@ -1,7 +1,9 @@
 import { api, LEVEL_LABELS, type Activity, type Catalog, type ProgressView } from "../api";
+import type { CourseProgress } from "../learning";
 import { navigate } from "../router";
 import { errorText, h, type Child } from "../ui/dom";
 import { check, lock } from "../ui/icons";
+import { fillBar } from "./progressBar";
 
 /** "Beginner · 1-2 evenings · +30 points", each part kept on one line. */
 export function metaLine(activity: Activity): Child[] {
@@ -17,18 +19,60 @@ export function lockLabel(activity: Activity, catalog: Catalog, view: ProgressVi
   }
   return `Unlocks at ${activity.unlock_points} points`;
 }
-/** One activity: what it is, Start / Continue and Mark done. Locked cards have no buttons. */
-export function activityCard(activity: Activity, view: ProgressView, catalog: Catalog): HTMLElement {
+/** "3 of 7 steps done", "0 of 1 step done". */
+export function stepsLabel(p: CourseProgress): string {
+  return `${p.stepsDone} of ${p.stepsTotal} ${p.stepsTotal === 1 ? "step" : "steps"} done`;
+}
+/** "3 of 7 steps done", plus " · 9 of 14 pages read" when the activity has a reading scope. */
+export function progressLabel(p: CourseProgress): string {
+  const steps = stepsLabel(p);
+  return p.pagesTotal > 0 ? `${steps} \u00b7 ${p.pagesRead} of ${p.pagesTotal} ${p.pagesTotal === 1 ? "page" : "pages"} read` : steps;
+}
+/** The head start's part of a bar label. */
+export const SETUP_DONE = "Setup done";
+/**
+ * A set-up activity counts setup as one part done before its steps (the
+ * head start): "Setup done · 3 of 7 steps done".
+ */
+export function courseLabel(p: CourseProgress, setUp: boolean): string {
+  return setUp ? `${SETUP_DONE} \u00b7 ${progressLabel(p)}` : progressLabel(p);
+}
+/** (1 + done) / (1 + total) once set up, so a set-up course is never at 0. */
+export function courseFraction(p: CourseProgress, setUp: boolean): number {
+  if (setUp) return (1 + p.stepsDone) / (1 + p.stepsTotal);
+  return p.stepsTotal > 0 ? p.stepsDone / p.stepsTotal : 0;
+}
+/** The bar and its label: both always describe the done-step count, never "Step N of M". */
+export function courseBar(p: CourseProgress | undefined, done: boolean, setUp = false): HTMLElement {
+  const label = done ? "Finished" : p ? courseLabel(p, setUp) : "";
+  const fraction = done ? 1 : p ? courseFraction(p, setUp) : 0;
+  return h("div", { class: "course-progress" }, fillBar(fraction, label), h("p", { class: "course-progress-label" }, label));
+}
+/** " · 5 to go" on a card locked by points: how far the next threshold is. */
+function toGo(activity: Activity, view: ProgressView): string {
+  if (activity.after && !view.progress.completed.includes(activity.after)) return "";
+  const left = activity.unlock_points - view.points;
+  return left > 0 ? ` \u00b7 ${left} to go` : "";
+}
+/**
+ * One activity: what it is, Start / Continue and Mark done. Locked cards have
+ * no buttons. `progress` is given for activities that are set up or have
+ * learning state; those, and done ones, show the course bar under the meta line.
+ */
+export function activityCard(activity: Activity, view: ProgressView, catalog: Catalog, progress?: CourseProgress): HTMLElement {
   const unlocked = view.unlocked.includes(activity.id);
   const done = view.progress.completed.includes(activity.id);
   const isSetUp = activity.id in view.progress.setup_done;
-  const header = [h("h3", {}, activity.title), h("p", { class: "meta" }, metaLine(activity)), h("p", { class: "blurb" }, activity.blurb)];
+  const bar = unlocked && (done || progress) ? courseBar(progress, done, isSetUp) : null;
+  const header = [h("h3", {}, activity.title), h("p", { class: "meta" }, metaLine(activity)), bar, h("p", { class: "blurb" }, activity.blurb)];
   if (!unlocked) {
     return h(
       "article",
       { class: "card activity locked", "data-id": activity.id },
       header,
-      h("p", { class: "lock" }, lock(), lockLabel(activity, catalog, view)),
+      // What it makes, so a locked card is something to look forward to.
+      activity.built?.summary ? h("p", { class: "preview" }, `What you'll build: ${activity.built.summary}`) : null,
+      h("p", { class: "lock" }, lock(), lockLabel(activity, catalog, view), toGo(activity, view)),
     );
   }
   const status = h("p", { class: "card-status", role: "status" });

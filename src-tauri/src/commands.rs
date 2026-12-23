@@ -1,7 +1,9 @@
 //! Tauri commands and the shared app state. The `apply_*` functions hold the
 //! rules so they can be tested without a running app.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
@@ -10,12 +12,14 @@ use tauri::State;
 
 use crate::aicheck::{self, Feedback};
 use crate::books::{self, Book, GradedReader, Library, Suggestion};
-use crate::catalog::{Activity, Catalog, StepCheck};
+use crate::catalog::{Activity, Catalog, ExtraKind, StepCheck};
 use crate::checks::{self, CheckResult};
 use crate::claude::{self, AiEvent, ClaudeEnv, ClaudeStatus};
 use crate::course::{self, CourseView};
 use crate::fs_cmds::{self, DirItem};
+use crate::journal::{self, BuiltEntry, Event, ExtraState, Journal};
 use crate::keychain::{self, KeychainStore, SecretStore};
+use crate::learning::{self, ActivityPatch, ActivityState, Learning, Legacy, PagePatch, PageState};
 use crate::paths::Workspace;
 use crate::procs::{self, Children};
 use crate::progress::{self, Progress};
@@ -24,7 +28,7 @@ use crate::settings::{self, ClaudeMode, Settings};
 use crate::setup::{self, ChildRegistry, SetupEvent, SetupPlan};
 use crate::understand::{self, Mode, Target, TargetInput, Targets};
 use crate::update::{UpdateStatus, Updater};
-use crate::{content, env_path, maintainer, writing};
+use crate::{clock, content, env_path, maintainer, writing};
 
 /// The first course activity; its setup makes the course folder.
 const COURSE_START: &str = "course-01-fork";
@@ -36,6 +40,20 @@ pub struct AppState {
     pub progress: Mutex<Progress>,
     pub settings_path: PathBuf,
     pub settings: Mutex<Settings>,
+    pub learning_path: PathBuf,
+    /// Reading positions and step marks (learning.json).
+    pub learning: Mutex<Learning>,
+    /// False when learning.json could not be read: it is then never written.
+    pub learning_writable: bool,
+    pub journal_path: PathBuf,
+    /// Sessions, Built entries, extras, goals and skill floors (journal.json).
+    pub journal: Mutex<Journal>,
+    /// False when journal.json could not be read: it is then never written.
+    pub journal_writable: bool,
+    /// Set once a hook's journal write failed, so it is logged once.
+    pub journal_error_reported: AtomicBool,
+    /// The first failed hook write of this session, for the frontend.
+    pub journal_error: Mutex<Option<String>>,
     /// Where an Anthropic API key is kept (the Keychain; memory in tests).
     pub secrets: Arc<dyn SecretStore>,
     pub workspace: Workspace,
@@ -53,6 +71,26 @@ pub struct ProgressView {
     pub progress: Progress,
     pub points: u32,
     pub unlocked: Vec<String>,
+}
+
+/// journal.json as the frontend reads it, with whether it is saved.
+#[derive(Debug, Clone, Serialize)]
+pub struct JournalView {
+    #[serde(flatten)]
+    pub journal: Journal,
+    /// False when journal.json could not be read this session.
+    pub writable: bool,
+    /// The first failed save of this session, if any.
+    pub save_error: Option<String>,
+}
+
+/// `path` with a leading `home` folder written as `~`; any other path as it is.
+pub fn display_path_in(path: &str, home: &Path) -> String {
+    match Path::new(path).strip_prefix(home) {
+        Ok(rest) if rest.as_os_str().is_empty() => "~".into(),
+        Ok(rest) => format!("~/{}", rest.display()),
+        Err(_) => path.to_string(),
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -149,6 +187,8 @@ impl AppState {
         library: Library,
         progress_path: PathBuf,
         settings_path: PathBuf,
+        learning_path: PathBuf,
+        journal_path: PathBuf,
         workspace_root: PathBuf,
     ) -> Self {
         let progress = match progress::load(&progress_path) {
@@ -161,6 +201,22 @@ impl AppState {
                 Progress::default()
             }
         };
+        let loaded = learning::load(&learning_path);
+        let workspace = Workspace::new(workspace_root);
+        let journal_loaded = journal::load(&journal_path);
+        let mut journal = journal_loaded.journal;
+        if journal_loaded.fresh {
+            journal::backfill(
+                &mut journal,
+                &progress,
+                &catalog,
+                &workspace,
+                clock::now_ms(),
+            );
+            if let Err(e) = journal::save(&journal_path, &journal) {
+                eprintln!("hobby-hub: session history not saved: {e}");
+            }
+        }
         AppState {
             catalog,
             library,
@@ -168,14 +224,250 @@ impl AppState {
             progress: Mutex::new(progress),
             settings: Mutex::new(settings::load_or_move_aside(&settings_path)),
             settings_path,
+            learning_path,
+            learning: Mutex::new(loaded.learning),
+            learning_writable: loaded.writable,
+            journal_path,
+            journal: Mutex::new(journal),
+            journal_writable: journal_loaded.writable,
+            journal_error_reported: AtomicBool::new(false),
+            journal_error: Mutex::new(None),
             secrets: Arc::new(KeychainStore::default()),
-            workspace: Workspace::new(workspace_root),
+            workspace,
             ptys: PtyManager::default(),
             setup_children: ChildRegistry::default(),
             runs: Children::default(),
             targets: Targets::default(),
             course_lock: Arc::default(),
         }
+    }
+
+    /// Applies `f` to a copy of the learning data, saves it, then swaps it
+    /// in, so a failed save changes nothing.
+    pub fn update_learning<T>(
+        &self,
+        f: impl FnOnce(&mut Learning) -> Result<T, String>,
+    ) -> Result<T, String> {
+        if !self.learning_writable {
+            return Err(learning::NOT_WRITABLE.into());
+        }
+        let mut l = self.learning.lock().map_err(|e| e.to_string())?;
+        let mut next = l.clone();
+        let out = f(&mut next)?;
+        if next != *l {
+            learning::save(&self.learning_path, &next)?;
+            *l = next;
+        }
+        Ok(out)
+    }
+
+    /// Applies `f` to a copy of the journal, saves it, then swaps it in, so
+    /// a failed save changes nothing. Holds only the journal lock.
+    pub fn update_journal<T>(
+        &self,
+        f: impl FnOnce(&mut Journal) -> Result<T, String>,
+    ) -> Result<T, String> {
+        if !self.journal_writable {
+            return Err(journal::NOT_WRITABLE.into());
+        }
+        let mut j = self.journal.lock().map_err(|e| e.to_string())?;
+        let mut next = j.clone();
+        let out = f(&mut next)?;
+        if next != *j {
+            journal::save(&self.journal_path, &next)?;
+            *j = next;
+        }
+        Ok(out)
+    }
+
+    /// A recording hook: called after the command's own lock is released.
+    /// A failure is logged once and kept for the frontend; it never fails
+    /// the command that recorded it.
+    pub fn journal_hook(&self, f: impl FnOnce(&mut Journal)) {
+        if !self.journal_writable {
+            return;
+        }
+        if let Err(e) = self.update_journal(|j| {
+            f(j);
+            Ok(())
+        }) {
+            if !self.journal_error_reported.swap(true, Ordering::SeqCst) {
+                eprintln!("hobby-hub: session history not saved: {e}");
+                if let Ok(mut slot) = self.journal_error.lock() {
+                    *slot = Some(e);
+                }
+            }
+        }
+    }
+
+    pub fn journal_view(&self) -> Result<JournalView, String> {
+        Ok(JournalView {
+            journal: self.journal.lock().map_err(|e| e.to_string())?.clone(),
+            writable: self.journal_writable,
+            save_error: self
+                .journal_error
+                .lock()
+                .map_err(|e| e.to_string())?
+                .clone(),
+        })
+    }
+
+    /// The home folder the app started with: the workspace root's parent.
+    pub fn home(&self) -> &Path {
+        self.workspace.root.parent().unwrap_or(&self.workspace.root)
+    }
+
+    /// The folder of a set-up activity, or None (the capture then leaves
+    /// out what it would have read).
+    fn built_folder(&self, activity: &Activity) -> Option<PathBuf> {
+        let p = self.progress.lock().ok()?;
+        journal::activity_folder(&p, &self.workspace, activity)
+    }
+
+    /// Records an activity that was just finished, with its Built entry.
+    fn record_finished(&self, id: &str) {
+        let Some(activity) = self.catalog.get(id) else {
+            return;
+        };
+        let folder = self.built_folder(activity);
+        let spec = activity.built.clone().unwrap_or_default();
+        let now = clock::now_ms();
+        // Preparation (shelf: false) is recorded as finished with no entry.
+        let shelf = spec.on_shelf();
+        self.journal_hook(|j| {
+            if shelf {
+                let output = j.outputs.get(id).map(|o| o.text.clone());
+                let captured = journal::capture_built(
+                    &spec.capture.clone().unwrap_or_default(),
+                    folder.as_deref(),
+                    output.as_deref(),
+                );
+                journal::upsert_built(j, journal::entry_for(id, &spec, Some(id), captured, now));
+            }
+            journal::record(
+                j,
+                Event::Finished {
+                    activity: id.into(),
+                },
+                now,
+            );
+            if shelf {
+                journal::record(j, Event::Built { key: id.into() }, now);
+            }
+        });
+    }
+
+    /// Marks an activity done or not; a newly finished one is recorded.
+    pub fn set_activity_done(&self, id: &str, done: bool) -> Result<ProgressView, String> {
+        let mut newly = false;
+        let view = self.update(|p, c, l| {
+            let was = p.completed.contains(id);
+            apply_activity_done(p, c, l, id, done)?;
+            newly = done && !was;
+            Ok(())
+        })?;
+        if newly {
+            self.record_finished(id);
+        }
+        Ok(view)
+    }
+
+    /// Merges a reading position; a page that became read is recorded.
+    pub fn learning_set_page(&self, key: &str, patch: PagePatch) -> Result<PageState, String> {
+        let mut became_read = false;
+        let page = self.update_learning(|l| {
+            let was = l.pages.get(key).is_some_and(|p| p.read);
+            let page = learning::set_page(l, key, patch, learning::now_ms(), content::index())?;
+            became_read = page.read && !was;
+            Ok(page)
+        })?;
+        if became_read {
+            let now = clock::now_ms();
+            self.journal_hook(|j| journal::record(j, Event::Page { key: key.into() }, now));
+        }
+        Ok(page)
+    }
+
+    /// Merges step marks; steps marked done or undone are recorded.
+    pub fn learning_set_activity(
+        &self,
+        id: &str,
+        patch: ActivityPatch,
+    ) -> Result<ActivityState, String> {
+        let catalog = &self.catalog;
+        let mut before = BTreeSet::new();
+        let state = self.update_learning(|l| {
+            before = l
+                .activities
+                .get(id)
+                .map(|a| a.done_steps.clone())
+                .unwrap_or_default();
+            learning::set_activity(l, catalog, id, patch, learning::now_ms())
+        })?;
+        let added = state.done_steps.difference(&before).count() as i32;
+        let removed = before.difference(&state.done_steps).count() as i32;
+        if added > 0 || removed > 0 {
+            let now = clock::now_ms();
+            self.journal_hook(|j| {
+                for n in [added, -removed] {
+                    journal::record(
+                        j,
+                        Event::Step {
+                            activity: id.into(),
+                            added: n,
+                        },
+                        now,
+                    );
+                }
+            });
+        }
+        Ok(state)
+    }
+
+    /// A passing check: counted, its output kept for the activity's Built
+    /// entry, and a step with its own `built` gets an entry now.
+    pub fn record_check(&self, activity_id: &str, step: usize, result: &CheckResult) {
+        if !result.passed {
+            return;
+        }
+        let Some(activity) = self.catalog.get(activity_id) else {
+            return;
+        };
+        let step_built = step
+            .checked_sub(1)
+            .and_then(|i| activity.steps.get(i))
+            .and_then(|s| s.built.clone());
+        let folder = step_built
+            .as_ref()
+            .and_then(|_| self.built_folder(activity));
+        let now = clock::now_ms();
+        self.journal_hook(|j| {
+            journal::record(j, Event::Check, now);
+            if let Some(text) = journal::clip_output(&result.output) {
+                j.outputs.insert(
+                    activity_id.into(),
+                    journal::CapturedOutput {
+                        step: step as u32,
+                        text,
+                        at: now,
+                        ..Default::default()
+                    },
+                );
+            }
+            if let Some(spec) = step_built {
+                let key = format!("{activity_id}#{step}");
+                let captured = journal::capture_built(
+                    &spec.capture.clone().unwrap_or_default(),
+                    folder.as_deref(),
+                    Some(&result.output),
+                );
+                journal::upsert_built(
+                    j,
+                    journal::entry_for(&key, &spec, Some(activity_id), captured, now),
+                );
+                journal::record(j, Event::Built { key }, now);
+            }
+        });
     }
 
     pub fn settings(&self) -> Result<Settings, String> {
@@ -406,15 +698,222 @@ impl AppState {
         if finished && !writing::exists(&self.writing_dir(), name)? {
             return Err(format!("no draft called {name:?} yet"));
         }
-        self.update(|p, _, _| {
+        let mut newly = false;
+        let view = self.update(|p, _, _| {
             if finished {
-                p.finished_writing.insert(name.to_string());
+                newly = p.finished_writing.insert(name.to_string());
             } else {
                 p.finished_writing.remove(name);
             }
             Ok(())
+        })?;
+        if newly {
+            let now = clock::now_ms();
+            let entry = journal::essay_entry(&self.writing_dir(), name, now);
+            self.journal_hook(|j| {
+                let key = entry.key.clone();
+                journal::upsert_built(j, entry);
+                journal::record(j, Event::Writing { name: name.into() }, now);
+                journal::record(j, Event::Built { key }, now);
+            });
+        }
+        Ok(view)
+    }
+
+    /// The catalog's extra `extra` of `activity`, and its journal key.
+    fn extra_def(
+        &self,
+        activity: &str,
+        extra: &str,
+    ) -> Result<(crate::catalog::ExtraDef, String), String> {
+        let def = self
+            .catalog
+            .get(activity)
+            .and_then(|a| a.extras.iter().find(|x| x.id == extra))
+            .cloned()
+            .ok_or_else(|| "unknown extra".to_string())?;
+        Ok((def, format!("{activity}/{extra}")))
+    }
+
+    /// Reveals an extra once; a second reveal returns the stored state.
+    pub fn reveal_extra(&self, activity: &str, extra: &str) -> Result<ExtraState, String> {
+        let (_, key) = self.extra_def(activity, extra)?;
+        let now = clock::now_ms();
+        self.update_journal(|j| {
+            if let Some(s) = j.extras.get(&key) {
+                return Ok(s.clone());
+            }
+            let s = ExtraState {
+                revealed: now,
+                ..ExtraState::default()
+            };
+            j.extras.insert(key.clone(), s.clone());
+            j.surprise.since = 0;
+            journal::record(j, Event::Extra { key }, now);
+            Ok(s)
         })
     }
+
+    /// Marks a revealed bonus extra done or not.
+    pub fn extra_done(
+        &self,
+        activity: &str,
+        extra: &str,
+        done: bool,
+    ) -> Result<ExtraState, String> {
+        let (def, key) = self.extra_def(activity, extra)?;
+        let now = clock::now_ms();
+        self.update_journal(|j| {
+            let s = j
+                .extras
+                .get_mut(&key)
+                .ok_or_else(|| "this extra is not revealed".to_string())?;
+            if def.kind != ExtraKind::Bonus {
+                return Err("only a bonus extra can be marked done".into());
+            }
+            let changed = s.done != done;
+            s.done = done;
+            let out = s.clone();
+            if changed && done {
+                journal::record(j, Event::ExtraDone { key }, now);
+            } else if changed {
+                journal::unrecord_extra_done(j, &key, now);
+            }
+            Ok(out)
+        })
+    }
+
+    /// Copies a photo, resized to 1600 px JPEG by sips, into
+    /// `<app data>/built/` and stores its name on the entry.
+    pub fn set_built_photo(&self, key: &str, source: &Path) -> Result<BuiltEntry, String> {
+        let (dest, name) = self.photo_dest(key, source)?;
+        resize_photo(source, &dest)?;
+        self.store_photo(key, &name)
+    }
+
+    /// Checks the entry and the file, and picks the copy's path and name.
+    pub fn photo_dest(&self, key: &str, source: &Path) -> Result<(PathBuf, String), String> {
+        self.built_entry(key)?;
+        photo_problem(source)?;
+        let dir = self.built_dir();
+        std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        let name = photo_file_name(key, clock::now_ms());
+        Ok((dir.join(&name), name))
+    }
+
+    /// Points the entry at its new photo, then removes the one it replaced.
+    pub fn store_photo(&self, key: &str, name: &str) -> Result<BuiltEntry, String> {
+        let previous = self.built_entry(key)?.photo;
+        let now = clock::now_ms();
+        let entry = self.update_journal(|j| journal::set_photo_file(j, key, name, now))?;
+        if let Some(old) = previous.filter(|n| n != name && journal::photo_name_ok(n)) {
+            let _ = std::fs::remove_file(self.built_dir().join(old));
+        }
+        Ok(entry)
+    }
+
+    /// The entry's photo as a JPEG data URL.
+    pub fn built_photo(&self, key: &str) -> Result<String, String> {
+        let entry = self.built_entry(key)?;
+        let name = entry
+            .photo
+            .filter(|n| journal::photo_name_ok(n))
+            .ok_or_else(|| "no photo".to_string())?;
+        let bytes =
+            std::fs::read(self.built_dir().join(name)).map_err(|_| "no photo".to_string())?;
+        Ok(format!("data:image/jpeg;base64,{}", base64(&bytes)))
+    }
+
+    fn built_entry(&self, key: &str) -> Result<BuiltEntry, String> {
+        self.journal
+            .lock()
+            .map_err(|e| e.to_string())?
+            .built
+            .iter()
+            .find(|e| e.key == key)
+            .cloned()
+            .ok_or_else(|| journal::NO_ENTRY.to_string())
+    }
+
+    /// `<app data>/built/`, next to journal.json.
+    pub fn built_dir(&self) -> PathBuf {
+        self.journal_path
+            .parent()
+            .map_or_else(|| PathBuf::from("built"), |d| d.join("built"))
+    }
+}
+
+pub const BAD_PHOTO: &str = "Choose a PNG, JPEG, HEIC or WebP photo up to 50 MB.";
+const MAX_PHOTO_BYTES: u64 = 50 * 1024 * 1024;
+
+/// An absolute path to a regular png/jpg/jpeg/heic/webp file of at most 50 MB.
+fn photo_problem(path: &Path) -> Result<(), String> {
+    let ext_ok = path.extension().and_then(|e| e.to_str()).is_some_and(|e| {
+        ["png", "jpg", "jpeg", "heic", "webp"]
+            .iter()
+            .any(|x| e.eq_ignore_ascii_case(x))
+    });
+    let meta = std::fs::metadata(path).ok();
+    let ok = path.is_absolute()
+        && ext_ok
+        && meta.is_some_and(|m| m.is_file() && m.len() <= MAX_PHOTO_BYTES);
+    if ok {
+        Ok(())
+    } else {
+        Err(BAD_PHOTO.into())
+    }
+}
+
+/// `sips -Z 1600 -s format jpeg <source> --out <dest>`, run directly (no
+/// shell, each argument separate).
+pub fn resize_photo(source: &Path, dest: &Path) -> Result<(), String> {
+    let out = std::process::Command::new("/usr/bin/sips")
+        .args(["-Z", "1600", "-s", "format", "jpeg"])
+        .arg(source)
+        .arg("--out")
+        .arg(dest)
+        .output()
+        .map_err(|e| format!("Couldn't use that photo: {e}"))?;
+    if !out.status.success() || !dest.is_file() {
+        let err = String::from_utf8_lossy(&out.stderr);
+        let first = err
+            .lines()
+            .find(|l| !l.trim().is_empty())
+            .unwrap_or("sips failed");
+        let _ = std::fs::remove_file(dest);
+        return Err(format!("Couldn't use that photo: {}", first.trim()));
+    }
+    Ok(())
+}
+
+/// 16 hex characters of the SHA-256 of the key and the time, then `.jpg`.
+fn photo_file_name(key: &str, now: u64) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(format!("{key}\n{now}").as_bytes());
+    let hex: String = digest[..8].iter().map(|b| format!("{b:02x}")).collect();
+    format!("{hex}.jpg")
+}
+
+/// Standard base64 with padding.
+fn base64(bytes: &[u8]) -> String {
+    const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b = [
+            chunk[0],
+            *chunk.get(1).unwrap_or(&0),
+            *chunk.get(2).unwrap_or(&0),
+        ];
+        let n = (u32::from(b[0]) << 16) | (u32::from(b[1]) << 8) | u32::from(b[2]);
+        for i in 0..4 {
+            if i <= chunk.len() {
+                out.push(ABC[((n >> (18 - 6 * i)) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
 }
 
 #[tauri::command]
@@ -443,7 +942,7 @@ pub fn set_activity_done(
     id: String,
     done: bool,
 ) -> Result<ProgressView, String> {
-    state.update(|p, c, l| apply_activity_done(p, c, l, &id, done))
+    state.set_activity_done(&id, done)
 }
 
 #[tauri::command]
@@ -580,8 +1079,16 @@ pub fn ws_write_file(
     state: State<'_, AppState>,
     path: String,
     contents: String,
+    base: Option<String>,
+    create_new: Option<bool>,
 ) -> Result<(), String> {
-    fs_cmds::write_file(state.ensure_workspace()?, &path, &contents)
+    fs_cmds::write_file(
+        state.ensure_workspace()?,
+        &path,
+        &contents,
+        base.as_deref(),
+        create_new.unwrap_or(false),
+    )
 }
 
 /// `run_id` (made by the frontend) lets `ai_cancel` stop a slow clone.
@@ -661,7 +1168,7 @@ pub async fn run_check(
     procs::check_run_id(&run_id)?;
     let (_, folder, check) = state.step_check(&activity_id, step)?;
     let runs = state.runs.clone();
-    tauri::async_runtime::spawn_blocking(move || {
+    let result = tauri::async_runtime::spawn_blocking(move || {
         checks::run(
             &check,
             &folder,
@@ -671,7 +1178,9 @@ pub async fn run_check(
         )
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())??;
+    state.record_check(&activity_id, step, &result);
+    Ok(result)
 }
 
 /// Claude's feedback on a check result, read-only in the activity folder.
@@ -930,6 +1439,169 @@ pub fn content_licence(source: String, file: String) -> Result<String, String> {
     content::licence(&source, &file)
 }
 
+#[tauri::command]
+pub fn learning_get(state: State<'_, AppState>) -> Result<Learning, String> {
+    Ok(state.learning.lock().map_err(|e| e.to_string())?.clone())
+}
+
+/// Merges a reading position for one bundled page ("<source>/<page>").
+#[tauri::command]
+pub fn learning_set_page(
+    state: State<'_, AppState>,
+    key: String,
+    patch: PagePatch,
+) -> Result<PageState, String> {
+    state.learning_set_page(&key, patch)
+}
+
+/// Merges step marks, the current step and the last page of one activity.
+#[tauri::command]
+pub fn learning_set_activity(
+    state: State<'_, AppState>,
+    id: String,
+    patch: ActivityPatch,
+) -> Result<ActivityState, String> {
+    state.learning_set_activity(&id, patch)
+}
+
+/// The one-time import of the old localStorage keys.
+#[tauri::command]
+pub fn learning_import(state: State<'_, AppState>, legacy: Legacy) -> Result<Learning, String> {
+    let catalog = &state.catalog;
+    state.update_learning(|l| {
+        learning::import(l, catalog, &legacy, learning::now_ms());
+        Ok(l.clone())
+    })
+}
+
+/// journal.json, with whether it is being saved this session.
+#[tauri::command]
+pub fn journal_get(state: State<'_, AppState>) -> Result<JournalView, String> {
+    state.journal_view()
+}
+
+/// One active minute, in the workbench (`activity`) or Writing (`None`).
+#[tauri::command]
+pub fn journal_tick(state: State<'_, AppState>, activity: Option<String>) -> Result<(), String> {
+    if activity
+        .as_deref()
+        .is_some_and(|a| state.catalog.get(a).is_none())
+    {
+        return Err("unknown activity".into());
+    }
+    let now = clock::now_ms();
+    state.update_journal(|j| {
+        journal::record(j, Event::Active { activity }, now);
+        Ok(())
+    })
+}
+
+/// The learner's own weekly intention; 0 = no goal from that week.
+#[tauri::command]
+pub fn journal_set_goal(
+    state: State<'_, AppState>,
+    week: String,
+    evenings: u8,
+) -> Result<JournalView, String> {
+    state.update_journal(|j| journal::set_goal(j, &week, evenings))?;
+    state.journal_view()
+}
+
+#[tauri::command]
+pub fn journal_reveal_extra(
+    state: State<'_, AppState>,
+    activity: String,
+    extra: String,
+) -> Result<ExtraState, String> {
+    state.reveal_extra(&activity, &extra)
+}
+
+#[tauri::command]
+pub fn journal_extra_done(
+    state: State<'_, AppState>,
+    activity: String,
+    extra: String,
+    done: bool,
+) -> Result<ExtraState, String> {
+    state.extra_done(&activity, &extra, done)
+}
+
+/// `recap` (session start), `month` ("yyyy-mm"), `evening_offer` (no key)
+/// or `pause` ("<session start>:<steps>").
+#[tauri::command]
+pub fn journal_seen(
+    state: State<'_, AppState>,
+    kind: String,
+    key: String,
+) -> Result<JournalView, String> {
+    state.update_journal(|j| journal::mark_seen(j, &kind, &key))?;
+    state.journal_view()
+}
+
+/// New highest levels; merged with `max`, so a level never falls.
+#[tauri::command]
+pub fn journal_skill_floor(
+    state: State<'_, AppState>,
+    levels: BTreeMap<String, u32>,
+) -> Result<JournalView, String> {
+    let defs = &state.catalog.skills;
+    state.update_journal(|j| journal::merge_skill_floor(j, &levels, defs))?;
+    state.journal_view()
+}
+
+/// Runs sips off the main thread.
+#[tauri::command]
+pub async fn built_set_photo(
+    state: State<'_, AppState>,
+    key: String,
+    path: String,
+) -> Result<BuiltEntry, String> {
+    let source = PathBuf::from(path);
+    let (dest, name) = state.photo_dest(&key, &source)?;
+    tauri::async_runtime::spawn_blocking(move || resize_photo(&source, &dest))
+        .await
+        .map_err(|e| e.to_string())??;
+    state.store_photo(&key, &name)
+}
+
+#[tauri::command]
+pub fn built_set_link(
+    state: State<'_, AppState>,
+    key: String,
+    url: Option<String>,
+) -> Result<BuiltEntry, String> {
+    let now = clock::now_ms();
+    state.update_journal(|j| journal::set_link(j, &key, url, now))
+}
+
+#[tauri::command]
+pub fn built_set_note(
+    state: State<'_, AppState>,
+    key: String,
+    note: String,
+) -> Result<BuiltEntry, String> {
+    let now = clock::now_ms();
+    state.update_journal(|j| journal::set_note(j, &key, &note, now))
+}
+
+/// "Remove from Built": hidden, kept in the file.
+#[tauri::command]
+pub fn built_hide(state: State<'_, AppState>, key: String) -> Result<BuiltEntry, String> {
+    let now = clock::now_ms();
+    state.update_journal(|j| journal::hide(j, &key, now))
+}
+
+#[tauri::command]
+pub fn built_photo(state: State<'_, AppState>, key: String) -> Result<String, String> {
+    state.built_photo(&key)
+}
+
+/// A path with the home folder shown as `~`.
+#[tauri::command]
+pub fn display_path(state: State<'_, AppState>, path: String) -> String {
+    display_path_in(&path, state.home())
+}
+
 /// Cheap: reads the channel's latest.json. Called at start and on focus.
 #[tauri::command]
 pub fn update_status(updater: State<'_, Updater>) -> UpdateStatus {
@@ -960,8 +1632,37 @@ mod tests {
             books::load_seed().unwrap(),
             dir.join("data/progress.json"),
             dir.join("data/settings.json"),
+            dir.join("data/learning.json"),
+            dir.join("data/journal.json"),
             dir.join("HobbyHub"),
         )
+    }
+
+    #[test]
+    fn learning_updates_save_and_an_unreadable_file_refuses_them() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = state(dir.path());
+        let patch = ActivityPatch {
+            done_add: vec![1],
+            ..ActivityPatch::default()
+        };
+        s.update_learning(|l| learning::set_activity(l, &s.catalog, "rust-book", patch.clone(), 1))
+            .unwrap();
+        let saved = learning::load(&dir.path().join("data/learning.json")).learning;
+        assert_eq!(saved.activities["rust-book"].done_steps.len(), 1);
+        // A failed merge changes nothing.
+        assert!(s
+            .update_learning(|l| learning::set_activity(l, &s.catalog, "nope", patch.clone(), 2))
+            .is_err());
+        assert_eq!(s.learning.lock().unwrap().activities.len(), 1);
+
+        let other = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(other.path().join("data/learning.json")).unwrap();
+        let s = state(other.path());
+        let err = s
+            .update_learning(|l| learning::set_activity(l, &s.catalog, "rust-book", patch, 1))
+            .unwrap_err();
+        assert_eq!(err, learning::NOT_WRITABLE);
     }
 
     #[test]
@@ -1201,5 +1902,453 @@ mod tests {
             .collect();
         assert_eq!(names, vec!["on-cities".to_string()]);
         assert!(s.delete_writing("on-pubs").is_err());
+    }
+
+    const PNG_1X1: [u8; 70] = [
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44,
+        0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f,
+        0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0xda, 0x63, 0x64,
+        0x60, 0xf8, 0x5f, 0x0f, 0x00, 0x02, 0x87, 0x01, 0x80, 0xeb, 0x47, 0xba, 0x92, 0x00, 0x00,
+        0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+    ];
+
+    fn passed(output: &str) -> CheckResult {
+        CheckResult {
+            passed: true,
+            items: Vec::new(),
+            hint: None,
+            output: output.into(),
+            exit_code: Some(0),
+            timed_out: false,
+        }
+    }
+
+    fn read_patch() -> PagePatch {
+        PagePatch {
+            pos: 1.0,
+            anchor: None,
+            anchor_offset: 0.0,
+            max: 1.0,
+            read: true,
+        }
+    }
+    const PAGE: &str = "rust-book/ch01-03-hello-cargo";
+
+    /// Sets an activity up with a folder holding `files`.
+    fn set_up(s: &AppState, id: &str, files: &[(&str, &str)]) -> PathBuf {
+        let a = s.catalog.get(id).unwrap().clone();
+        let folder = s.workspace.activity_dir(a.folder_name()).unwrap();
+        for (rel, text) in files {
+            let p = folder.join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, text).unwrap();
+        }
+        std::fs::create_dir_all(&folder).unwrap();
+        s.update(|p, _, _| {
+            p.setup_done.insert(id.into(), folder.display().to_string());
+            Ok(())
+        })
+        .unwrap();
+        folder
+    }
+
+    fn done_patch(steps: Vec<u32>) -> ActivityPatch {
+        ActivityPatch {
+            done_add: steps,
+            ..ActivityPatch::default()
+        }
+    }
+
+    #[test]
+    fn each_hook_records_exactly_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = state(dir.path());
+        set_up(&s, "rust-book", &[("src/main.rs", "fn main() {}\n")]);
+        s.record_check("rust-book", 1, &passed("Hello, world!\n"));
+        s.record_check(
+            "rust-book",
+            1,
+            &CheckResult {
+                passed: false,
+                ..passed("nope")
+            },
+        );
+        for _ in 0..2 {
+            s.learning_set_activity("rust-book", done_patch(vec![1, 2]))
+                .unwrap();
+            s.learning_set_page(PAGE, read_patch()).unwrap();
+            s.set_activity_done("rust-book", true).unwrap();
+        }
+        writing::save(&s.writing_dir(), "on-cities", "# On Cities\n\nThey hum.\n").unwrap();
+        s.set_writing_finished("on-cities", true).unwrap();
+        s.set_writing_finished("on-cities", true).unwrap();
+        let j = s.journal_view().unwrap().journal;
+        assert_eq!(j.sessions.len(), 1);
+        let session = &j.sessions[0];
+        assert_eq!(session.checks, 1);
+        assert_eq!(session.steps["rust-book"], 2);
+        assert_eq!(session.pages, [PAGE]);
+        assert_eq!(session.finished, ["rust-book"]);
+        assert_eq!(session.writing, ["on-cities"]);
+        assert_eq!(session.built, ["rust-book", "writing:on-cities"]);
+        let keys: Vec<&str> = j.built.iter().map(|e| e.key.as_str()).collect();
+        assert_eq!(keys, ["rust-book", "writing:on-cities"]);
+        let book = &j.built[0];
+        assert_eq!(book.kind, "program");
+        assert_eq!(book.title, "Square numbers");
+        assert!(!book.backfilled);
+        assert_eq!(book.code.as_ref().unwrap().text, "fn main() {}\n");
+        assert_eq!(book.output.as_deref(), Some("Hello, world!"));
+        assert_eq!(j.outputs["rust-book"].step, 1);
+        assert_eq!(j.built[1].kind, "essay");
+        // Removing a mark lowers this session's count; un-finishing keeps the entry.
+        let removed = ActivityPatch {
+            done_remove: vec![2],
+            ..ActivityPatch::default()
+        };
+        s.learning_set_activity("rust-book", removed).unwrap();
+        s.set_activity_done("rust-book", false).unwrap();
+        let j = s.journal_view().unwrap().journal;
+        assert_eq!(j.sessions[0].steps["rust-book"], 1);
+        assert_eq!(j.built.len(), 2);
+        // Saved to disk.
+        let saved = journal::load(&dir.path().join("data/journal.json")).journal;
+        assert_eq!(saved, j);
+    }
+
+    #[test]
+    fn finishing_preparation_adds_nothing_to_built() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = state(dir.path());
+        s.set_activity_done("repair-01-safety", true).unwrap();
+        let j = s.journal_view().unwrap().journal;
+        assert!(j.built.is_empty());
+        assert_eq!(j.sessions[0].finished, ["repair-01-safety"]);
+        assert!(j.sessions[0].built.is_empty());
+    }
+    #[test]
+    fn a_step_with_built_makes_its_entry_when_it_passes() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = state(dir.path());
+        s.catalog
+            .activities
+            .iter_mut()
+            .find(|a| a.id == "rust-book")
+            .unwrap()
+            .steps[5]
+            .built = Some(crate::catalog::BuiltSpec {
+            title: Some("Square numbers".into()),
+            kind: Some(crate::catalog::BuiltKind::Program),
+            capture: Some(crate::catalog::Capture {
+                file: Some("src/main.rs".into()),
+                output: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        });
+        set_up(
+            &s,
+            "rust-book",
+            &[("src/main.rs", "fn main() { /* squares */ }\n")],
+        );
+        s.record_check("rust-book", 6, &passed("1\n4\n9\n"));
+        let j = s.journal_view().unwrap().journal;
+        assert_eq!(j.built.len(), 1);
+        let e = &j.built[0];
+        assert_eq!(
+            (e.key.as_str(), e.title.as_str()),
+            ("rust-book#6", "Square numbers")
+        );
+        assert_eq!(e.output.as_deref(), Some("1\n4\n9"));
+        assert!(e.code.as_ref().unwrap().text.contains("squares"));
+        assert_eq!(j.sessions[0].built, ["rust-book#6"]);
+    }
+
+    #[test]
+    fn commands_succeed_when_the_journal_is_unreadable_or_cannot_be_saved() {
+        let run = |s: &AppState| {
+            set_up(s, "rust-book", &[]);
+            s.record_check("rust-book", 1, &passed("ok"));
+            let a = s
+                .learning_set_activity("rust-book", done_patch(vec![1]))
+                .unwrap();
+            assert!(a.done_steps.contains(&1));
+            assert!(s.learning_set_page(PAGE, read_patch()).unwrap().read);
+            assert!(s
+                .set_activity_done("rust-book", true)
+                .unwrap()
+                .progress
+                .completed
+                .contains("rust-book"));
+            writing::save(&s.writing_dir(), "on-cities", "# On Cities\n\nx\n").unwrap();
+            assert_eq!(
+                s.set_writing_finished("on-cities", true).unwrap().points,
+                40
+            );
+        };
+        // Unreadable: a folder where the file should be.
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("data/journal.json")).unwrap();
+        let s = state(dir.path());
+        assert!(!s.journal_writable);
+        run(&s);
+        let view = s.journal_view().unwrap();
+        assert!(!view.writable && view.journal.sessions.is_empty());
+        assert_eq!(
+            s.update_journal(|_| Ok(())).unwrap_err(),
+            journal::NOT_WRITABLE
+        );
+        // Writable, but every save fails: logged once, kept for the frontend.
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = state(dir.path());
+        std::fs::write(dir.path().join("blocker"), "a file").unwrap();
+        s.journal_path = dir.path().join("blocker/journal.json");
+        run(&s);
+        let view = s.journal_view().unwrap();
+        assert!(view.writable);
+        assert!(view.journal.sessions.is_empty());
+        assert!(view.save_error.is_some());
+        assert!(s.journal_error_reported.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn hooks_on_two_threads_never_deadlock() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = state(dir.path());
+        set_up(&s, "rust-book", &[("src/main.rs", "fn main() {}\n")]);
+        std::thread::scope(|scope| {
+            for t in 0..2u32 {
+                let s = &s;
+                scope.spawn(move || {
+                    for i in 0..15u32 {
+                        let step = (i + t) % 7 + 1;
+                        s.learning_set_activity("rust-book", done_patch(vec![step]))
+                            .unwrap();
+                        s.learning_set_page(PAGE, read_patch()).unwrap();
+                        s.set_activity_done("rust-book", i % 2 == 0).unwrap();
+                        s.record_check("rust-book", 1, &passed("ok"));
+                        s.journal_view().unwrap();
+                        s.view().unwrap();
+                    }
+                });
+            }
+        });
+        let j = s.journal_view().unwrap().journal;
+        assert_eq!(j.sessions[0].checks, 30);
+    }
+
+    #[test]
+    fn the_journal_changes_no_points() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = state(dir.path());
+        s.set_activity_done("bandit", true).unwrap();
+        let before = s.view().unwrap();
+        s.update_journal(|j| {
+            for i in 0..500u64 {
+                let at = 1_800_000_000_000 + i * 3_600_000;
+                journal::record(
+                    j,
+                    Event::Finished {
+                        activity: "rust-book".into(),
+                    },
+                    at,
+                );
+                journal::record(
+                    j,
+                    Event::Step {
+                        activity: "rustlings".into(),
+                        added: 6,
+                    },
+                    at,
+                );
+                journal::record(j, Event::Check, at);
+            }
+            j.skill_floor.insert("rust".into(), 5);
+            Ok(())
+        })
+        .unwrap();
+        let after = s.view().unwrap();
+        assert_eq!(after.points, before.points);
+        assert_eq!(after.unlocked, before.unlocked);
+        assert_eq!(after.progress, before.progress);
+    }
+
+    #[test]
+    fn a_new_journal_is_backfilled_once_from_existing_progress() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut p = Progress::default();
+        p.completed.insert("bandit".into());
+        progress::save(&dir.path().join("data/progress.json"), &p).unwrap();
+        let s = state(dir.path());
+        let j = s.journal_view().unwrap().journal;
+        assert!(j.created > 0 && j.backfill_label.starts_with("Before "));
+        assert_eq!(j.built.len(), 1);
+        assert!(j.built[0].backfilled && j.built[0].key == "bandit");
+        assert!(j.sessions.is_empty());
+        // The next start reads it back unchanged.
+        let again = state(dir.path()).journal_view().unwrap().journal;
+        assert_eq!(again, j);
+    }
+
+    #[test]
+    fn extras_are_revealed_once_and_only_bonus_ones_are_done() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = state(dir.path());
+        let book = s
+            .catalog
+            .activities
+            .iter_mut()
+            .find(|a| a.id == "rust-book")
+            .unwrap();
+        for (id, kind) in [("count", ExtraKind::Bonus), ("idea", ExtraKind::Idea)] {
+            book.extras.push(crate::catalog::ExtraDef {
+                id: id.into(),
+                after_step: 1,
+                kind,
+                title: "x".into(),
+                text: "x".into(),
+                read: None,
+                activity: None,
+            });
+        }
+        assert_eq!(
+            s.reveal_extra("rust-book", "nope").unwrap_err(),
+            "unknown extra"
+        );
+        assert_eq!(
+            s.reveal_extra("nope", "count").unwrap_err(),
+            "unknown extra"
+        );
+        assert_eq!(
+            s.extra_done("rust-book", "count", true).unwrap_err(),
+            "this extra is not revealed"
+        );
+        s.update_journal(|j| {
+            j.surprise.since = 4;
+            Ok(())
+        })
+        .unwrap();
+        let first = s.reveal_extra("rust-book", "count").unwrap();
+        assert!(first.revealed > 0 && !first.done);
+        let second = s.reveal_extra("rust-book", "count").unwrap();
+        assert_eq!(first, second);
+        let j = s.journal_view().unwrap().journal;
+        assert_eq!(j.surprise.since, 0);
+        assert_eq!(j.sessions[0].extras, ["rust-book/count"]);
+        assert!(s.extra_done("rust-book", "count", true).unwrap().done);
+        s.extra_done("rust-book", "count", true).unwrap();
+        let j = s.journal_view().unwrap().journal;
+        assert_eq!(j.sessions[0].extras_done, ["rust-book/count"]);
+        assert!(!s.extra_done("rust-book", "count", false).unwrap().done);
+        assert!(s.journal_view().unwrap().journal.sessions[0]
+            .extras_done
+            .is_empty());
+        s.reveal_extra("rust-book", "idea").unwrap();
+        assert!(s.extra_done("rust-book", "idea", true).is_err());
+    }
+
+    #[test]
+    fn seen_keys_go_through_the_journal() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = state(dir.path());
+        s.update_journal(|j| journal::mark_seen(j, "pause", "1800000000000:4"))
+            .unwrap();
+        assert_eq!(
+            s.update_journal(|j| journal::mark_seen(j, "pause", "soon"))
+                .unwrap_err(),
+            "bad seen key"
+        );
+        let j = state(dir.path()).journal_view().unwrap().journal;
+        assert_eq!(j.seen.pause_answered.as_deref(), Some("1800000000000:4"));
+    }
+
+    #[test]
+    fn photos_are_checked_resized_and_returned_as_data_urls() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = state(dir.path());
+        s.set_activity_done("bandit", true).unwrap();
+        let png = dir.path().join("photo.PNG");
+        std::fs::write(&png, PNG_1X1).unwrap();
+        let txt = dir.path().join("photo.txt");
+        std::fs::write(&txt, "x").unwrap();
+        assert_eq!(
+            s.set_built_photo("nope", &png).unwrap_err(),
+            journal::NO_ENTRY
+        );
+        for bad in [
+            txt.clone(),
+            PathBuf::from("photo.png"),
+            dir.path().join("missing.png"),
+            dir.path().to_path_buf(),
+        ] {
+            assert_eq!(
+                s.set_built_photo("bandit", &bad).unwrap_err(),
+                BAD_PHOTO,
+                "{bad:?}"
+            );
+        }
+        assert_eq!(s.built_photo("bandit").unwrap_err(), "no photo");
+        if !Path::new("/usr/bin/sips").exists() {
+            return;
+        }
+        let e = s.set_built_photo("bandit", &png).unwrap();
+        let name = e.photo.unwrap();
+        assert!(journal::photo_name_ok(&name), "{name}");
+        assert!(dir.path().join("data/built").join(&name).is_file());
+        let url = s.built_photo("bandit").unwrap();
+        assert!(
+            url.starts_with("data:image/jpeg;base64,/9j/"),
+            "{}",
+            &url[..40]
+        );
+        // A replaced photo's file goes.
+        std::thread::sleep(std::time::Duration::from_millis(3));
+        let second = s.set_built_photo("bandit", &png).unwrap().photo.unwrap();
+        assert_ne!(second, name);
+        assert!(dir.path().join("data/built").join(&second).is_file());
+        assert!(!dir.path().join("data/built").join(&name).exists());
+        // A file sips cannot read says so.
+        let fake = dir.path().join("fake.jpg");
+        std::fs::write(&fake, "not an image").unwrap();
+        assert!(s
+            .set_built_photo("bandit", &fake)
+            .unwrap_err()
+            .starts_with("Couldn't use that photo"));
+    }
+
+    #[test]
+    fn base64_matches_the_standard() {
+        for (input, want) in [
+            ("", ""),
+            ("f", "Zg=="),
+            ("fo", "Zm8="),
+            ("foo", "Zm9v"),
+            ("foob", "Zm9vYg=="),
+            ("fooba", "Zm9vYmE="),
+            ("foobar", "Zm9vYmFy"),
+        ] {
+            assert_eq!(base64(input.as_bytes()), want);
+        }
+    }
+
+    #[test]
+    fn display_path_shows_home_as_a_tilde() {
+        let home = Path::new("/home/me");
+        assert_eq!(
+            display_path_in("/home/me/HobbyHub/activities/x", home),
+            "~/HobbyHub/activities/x"
+        );
+        assert_eq!(display_path_in("/home/me", home), "~");
+        assert_eq!(display_path_in("/home/me2/x", home), "/home/me2/x");
+        assert_eq!(display_path_in("/srv/HobbyHub", home), "/srv/HobbyHub");
+        assert_eq!(display_path_in("relative/x", home), "relative/x");
+        let dir = tempfile::tempdir().unwrap();
+        let s = state(dir.path());
+        assert_eq!(s.home(), dir.path());
+        let inside = dir.path().join("HobbyHub/activities/rust-book");
+        assert_eq!(
+            display_path_in(&inside.display().to_string(), s.home()),
+            "~/HobbyHub/activities/rust-book"
+        );
     }
 }

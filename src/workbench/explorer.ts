@@ -116,7 +116,7 @@ export function createExplorer(folder: string, folderName: string, onOpen: (path
     }
     const path = `${folder}/${name}`;
     try {
-      await api.writeFile(path, "");
+      await api.writeFile(path, "", { createNew: true });
       hideInput();
       message.hidden = true;
       await refresh();

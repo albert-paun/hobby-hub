@@ -17,6 +17,10 @@ pub struct TocEntry {
     /// Chapter number for numbered mdBook chapters, e.g. "3.1".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub number: Option<String>,
+    /// Words on the page (tags stripped), counted when the index is built;
+    /// Tonight's reading estimate uses it.
+    #[serde(default)]
+    pub words: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -50,8 +54,40 @@ pub fn index() -> &'static [Manifest] {
             })
             .collect();
         all.sort_by(|a, b| a.id.cmp(&b.id));
+        for m in &mut all {
+            for t in &mut m.toc {
+                let path = format!("{}/pages/{}.md", m.id, t.page);
+                t.words = CONTENT
+                    .get_file(&path)
+                    .and_then(|f| std::str::from_utf8(f.contents()).ok())
+                    .map_or(0, count_words);
+            }
+        }
         all
     })
+}
+
+/// Whitespace-separated words of `text` with `<...>` tags removed.
+pub fn count_words(text: &str) -> u32 {
+    let mut plain = String::with_capacity(text.len());
+    let mut in_tag = false;
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        let opens = c == '<'
+            && chars
+                .peek()
+                .is_some_and(|n| n.is_ascii_alphabetic() || *n == '/' || *n == '!');
+        match c {
+            _ if opens && !in_tag => {
+                in_tag = true;
+                plain.push(' ');
+            }
+            '>' if in_tag => in_tag = false,
+            _ if !in_tag => plain.push(c),
+            _ => {}
+        }
+    }
+    plain.split_whitespace().count() as u32
 }
 
 fn manifest(source: &str) -> Result<&'static Manifest, String> {
@@ -68,6 +104,76 @@ fn file_text(path: &str) -> Result<String, String> {
     std::str::from_utf8(file.contents())
         .map(str::to_string)
         .map_err(|e| format!("{path}: {e}"))
+}
+
+/// The bundled (source, page) a URL points at, or None when it is not
+/// bundled. Mirrors `resolveCourseUrl` in src/courseUrls.ts: the
+/// `#fragment` and `?query` are ignored, the source's base URL must be a
+/// prefix, "" and "index.html" are its index page, "html" sources need
+/// `<page>.html` and "dir" sources take `<page>`, `<page>/` or
+/// `<page>/index.html`, and the page must be in the contents.
+pub fn resolve(url: &str) -> Option<(String, String)> {
+    resolve_in(index(), url)
+}
+
+fn resolve_in(index: &[Manifest], url: &str) -> Option<(String, String)> {
+    let bare = origin_and_path(url)?;
+    for m in index {
+        let Some(rest) = bare.strip_prefix(m.base_url.as_str()) else {
+            continue;
+        };
+        let page = if rest.is_empty() || rest == "index.html" {
+            m.index_page.clone()
+        } else if m.url_style == "html" {
+            rest.strip_suffix(".html")?.to_string()
+        } else {
+            rest.strip_suffix("/index.html")
+                .or_else(|| rest.strip_suffix('/'))
+                .unwrap_or(rest)
+                .to_string()
+        };
+        return m
+            .toc
+            .iter()
+            .any(|t| t.page == page)
+            .then(|| (m.id.clone(), page));
+    }
+    None
+}
+
+/// `URL.origin + URL.pathname` for the plain https and http addresses the
+/// catalog uses, or None for anything that is not one. The scheme and
+/// host are lower-cased, a default port is dropped, and an empty path
+/// becomes "/", as a browser's URL parser does.
+fn origin_and_path(url: &str) -> Option<String> {
+    let url = url.trim();
+    let (scheme, rest) = url.split_once("://")?;
+    let scheme = scheme.to_ascii_lowercase();
+    let default_port = match scheme.as_str() {
+        "https" => ":443",
+        "http" => ":80",
+        _ => return None,
+    };
+    let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let mut host = rest[..end].to_ascii_lowercase();
+    if host.is_empty()
+        || host.contains('@')
+        || host.contains(char::is_whitespace)
+        || host.starts_with(':')
+    {
+        return None;
+    }
+    if let Some(h) = host.strip_suffix(default_port) {
+        host = h.to_string();
+    }
+    let tail = &rest[end..];
+    let path_end = tail.find(['?', '#']).unwrap_or(tail.len());
+    let path = &tail[..path_end];
+    if path.contains(char::is_whitespace) {
+        return None;
+    }
+    let path = if path.is_empty() { "/" } else { path };
+    Some(format!("{scheme}://{host}{path}"))
 }
 
 /// The Markdown of one page; only pages in the source's contents.
@@ -94,6 +200,7 @@ pub fn licence(source: &str, file: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeSet;
 
     #[test]
     fn every_manifest_parses_with_the_four_sources() {
@@ -118,6 +225,25 @@ mod tests {
                 assert!(!text.trim().is_empty(), "{}/{}", m.id, t.page);
             }
         }
+    }
+
+    #[test]
+    fn every_rust_book_page_has_a_word_count() {
+        let book = manifest("rust-book").unwrap();
+        for t in &book.toc {
+            assert!(t.words > 0, "{}", t.page);
+        }
+        let ch = book
+            .toc
+            .iter()
+            .find(|t| t.page == "ch03-01-variables-and-mutability")
+            .unwrap();
+        assert!(ch.words > 500, "{}", ch.words);
+        assert_eq!(
+            count_words("<p class=\"x\">two words</p>\n<br/>and three"),
+            4
+        );
+        assert_eq!(count_words(""), 0);
     }
 
     #[test]
@@ -156,6 +282,80 @@ mod tests {
         assert!(licence("rust-book", "manifest.json").is_err());
         assert!(licence("rust-book", "../SOURCES.md").is_err());
         assert!(licence("rust-book", "pages/foreword.md").is_err());
+    }
+
+    fn fixture(name: &str) -> std::path::PathBuf {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../src/__tests__/fixtures")
+            .join(name)
+    }
+
+    /// `[{ "url": …, "expect": [source, page] | null }]`.
+    fn read_cases(name: &str) -> Vec<(String, Option<(String, String)>)> {
+        let text = std::fs::read_to_string(fixture(name)).unwrap();
+        let cases: Vec<serde_json::Value> = serde_json::from_str(&text).unwrap();
+        cases
+            .iter()
+            .map(|c| {
+                let expect = c["expect"].as_array().map(|pair| {
+                    (
+                        pair[0].as_str().unwrap().to_string(),
+                        pair[1].as_str().unwrap().to_string(),
+                    )
+                });
+                (c["url"].as_str().unwrap().to_string(), expect)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn resolve_matches_the_hand_written_cases() {
+        let cases = read_cases("resolve-expected.json");
+        assert!(cases.len() >= 20);
+        for (url, expect) in cases {
+            assert_eq!(resolve(&url), expect, "{url}");
+        }
+    }
+
+    /// Every catalog read and Docs link URL resolves as resolve-catalog.json
+    /// says, which the TypeScript resolver is held to too. With
+    /// HH_WRITE_RESOLVE=1 the file is written instead, to be read by hand.
+    #[test]
+    fn resolve_matches_the_catalog_fixture() {
+        let catalog = crate::catalog::load().unwrap();
+        let urls: BTreeSet<&str> = catalog
+            .activities
+            .iter()
+            .flat_map(|a| {
+                a.steps
+                    .iter()
+                    .filter_map(|s| s.read.as_deref())
+                    .chain(a.links.iter().map(|l| l.url.as_str()))
+            })
+            .collect();
+        let got: Vec<(String, Option<(String, String)>)> =
+            urls.iter().map(|u| (u.to_string(), resolve(u))).collect();
+        if std::env::var("HH_WRITE_RESOLVE").as_deref() == Ok("1") {
+            let lines: Vec<String> = got
+                .iter()
+                .map(|(url, expect)| {
+                    let expect = match expect {
+                        Some((s, p)) => serde_json::json!([s, p]),
+                        None => serde_json::Value::Null,
+                    };
+                    format!(
+                        "{{ \"url\": {}, \"expect\": {expect} }}",
+                        serde_json::Value::from(url.as_str())
+                    )
+                })
+                .collect();
+            std::fs::write(
+                fixture("resolve-catalog.json"),
+                format!("[\n  {}\n]\n", lines.join(",\n  ")),
+            )
+            .unwrap();
+        }
+        assert_eq!(got, read_cases("resolve-catalog.json"));
     }
 
     #[test]

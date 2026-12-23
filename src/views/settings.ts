@@ -1,8 +1,11 @@
 // Settings: who the learner is (every AI prompt uses it), how Claude is
 // connected, and a few extras for this machine only. The first-run setup
 // (welcome.ts) uses the same parts.
-import { api, type ClaudeStatus, type Profile, type Settings, type Skill, type SkillLevel } from "../api";
+import { api, motivationOf, type ClaudeStatus, type Motivation, type NotifyStatus, type Profile, type Settings, type Skill, type SkillLevel } from "../api";
 import { setExtraBrowserHosts } from "../browserHosts";
+import { refreshBadge } from "../motivation/badge";
+import { reschedule, scheduleError } from "../motivation/evening";
+import { takeSettingFocus } from "../motivation/links";
 import { clear, errorText, h } from "../ui/dom";
 import { plus, x } from "../ui/icons";
 import { languageName } from "./reading";
@@ -221,6 +224,120 @@ export function claudeSection(current: () => Settings, onSaved: (s: Settings) =>
   );
 }
 
+export const NOT_ALLOWED = "macOS didn't allow notifications for Hobby Hub. Turn them on in System Settings \u203a Notifications, then try again.";
+export const NOT_INSTALLED = "Evening prompts work in the installed app.";
+const NOT_INSTALLED_BADGE = "The badge while Hobby Hub is closed works in the installed app.";
+const UNAVAILABLE: NotifyStatus = { available: false, authorized: false, alert_enabled: false, badge_enabled: false };
+type Switch = Exclude<keyof Motivation, "evening_time">;
+const checkbox = (key: Switch, checked: boolean) => h("input", { type: "checkbox", class: `mot-check mot-${key.replace(/_/g, "-")}`, checked });
+/**
+ * Settings \u203a Motivation. Every change saves at once, then the badge is
+ * evaluated again and the evening plan rescheduled. The evening prompt and
+ * the closed-app badge need macOS permission: each stays on only while its
+ * own notification setting is enabled.
+ */
+export function motivationSection(current: () => Settings, onSaved: (s: Settings) => void, status: NotifyStatus): { el: HTMLElement; focusEvening: () => void } {
+  const m = motivationOf(current());
+  const error = h("p", { class: "chat-note error mot-error", role: "alert", hidden: true });
+  const note = (cls: string) => h("p", { class: `field-hint mot-note ${cls}`, role: "status", hidden: true });
+  const show = (el: HTMLElement, text: string | null) => {
+    el.textContent = text ?? "";
+    el.hidden = !text;
+  };
+  const eveningNote = note("mot-evening-note");
+  const badgeNote = note("mot-badge-note");
+  const after = () => {
+    void refreshBadge(true);
+    reschedule().then(
+      () => {
+        if (eveningNote.textContent?.startsWith("Couldn't schedule")) show(eveningNote, null);
+      },
+      () => show(eveningNote, scheduleError()),
+    );
+  };
+  const save = async (patch: Partial<Motivation>): Promise<boolean> => {
+    error.hidden = true;
+    try {
+      const s = current();
+      onSaved(await api.saveSettings({ ...s, motivation: { ...motivationOf(s), ...patch } }));
+    } catch (e) {
+      show(error, errorText(e));
+      return false;
+    }
+    after();
+    return true;
+  };
+  const row = (control: HTMLElement, hint: string, ...more: (HTMLElement | null)[]) =>
+    h("div", { class: "mot-row" }, control, h("p", { class: "field-hint muted mot-hint" }, hint), ...more);
+  const toggle = (key: Switch, label: string, hint: string, ...more: (HTMLElement | null)[]) => {
+    const box = checkbox(key, m[key]);
+    box.addEventListener("change", async () => {
+      if (!(await save({ [key]: box.checked }))) box.checked = !box.checked;
+      if (key === "dock_badge") closed.disabled = !box.checked;
+    });
+    return row(h("label", { class: "mot-switch" }, box, h("span", {}, label)), hint, ...more);
+  };
+  /** Asks macOS, then keeps `box` on only when `enabled(status)`; else reverts with the reason. */
+  const permitted = async (box: HTMLInputElement, slot: HTMLElement, enabled: (s: NotifyStatus) => boolean, notInstalled: string, key: "evening" | "badge_closed") => {
+    show(slot, null);
+    if (!box.checked) {
+      if (!(await save({ [key]: false }))) box.checked = true;
+      return;
+    }
+    box.disabled = true;
+    const st = await api.notifyAuthorize(true, true).catch(() => null);
+    box.disabled = false;
+    if (!st?.available || !enabled(st)) {
+      box.checked = false;
+      show(slot, st && !st.available ? notInstalled : NOT_ALLOWED);
+      return;
+    }
+    if (!(await save({ [key]: true }))) box.checked = false;
+  };
+  const closed = checkbox("badge_closed", m.badge_closed && status.badge_enabled);
+  closed.disabled = !m.dock_badge;
+  closed.addEventListener("change", () => void permitted(closed, badgeNote, (s) => s.badge_enabled, NOT_INSTALLED_BADGE, "badge_closed"));
+  const evening = checkbox("evening", m.evening && status.alert_enabled);
+  evening.addEventListener("change", () => void permitted(evening, eveningNote, (s) => s.alert_enabled, NOT_INSTALLED, "evening"));
+  const time = h("input", { type: "time", class: "mot-time", value: m.evening_time, "aria-label": "Evening prompt time" });
+  time.addEventListener("change", async () => {
+    const value = time.value;
+    const kept = motivationOf(current()).evening_time;
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value) || !(await save({ evening_time: value }))) time.value = kept;
+  });
+  // A change made in System Settings shows up here: the status is read on every visit.
+  if (m.evening) show(eveningNote, !status.available ? NOT_INSTALLED : !status.alert_enabled ? NOT_ALLOWED : scheduleError());
+  if (m.badge_closed && m.dock_badge && status.available && !status.badge_enabled) show(badgeNote, NOT_ALLOWED);
+  const el = h(
+    "div",
+    { class: "form-group motivation-settings" },
+    toggle("pause_prompt", "Ask before pausing a session", "Asks before you quit in the middle of a session, and shows what you did."),
+    toggle("sounds", "Sounds", "A quiet sound when a check passes or a step is done."),
+    toggle(
+      "dock_badge",
+      "Dock badge",
+      "A 1 on the app icon while tonight's step is waiting.",
+      h("label", { class: "mot-switch mot-sub" }, closed, h("span", {}, "Also show it while Hobby Hub is closed")),
+      badgeNote,
+    ),
+    toggle("surprises", "Surprises", "Now and then, finishing a step opens a bonus section or a new idea."),
+    toggle("weekly", "Weekly rhythm", "This week's evenings on Home, and a weekly goal if you set one."),
+    h(
+      "div",
+      { class: "mot-row mot-evening-row" },
+      h("div", { class: "mot-line" }, h("label", { class: "mot-switch" }, evening, h("span", {}, "Evening prompt")), h("span", { class: "muted" }, "at"), time),
+      h("p", { class: "field-hint muted mot-hint" }, "One quiet notification at this time, naming tonight's step. None on evenings you already worked."),
+      eveningNote,
+    ),
+    error,
+  );
+  const focusEvening = () => {
+    evening.focus();
+    evening.closest(".mot-row")?.scrollIntoView?.({ block: "center" });
+  };
+  return { el, focusEvening };
+}
+
 /** Extras for this machine only, as plain lists (notices as JSON). */
 function advancedParts(s: Settings): { el: HTMLElement; read: () => Settings["local"] } {
   const notices = textArea("local-notices", s.local.notices.length ? JSON.stringify(s.local.notices, null, 2) : "", 4, '[{"section": "opensource", "items": ["…"], "links": [{"label": "…", "url": "https://…"}]}]');
@@ -258,13 +375,15 @@ function advancedParts(s: Settings): { el: HTMLElement; read: () => Settings["lo
 }
 
 export async function renderSettings(root: HTMLElement): Promise<void> {
-  let settings = await api.getSettings();
+  const [loaded, notify] = await Promise.all([api.getSettings(), api.notifyStatus().catch(() => UNAVAILABLE)]);
+  let settings = loaded;
   const saved = (s: Settings) => {
     settings = s;
     setExtraBrowserHosts(s.local.browser_only_hosts);
   };
   const profile = profileParts(settings.profile);
   const advanced = advancedParts(settings);
+  const motivation = motivationSection(() => settings, saved, notify);
   const status = h("p", { class: "status settings-status", role: "status" });
   const save = h(
     "button",
@@ -295,6 +414,12 @@ export async function renderSettings(root: HTMLElement): Promise<void> {
       profile.background,
       profile.interests,
     ),
+    h(
+      "section",
+      { class: "settings-section motivation" },
+      h("h2", {}, "Motivation"),
+      motivation.el,
+    ),
     h("section", { class: "settings-section" }, h("h2", {}, "Claude"), claudeSection(() => settings, saved)),
     h(
       "section",
@@ -304,4 +429,5 @@ export async function renderSettings(root: HTMLElement): Promise<void> {
     ),
     h("div", { class: "settings-actions" }, save, status),
   );
+  if (takeSettingFocus() === "evening") motivation.focusEvening();
 }

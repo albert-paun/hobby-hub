@@ -6,6 +6,9 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
+use crate::content;
+use crate::skills::{self, SkillDef};
+
 const CATALOG_JSON: &str = include_str!("../catalog/activities.json");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -96,8 +99,10 @@ pub enum Level {
 }
 /// One numbered instruction in an activity's guide. `command`, if any, gets
 /// a Run button; `new_terminal` runs it in a second terminal. `read`, if
-/// any, is the page (and `#anchor`) the step's Read button opens in the
-/// Course pane. `check`, if any, gets a Check button.
+/// any, is the page (and `#anchor`) the Lesson shows under the step card;
+/// `read_to`, if any, is the last bundled page of the range
+/// the step covers, from `read`'s page on. `check`, if any, gets a Check
+/// button.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GuideStep {
     pub text: String,
@@ -108,7 +113,112 @@ pub struct GuideStep {
     #[serde(default)]
     pub read: Option<String>,
     #[serde(default)]
+    pub read_to: Option<String>,
+    #[serde(default)]
     pub check: Option<StepCheck>,
+    /// What passing this step's check makes for the Built shelf; only on a
+    /// step with a check.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub built: Option<BuiltSpec>,
+}
+
+/// What kind of thing an activity (or a checked step) makes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BuiltKind {
+    Program,
+    Chips,
+    Device,
+    Geolocation,
+    Essay,
+    PullRequest,
+    Setup,
+    Report,
+    Notes,
+    Other,
+}
+
+/// What the Built card asks the learner to add.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Ask {
+    Photo,
+    Link,
+}
+
+/// What is read from the learner's folder when the thing is made. Every
+/// part is optional, and a part that cannot be read is left out.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Capture {
+    /// The main file, relative to the activity folder (snapshot of 20 KB).
+    pub file: Option<String>,
+    /// The last passing check's output.
+    pub output: bool,
+    /// A relative Markdown or text file to quote (600 characters).
+    pub excerpt: Option<String>,
+    /// Start the excerpt at the heading whose text begins with this.
+    pub heading: Option<String>,
+    /// File names (`name.ext` or `*.ext`) to look for in the folder.
+    pub files: Vec<String>,
+}
+
+/// One entry for the Built shelf, authored in activities.json or filled in
+/// from the section at load (`fill_defaults`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BuiltSpec {
+    pub title: Option<String>,
+    pub kind: Option<BuiltKind>,
+    /// What the learner will have built; also the locked card's preview.
+    pub summary: Option<String>,
+    pub capture: Option<Capture>,
+    pub ask: Option<Ask>,
+    /// `false` for preparation (safety, a toolkit): finishing it adds no
+    /// Built entry. Absent means it does.
+    pub shelf: Option<bool>,
+}
+impl BuiltSpec {
+    /// Whether finishing it puts an entry on the Built shelf.
+    pub fn on_shelf(&self) -> bool {
+        self.shelf != Some(false)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExtraKind {
+    /// An optional extra challenge in the same project.
+    Bonus,
+    /// Something the learner can now build on their own.
+    Idea,
+    /// A related activity that is open and not started.
+    Activity,
+}
+
+/// A worthwhile addition revealed now and then after a step (feature 6).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExtraDef {
+    pub id: String,
+    /// The earliest completed step after which it may appear.
+    pub after_step: u32,
+    pub kind: ExtraKind,
+    pub title: String,
+    pub text: String,
+    #[serde(default)]
+    pub read: Option<String>,
+    /// The activity an `activity` extra points at.
+    #[serde(default)]
+    pub activity: Option<String>,
+}
+
+/// Bundled pages `from` to `to` (inclusive, in contents order) of the
+/// bundled source `source`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ReadingRange {
+    pub source: String,
+    pub from: String,
+    pub to: String,
 }
 
 /// How a step's result is checked: `argv` runs in the activity folder
@@ -243,13 +353,25 @@ pub struct Activity {
     /// Show the Project view (the course's pretend GitHub) in the workbench.
     #[serde(default)]
     pub project_panel: bool,
+    /// The bundled pages this activity covers, for course progress. When
+    /// empty, the frontend derives them from the steps' `read`.
+    #[serde(default)]
+    pub reading: Vec<ReadingRange>,
     pub steps: Vec<GuideStep>,
+    /// What finishing it makes; every activity has one after `load`.
+    #[serde(default)]
+    pub built: Option<BuiltSpec>,
+    #[serde(default)]
+    pub extras: Vec<ExtraDef>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Catalog {
     pub sections: Vec<SectionInfo>,
     pub activities: Vec<Activity>,
+    /// From skills.json, joined at `load`.
+    #[serde(default)]
+    pub skills: Vec<SkillDef>,
 }
 
 impl Activity {
@@ -264,19 +386,217 @@ impl Catalog {
     }
 }
 
-/// Parse the embedded catalog and check its invariants.
+/// Parse the embedded catalog, check its invariants, fill in each
+/// activity's default `built`, and join skills.json (checked against it).
 pub fn load() -> Result<Catalog, String> {
-    let catalog: Catalog =
+    let mut catalog: Catalog =
         serde_json::from_str(CATALOG_JSON).map_err(|e| format!("activities.json: {e}"))?;
     validate(&catalog)?;
+    fill_defaults(&mut catalog);
+    let skills = skills::load()?;
+    skills::validate(&skills, &catalog)?;
+    catalog.skills = skills;
     Ok(catalog)
+}
+
+impl Section {
+    /// The id as activities.json writes it.
+    pub fn id(self) -> &'static str {
+        match self {
+            Section::Coding => "coding",
+            Section::Puzzles => "puzzles",
+            Section::Homelab => "homelab",
+            Section::Nand2tetris => "nand2tetris",
+            Section::Geolocation => "geolocation",
+            Section::Repair => "repair",
+            Section::Opensource => "opensource",
+        }
+    }
+    /// What an activity of this section makes when the catalog does not say.
+    pub fn built_kind(self) -> BuiltKind {
+        match self {
+            Section::Coding | Section::Nand2tetris => BuiltKind::Program,
+            Section::Repair => BuiltKind::Device,
+            Section::Geolocation => BuiltKind::Geolocation,
+            Section::Homelab => BuiltKind::Setup,
+            Section::Puzzles => BuiltKind::Notes,
+            Section::Opensource => BuiltKind::Other,
+        }
+    }
+}
+
+/// The section's capture: a program's main file and check output, or an
+/// excerpt of the open file when it is Markdown.
+fn default_capture(a: &Activity) -> Capture {
+    match a.section.built_kind() {
+        BuiltKind::Program => Capture {
+            file: a.open_file.clone(),
+            output: true,
+            ..Capture::default()
+        },
+        _ => Capture {
+            excerpt: a.open_file.clone().filter(|f| f.ends_with(".md")),
+            ..Capture::default()
+        },
+    }
+}
+
+/// Every activity gets a `built` with a title and a kind: an authored one
+/// keeps its fields, and the gaps come from the section and the title. The
+/// section's capture is used only when the authored entry has none and
+/// keeps the section's kind. A step's `built` gets the section's kind when
+/// it names none.
+pub fn fill_defaults(catalog: &mut Catalog) {
+    for a in &mut catalog.activities {
+        let default_kind = a.section.built_kind();
+        let mut spec = a.built.take().unwrap_or_default();
+        if spec.capture.is_none() && spec.kind.is_none_or(|k| k == default_kind) {
+            spec.capture = Some(default_capture(a));
+        }
+        spec.kind.get_or_insert(default_kind);
+        spec.title.get_or_insert_with(|| a.title.clone());
+        a.built = Some(spec);
+        for step in &mut a.steps {
+            if let Some(b) = &mut step.built {
+                b.kind.get_or_insert(default_kind);
+            }
+        }
+    }
 }
 
 const MIN_STEPS: usize = 3;
 const MAX_STEPS: usize = 8;
 const MAX_STEP_CHARS: usize = 300;
+const MAX_BUILT_TITLE: usize = 40;
+const MAX_BUILT_SUMMARY: usize = 120;
+const MAX_CAPTURE_PATH: usize = 200;
+const MAX_CAPTURE_FILES: usize = 20;
+const MAX_HEADING: usize = 60;
+const MAX_EXTRA_TITLE: usize = 60;
+const MAX_EXTRA_TEXT: usize = 300;
+
+/// A relative path inside the activity folder: plain parts only, no `..`,
+/// no leading `/`, at most 200 characters.
+fn relative_path_ok(path: &str) -> bool {
+    !path.is_empty()
+        && path.chars().count() <= MAX_CAPTURE_PATH
+        && !path.contains('\\')
+        && !path.chars().any(char::is_control)
+        && std::path::Path::new(path)
+            .components()
+            .all(|c| matches!(c, std::path::Component::Normal(_)))
+}
+
+/// `name.ext` or `*.ext`, with no folder part.
+fn file_pattern_ok(p: &str) -> bool {
+    static RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    RE.get_or_init(|| {
+        regex::Regex::new(r"^(\*|[A-Za-z0-9_-][A-Za-z0-9_.-]*)\.[A-Za-z0-9]+$").unwrap()
+    })
+    .is_match(p)
+}
+
+/// Why an authored `built` is unusable, if it is.
+fn built_problem(b: &BuiltSpec) -> Option<String> {
+    if let Some(t) = &b.title {
+        let n = t.trim().chars().count();
+        if n == 0 || t.chars().count() > MAX_BUILT_TITLE {
+            return Some(format!("title must be 1 to {MAX_BUILT_TITLE} characters"));
+        }
+    }
+    if let Some(s) = &b.summary {
+        if s.trim().is_empty() || s.chars().count() > MAX_BUILT_SUMMARY {
+            return Some(format!(
+                "summary must be 1 to {MAX_BUILT_SUMMARY} characters"
+            ));
+        }
+    }
+    let c = b.capture.clone().unwrap_or_default();
+    if let Some(f) = &c.file {
+        if !relative_path_ok(f) {
+            return Some(format!("capture.file {f:?} is not a relative path"));
+        }
+    }
+    if let Some(f) = &c.excerpt {
+        if !relative_path_ok(f) {
+            return Some(format!("capture.excerpt {f:?} is not a relative path"));
+        }
+    }
+    if let Some(h) = &c.heading {
+        if c.excerpt.is_none() {
+            return Some("capture.heading needs an excerpt".into());
+        }
+        if h.trim().is_empty() || h.chars().count() > MAX_HEADING {
+            return Some(format!(
+                "capture.heading must be 1 to {MAX_HEADING} characters"
+            ));
+        }
+    }
+    if c.files.len() > MAX_CAPTURE_FILES {
+        return Some(format!(
+            "capture.files has more than {MAX_CAPTURE_FILES} names"
+        ));
+    }
+    if let Some(p) = c.files.iter().find(|p| !file_pattern_ok(p)) {
+        return Some(format!("capture.files {p:?} is not name.ext or *.ext"));
+    }
+    if b.kind == Some(BuiltKind::Chips) && c.excerpt.is_none() && c.files.is_empty() {
+        return Some("chips needs capture.excerpt or capture.files".into());
+    }
+    None
+}
+
+/// Why an activity's extras are unusable, if they are.
+fn extras_problem(a: &Activity, ids: &BTreeSet<&str>) -> Option<String> {
+    static ID: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let id_re = ID.get_or_init(|| regex::Regex::new(r"^[a-z0-9-]{1,40}$").unwrap());
+    let mut seen = BTreeSet::new();
+    for x in &a.extras {
+        if !id_re.is_match(&x.id) {
+            return Some(format!(
+                "extra id {:?} is not 1 to 40 of a-z, 0-9 and -",
+                x.id
+            ));
+        }
+        if !seen.insert(x.id.as_str()) {
+            return Some(format!("extra {} is listed twice", x.id));
+        }
+        let e = format!("extra {}", x.id);
+        if !(1..=a.steps.len() as u32).contains(&x.after_step) {
+            return Some(format!("{e} after_step {} is not a step", x.after_step));
+        }
+        if x.title.trim().is_empty() || x.title.chars().count() > MAX_EXTRA_TITLE {
+            return Some(format!(
+                "{e} title must be 1 to {MAX_EXTRA_TITLE} characters"
+            ));
+        }
+        if x.text.trim().is_empty() || x.text.chars().count() > MAX_EXTRA_TEXT {
+            return Some(format!("{e} text must be 1 to {MAX_EXTRA_TEXT} characters"));
+        }
+        if x.read
+            .as_deref()
+            .is_some_and(|r| !r.starts_with("https://"))
+        {
+            return Some(format!("{e} read must be https"));
+        }
+        match (x.kind, x.activity.as_deref()) {
+            (ExtraKind::Activity, None) => return Some(format!("{e} needs an activity")),
+            (ExtraKind::Activity, Some(id)) if id == a.id => {
+                return Some(format!("{e} activity must not be {} itself", a.id))
+            }
+            (ExtraKind::Activity, Some(id)) if !ids.contains(id) => {
+                return Some(format!("{e} activity {id:?} is unknown"))
+            }
+            (ExtraKind::Bonus | ExtraKind::Idea, Some(_)) => {
+                return Some(format!("{e} activity is only for an activity extra"))
+            }
+            _ => {}
+        }
+    }
+    None
+}
 /// True when every `<` in a step command opens a `<placeholder>` such as
-/// `<your-server>`, which the Guide types without Enter so it can be
+/// `<your-server>`, which the Lesson types without Enter so it can be
 /// replaced. Input redirection with `<` is not used in step commands.
 fn placeholders_well_formed(command: &str) -> bool {
     let mut rest = command;
@@ -303,6 +623,43 @@ fn mentions_sudo(command: &str) -> bool {
         .split(|c: char| !(c.is_alphanumeric() || c == '_'))
         .any(|word| word == "sudo")
 }
+/// Where `page` is in `m`'s contents.
+fn toc_pos(m: &content::Manifest, page: &str) -> Option<usize> {
+    m.toc.iter().position(|t| t.page == page)
+}
+
+/// Why a `reading` range is unusable, if it is.
+fn reading_problem(r: &ReadingRange) -> Option<String> {
+    let Some(m) = content::index().iter().find(|m| m.id == r.source) else {
+        return Some(format!("reading source {} is not bundled", r.source));
+    };
+    let range = format!("reading range {}..{}", r.from, r.to);
+    match (toc_pos(m, &r.from), toc_pos(m, &r.to)) {
+        (Some(from), Some(to)) if from <= to => None,
+        (Some(_), Some(_)) => Some(format!("{range} ends before it starts")),
+        _ => Some(format!("{range} names a page {} does not have", r.source)),
+    }
+}
+
+/// Why a step's `read_to` is unusable, if it is: it needs a `read` on a
+/// bundled page, and must be a page of the same source at or after it.
+fn read_to_problem(read: Option<&str>, to: &str) -> Option<String> {
+    let Some(read) = read else {
+        return Some("needs a read".into());
+    };
+    let Some((source, page)) = content::resolve(read) else {
+        return Some("needs a read on a bundled page".into());
+    };
+    let m = content::index().iter().find(|m| m.id == source)?;
+    match toc_pos(m, to) {
+        None => Some(format!("{to} is not a page of {source}")),
+        Some(end) if toc_pos(m, &page).is_some_and(|start| end < start) => {
+            Some(format!("{to} comes before {page}"))
+        }
+        Some(_) => None,
+    }
+}
+
 /// Ids are unique, no step uses sudo, every activity has a time and 3-8
 /// short non-empty steps, step commands use only `<placeholder>` angle
 /// brackets, setup run steps have labels, `after` names another activity,
@@ -356,11 +713,32 @@ pub fn validate(catalog: &Catalog) -> Result<(), String> {
             {
                 return Err(format!("{}: step {n} read must be https", a.id));
             }
+            if let Some(problem) = step
+                .read_to
+                .as_deref()
+                .and_then(|to| read_to_problem(step.read.as_deref(), to))
+            {
+                return Err(format!("{}: step {n} read_to {problem}", a.id));
+            }
             if step.command.as_deref().is_some_and(mentions_sudo) {
                 return Err(format!("{}: step {n} must never use sudo", a.id));
             }
             if let Some(problem) = step.check.as_ref().and_then(check_problem) {
                 return Err(format!("{}: step {n} check {problem}", a.id));
+            }
+            if let Some(b) = &step.built {
+                if step.check.is_none() {
+                    return Err(format!(
+                        "{}: step {n} built needs a step with a check",
+                        a.id
+                    ));
+                }
+                if b.title.is_none() {
+                    return Err(format!("{}: step {n} built needs a title", a.id));
+                }
+                if let Some(problem) = built_problem(b) {
+                    return Err(format!("{}: step {n} built {problem}", a.id));
+                }
             }
             if step
                 .command
@@ -372,6 +750,15 @@ pub fn validate(catalog: &Catalog) -> Result<(), String> {
                     a.id
                 ));
             }
+        }
+        if let Some(problem) = a.reading.iter().find_map(reading_problem) {
+            return Err(format!("{}: {problem}", a.id));
+        }
+        if let Some(problem) = a.built.as_ref().and_then(built_problem) {
+            return Err(format!("{}: built {problem}", a.id));
+        }
+        if let Some(problem) = extras_problem(a, &ids) {
+            return Err(format!("{}: {problem}", a.id));
         }
         if a.run_command.as_deref().is_some_and(mentions_sudo) {
             return Err(format!("{}: run_command must never use sudo", a.id));
@@ -456,7 +843,10 @@ mod tests {
             run_command: None,
             open_file: None,
             project_panel: false,
+            reading: Vec::new(),
             steps: (1..=3).map(|i| step(&format!("Step {i}"))).collect(),
+            built: None,
+            extras: Vec::new(),
         }
     }
     fn step(text: &str) -> GuideStep {
@@ -465,7 +855,9 @@ mod tests {
             command: None,
             new_terminal: false,
             read: None,
+            read_to: None,
             check: None,
+            built: None,
         }
     }
 
@@ -485,6 +877,7 @@ mod tests {
     fn only(a: Activity) -> Catalog {
         Catalog {
             sections: Vec::new(),
+            skills: Vec::new(),
             activities: vec![a],
         }
     }
@@ -1009,6 +1402,7 @@ mod tests {
         d.after = Some("c".into());
         let chain = Catalog {
             sections: Vec::new(),
+            skills: Vec::new(),
             activities: vec![activity("a", 10, 0), b, c, d],
         };
         assert_eq!(unreachable_activities(&chain), vec!["c", "d"]);
@@ -1106,18 +1500,21 @@ mod tests {
         });
         let c = Catalog {
             sections: Vec::new(),
+            skills: Vec::new(),
             activities: vec![sudo],
         };
         assert!(validate(&c).unwrap_err().contains("sudo"));
 
         let c = Catalog {
             sections: Vec::new(),
+            skills: Vec::new(),
             activities: vec![activity("a", 10, 0), activity("a", 10, 0)],
         };
         assert!(validate(&c).unwrap_err().contains("duplicate"));
 
         let c = Catalog {
             sections: Vec::new(),
+            skills: Vec::new(),
             activities: vec![
                 activity("a", 10, 0),
                 activity("b", 10, 10),
@@ -1156,7 +1553,7 @@ mod tests {
     }
     #[test]
     fn homelab_placeholder_commands_are_in_the_catalog() {
-        // The Guide types these without Enter (guide.ts hasPlaceholder).
+        // The Lesson types these without Enter (guide.ts hasPlaceholder).
         let catalog = load().unwrap();
         let with_placeholder: Vec<&str> = catalog
             .activities
@@ -1169,6 +1566,314 @@ mod tests {
         assert!(with_placeholder.iter().all(|c| placeholders_well_formed(c)));
     }
     #[test]
+    fn validate_checks_reading_and_read_to() {
+        let range = |source: &str, from: &str, to: &str| ReadingRange {
+            source: source.into(),
+            from: from.into(),
+            to: to.into(),
+        };
+        let with_reading = |r: ReadingRange| {
+            let mut a = activity("a", 10, 0);
+            a.reading = vec![r];
+            validate(&only(a))
+        };
+        assert!(with_reading(range(
+            "rust-book",
+            "ch01-00-getting-started",
+            "ch01-03-hello-cargo"
+        ))
+        .is_ok());
+        assert!(with_reading(range("bandit", "bandit0", "bandit0")).is_ok());
+        for (r, msg) in [
+            (range("nope", "a", "b"), "a: reading source nope is not bundled"),
+            (
+                range("rust-book", "nope", "ch01-03-hello-cargo"),
+                "a: reading range nope..ch01-03-hello-cargo names a page rust-book does not have",
+            ),
+            (
+                range("rust-book", "ch01-00-getting-started", "nope"),
+                "a: reading range ch01-00-getting-started..nope names a page",
+            ),
+            (
+                range("rust-book", "ch01-03-hello-cargo", "ch01-00-getting-started"),
+                "a: reading range ch01-03-hello-cargo..ch01-00-getting-started ends before it starts",
+            ),
+        ] {
+            let err = with_reading(r).unwrap_err();
+            assert!(err.contains(msg), "{err}");
+        }
+        let with_read_to = |read: Option<&str>, to: &str| {
+            let mut a = activity("a", 10, 0);
+            a.steps[1].read = read.map(String::from);
+            a.steps[1].read_to = Some(to.into());
+            validate(&only(a))
+        };
+        let data_types = "https://doc.rust-lang.org/book/ch03-02-data-types.html#scalar-types";
+        assert!(with_read_to(Some(data_types), "ch03-05-control-flow").is_ok());
+        assert!(with_read_to(Some(data_types), "ch03-02-data-types").is_ok());
+        for (read, to, msg) in [
+            (None, "ch03-05-control-flow", "a: step 2 read_to needs a read"),
+            (
+                Some("https://example.com/"),
+                "ch03-05-control-flow",
+                "a: step 2 read_to needs a read on a bundled page",
+            ),
+            (
+                Some(data_types),
+                "bandit3",
+                "a: step 2 read_to bandit3 is not a page of rust-book",
+            ),
+            (
+                Some(data_types),
+                "ch03-01-variables-and-mutability",
+                "a: step 2 read_to ch03-01-variables-and-mutability comes before ch03-02-data-types",
+            ),
+        ] {
+            let err = with_read_to(read, to).unwrap_err();
+            assert!(err.contains(msg), "{err}");
+        }
+    }
+
+    #[test]
+    fn the_reading_model_is_in_the_catalog() {
+        let catalog = load().unwrap();
+        let reading = |id: &str| -> Vec<(String, String, String)> {
+            catalog
+                .get(id)
+                .unwrap()
+                .reading
+                .iter()
+                .map(|r| (r.source.clone(), r.from.clone(), r.to.clone()))
+                .collect()
+        };
+        let r = |s: &str, f: &str, t: &str| (s.to_string(), f.to_string(), t.to_string());
+        assert_eq!(
+            reading("rust-book"),
+            vec![
+                r(
+                    "rust-book",
+                    "ch01-00-getting-started",
+                    "ch01-03-hello-cargo"
+                ),
+                r(
+                    "rust-book",
+                    "ch03-00-common-programming-concepts",
+                    "ch03-05-control-flow"
+                ),
+            ]
+        );
+        let guess = "ch02-00-guessing-game-tutorial";
+        assert_eq!(
+            reading("rust-guessing-game"),
+            vec![r("rust-book", guess, guess)]
+        );
+        assert_eq!(reading("bandit"), vec![r("bandit", "bandit0", "bandit10")]);
+        let contribute = "how-to-contribute";
+        assert_eq!(
+            reading("oss-start"),
+            vec![r("opensource-guide", contribute, contribute)]
+        );
+        let with_range: Vec<String> = catalog
+            .activities
+            .iter()
+            .flat_map(|a| {
+                a.steps
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, s)| s.read_to.is_some())
+                    .map(|(i, _)| format!("{} {}", a.id, i + 1))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        assert_eq!(with_range, vec!["rust-book 5"]);
+        assert_eq!(
+            catalog.get("rust-book").unwrap().steps[4]
+                .read_to
+                .as_deref(),
+            Some("ch03-05-control-flow")
+        );
+    }
+
+    /// Every step as (activity, 1-based number, step).
+    fn all_steps(catalog: &Catalog) -> Vec<(&Activity, usize, &GuideStep)> {
+        catalog
+            .activities
+            .iter()
+            .flat_map(|a| a.steps.iter().enumerate().map(move |(i, s)| (a, i + 1, s)))
+            .collect()
+    }
+
+    fn without_fragment(url: &str) -> &str {
+        url.split('#').next().unwrap_or(url)
+    }
+
+    /// A link label as step texts name it: lower-case, without a leading
+    /// "the " or "challenge: " and without a trailing "(…)".
+    fn norm_label(label: &str) -> String {
+        let mut s = label.trim().to_lowercase();
+        for prefix in ["the ", "challenge: "] {
+            if let Some(rest) = s.strip_prefix(prefix) {
+                s = rest.to_string();
+            }
+        }
+        if s.ends_with(')') {
+            if let Some(i) = s.rfind('(') {
+                s.truncate(i);
+            }
+        }
+        s.trim().to_string()
+    }
+
+    fn labels_match(a: &str, b: &str) -> bool {
+        let (a, b) = (norm_label(a), norm_label(b));
+        !a.is_empty() && !b.is_empty() && (a.starts_with(&b) || b.starts_with(&a))
+    }
+
+    #[test]
+    fn no_step_text_describes_the_old_layout_or_saving_by_hand() {
+        let catalog = load().unwrap();
+        let layout = regex::Regex::new(r"(?i)on the right|Course pane|Cmd\+S").unwrap();
+        let save = regex::Regex::new(r"\b[Ss]ave\b").unwrap();
+        // Here "save" means something other than saving a file in the editor.
+        let allowed = [("python-har-reader", 6), ("aoc-archive", 3)];
+        let mut saves = Vec::new();
+        for (a, n, s) in all_steps(&catalog) {
+            assert!(!layout.is_match(&s.text), "{} step {n}: {}", a.id, s.text);
+            if save.is_match(&s.text) {
+                saves.push((a.id.as_str(), n));
+            }
+            assert!(
+                s.text.chars().count() <= MAX_STEP_CHARS,
+                "{} step {n}",
+                a.id
+            );
+        }
+        assert_eq!(saves, allowed);
+    }
+
+    // The 14 labels at HEAD that are not their link's label exactly, and the
+    // link each is expected to match (the last two through PARAPHRASES):
+    //   n2t-01-logic 2         the Hardware Simulator -> Hardware Simulator (online IDE)
+    //   n2t-04-machine-language 2  the Assembler      -> Assembler (online IDE)
+    //   geo-01-first 2         First steps -> First steps in open source research (Bellingcat)
+    //   geo-01-first 3         Name that street! -> Challenge: Name that street!
+    //   geo-02-clues 3         OSINT Exercise #002 -> OSINT Exercise #002 (Sofia Santos)
+    //   geo-03-from-above 2    Fully Stocked -> Challenge: Fully Stocked
+    //   geo-04-map-search 1    Finding leads with OSM Search -> Finding leads with OSM Search (Bellingcat guide)
+    //   geo-05-sun 1           Using the Sun and the Shadows -> Using the Sun and the Shadows for Geolocation (Bellingcat)
+    //   geo-05-sun 5           Seems Fishy -> Challenge: Seems Fishy
+    //   geo-06-video 1         A Beginner's Guide to Geolocating Videos -> A Beginner's Guide to Geolocating Videos (Bellingcat)
+    //   geo-06-video 3         OSINT Exercise #009 -> OSINT Exercise #009 (Sofia Santos)
+    //   repair-07-restart-party 1  Restart Parties -> Restart Parties near you
+    //   repair-01-safety 2     iFixit's swollen battery page -> What to do with a swollen battery (iFixit)
+    //   gh-egghead 1           the course -> How to Contribute to an Open Source Project on GitHub
+    /// Step labels that paraphrase their link, with the link's label.
+    const PARAPHRASES: [(&str, usize, &str); 3] = [
+        (
+            "repair-01-safety",
+            2,
+            "What to do with a swollen battery (iFixit)",
+        ),
+        ("repair-02-find", 1, "Facebook Marketplace: free items"),
+        (
+            "gh-egghead",
+            1,
+            "How to Contribute to an Open Source Project on GitHub",
+        ),
+    ];
+
+    #[test]
+    fn below_names_the_steps_own_page() {
+        let catalog = load().unwrap();
+        let below = regex::Regex::new(r"\bbelow\b").unwrap();
+        let named = regex::Regex::new(r"\b(?:Open|open|Read|read) (.+?) below\b").unwrap();
+        let mut used = Vec::new();
+        for (a, n, s) in all_steps(&catalog) {
+            if !below.is_match(&s.text) {
+                continue;
+            }
+            let read = s
+                .read
+                .as_deref()
+                .unwrap_or_else(|| panic!("{} step {n} says below but has no read", a.id));
+            for cap in named.captures_iter(&s.text) {
+                let label = &cap[1];
+                let paraphrase = PARAPHRASES
+                    .iter()
+                    .find(|(id, step, _)| *id == a.id && *step == n);
+                let ok = match paraphrase {
+                    Some((_, _, link)) => {
+                        used.push((a.id.as_str(), n));
+                        a.links.iter().any(|l| {
+                            l.label == *link && without_fragment(&l.url) == without_fragment(read)
+                        })
+                    }
+                    None => a.links.iter().any(|l| {
+                        labels_match(label, &l.label)
+                            && without_fragment(&l.url) == without_fragment(read)
+                    }),
+                };
+                assert!(
+                    ok,
+                    "{} step {n}: {label:?} is not a link to its read {read}",
+                    a.id
+                );
+            }
+        }
+        let all: Vec<(&str, usize)> = PARAPHRASES.iter().map(|(id, n, _)| (*id, *n)).collect();
+        assert_eq!(used, all);
+    }
+
+    #[test]
+    fn from_docs_names_a_link_other_than_the_steps_own_page() {
+        let catalog = load().unwrap();
+        let mut seen = Vec::new();
+        for (a, n, s) in all_steps(&catalog) {
+            for (i, _) in s.text.match_indices("from Docs") {
+                let before: String = s.text[..i].chars().rev().take(60).collect();
+                let window: String = before.chars().rev().collect::<String>().to_lowercase();
+                let ok = a.links.iter().any(|l| {
+                    let other = s
+                        .read
+                        .as_deref()
+                        .is_none_or(|r| without_fragment(&l.url) != without_fragment(r));
+                    other && window.contains(&norm_label(&l.label))
+                });
+                assert!(ok, "{} step {n}: from Docs names no other link", a.id);
+                seen.push((a.id.as_str(), n));
+            }
+        }
+        assert_eq!(
+            seen,
+            [
+                ("repair-02-find", 1),
+                ("repair-06-laptop", 5),
+                ("bugs-nightly", 4),
+                ("distro-vm", 3),
+                ("distro-test-day", 1),
+            ]
+        );
+    }
+
+    #[test]
+    fn label_normalisation() {
+        assert_eq!(
+            norm_label("Hardware Simulator (online IDE)"),
+            "hardware simulator"
+        );
+        assert_eq!(norm_label("the Hardware Simulator"), "hardware simulator");
+        assert_eq!(
+            norm_label("Challenge: Name that street!"),
+            "name that street!"
+        );
+        assert!(labels_match(
+            "First steps",
+            "First steps in open source research (Bellingcat)"
+        ));
+        assert!(!labels_match("Project 2", "Project 1"));
+    }
+
+    #[test]
     fn setup_steps_parse_by_kind() {
         let catalog = load().unwrap();
         let flask = catalog.get("flask-first-app").unwrap();
@@ -1178,5 +1883,337 @@ mod tests {
             &flask.setup[2],
             SetupStep::Run { skip_if_exists: Some(p), .. } if p == ".venv"
         ));
+    }
+    fn built(kind: Option<BuiltKind>, capture: Option<Capture>) -> BuiltSpec {
+        BuiltSpec {
+            title: Some("Squares".into()),
+            kind,
+            summary: Some("Prints the first ten square numbers.".into()),
+            capture,
+            ask: None,
+            shelf: None,
+        }
+    }
+    fn extra(id: &str, after_step: u32, kind: ExtraKind) -> ExtraDef {
+        ExtraDef {
+            id: id.into(),
+            after_step,
+            kind,
+            title: "Count the guesses".into(),
+            text: "Print how many guesses it took.".into(),
+            read: None,
+            activity: None,
+        }
+    }
+    #[test]
+    fn validate_rejects_bad_built_entries() {
+        let with = |b: BuiltSpec| {
+            let mut a = activity("a", 10, 0);
+            a.built = Some(b);
+            validate(&only(a))
+        };
+        assert!(with(built(Some(BuiltKind::Program), None)).is_ok());
+        assert!(with(BuiltSpec::default()).is_ok());
+        let cap = |f: &dyn Fn(&mut Capture)| {
+            let mut c = Capture::default();
+            f(&mut c);
+            Some(c)
+        };
+        // capture.files is fine on any kind (Nand2Tetris project 4).
+        assert!(with(built(
+            Some(BuiltKind::Program),
+            cap(&|c| c.files = vec!["Mult.asm".into(), "*.hdl".into()])
+        ))
+        .is_ok());
+        let long_title = BuiltSpec {
+            title: Some("x".repeat(41)),
+            ..BuiltSpec::default()
+        };
+        let long_summary = BuiltSpec {
+            summary: Some("x".repeat(121)),
+            ..BuiltSpec::default()
+        };
+        for (b, msg) in [
+            (long_title, "a: built title must be 1 to 40"),
+            (long_summary, "a: built summary must be 1 to 120"),
+            (
+                built(None, cap(&|c| c.heading = Some("Project 1".into()))),
+                "a: built capture.heading needs an excerpt",
+            ),
+            (
+                built(None, cap(&|c| c.file = Some("../secret.rs".into()))),
+                "a: built capture.file \"../secret.rs\" is not a relative path",
+            ),
+            (
+                built(None, cap(&|c| c.excerpt = Some("notes/../../x.md".into()))),
+                "is not a relative path",
+            ),
+            (
+                built(None, cap(&|c| c.file = Some("/etc/passwd".into()))),
+                "is not a relative path",
+            ),
+            (
+                built(None, cap(&|c| c.files = vec!["src/Not.hdl".into()])),
+                "is not name.ext or *.ext",
+            ),
+            (
+                built(None, cap(&|c| c.files = vec!["x.hdl".into(); 21])),
+                "more than 20 names",
+            ),
+            (
+                built(Some(BuiltKind::Chips), None),
+                "a: built chips needs capture.excerpt or capture.files",
+            ),
+            (
+                built(Some(BuiltKind::Chips), cap(&|c| c.output = true)),
+                "chips needs capture.excerpt or capture.files",
+            ),
+        ] {
+            let err = with(b).unwrap_err();
+            assert!(err.contains(msg), "{err}");
+        }
+        // A kind or an ask outside the lists does not parse.
+        assert!(serde_json::from_str::<BuiltSpec>(r#"{"kind":"badge"}"#).is_err());
+        assert!(serde_json::from_str::<BuiltSpec>(r#"{"ask":"rating"}"#).is_err());
+        let ok: BuiltSpec =
+            serde_json::from_str(r#"{"kind":"pull_request","ask":"link","title":"A PR"}"#).unwrap();
+        assert_eq!(
+            (ok.kind, ok.ask),
+            (Some(BuiltKind::PullRequest), Some(Ask::Link))
+        );
+    }
+    #[test]
+    fn a_step_built_needs_a_check_and_a_title() {
+        let mut a = activity("a", 10, 0);
+        a.steps[1].built = Some(built(None, None));
+        let err = validate(&only(a)).unwrap_err();
+        assert!(
+            err.contains("a: step 2 built needs a step with a check"),
+            "{err}"
+        );
+        let mut a = activity("a", 10, 0);
+        a.steps[1].check = Some(good_check());
+        a.steps[1].built = Some(built(None, None));
+        assert!(validate(&only(a.clone())).is_ok());
+        a.steps[1].built.as_mut().unwrap().title = None;
+        assert!(validate(&only(a))
+            .unwrap_err()
+            .contains("a: step 2 built needs a title"));
+    }
+    #[test]
+    fn validate_rejects_bad_extras() {
+        let with = |extras: Vec<ExtraDef>| {
+            let mut a = activity("a", 10, 0);
+            a.extras = extras;
+            let mut c = only(a);
+            c.activities.push(activity("b", 10, 0));
+            validate(&c)
+        };
+        let mut pointer = extra("open-b", 2, ExtraKind::Activity);
+        pointer.activity = Some("b".into());
+        let mut read = extra("read-more", 3, ExtraKind::Bonus);
+        read.read = Some("https://doc.rust-lang.org/book/".into());
+        assert!(with(vec![
+            extra("count", 1, ExtraKind::Bonus),
+            extra("converter", 3, ExtraKind::Idea),
+            pointer.clone(),
+            read,
+        ])
+        .is_ok());
+        let named = |id: &str, f: &dyn Fn(&mut ExtraDef)| {
+            let mut x = extra(id, 1, ExtraKind::Bonus);
+            f(&mut x);
+            x
+        };
+        for (extras, msg) in [
+            (
+                vec![extra("x", 0, ExtraKind::Bonus)],
+                "a: extra x after_step 0 is not a step",
+            ),
+            (
+                vec![extra("x", 4, ExtraKind::Bonus)],
+                "a: extra x after_step 4 is not a step",
+            ),
+            (
+                vec![
+                    extra("x", 1, ExtraKind::Bonus),
+                    extra("x", 2, ExtraKind::Idea),
+                ],
+                "a: extra x is listed twice",
+            ),
+            (
+                vec![named("self", &|x| {
+                    x.kind = ExtraKind::Activity;
+                    x.activity = Some("a".into());
+                })],
+                "a: extra self activity must not be a itself",
+            ),
+            (
+                vec![named("gone", &|x| {
+                    x.kind = ExtraKind::Activity;
+                    x.activity = Some("nope".into());
+                })],
+                "a: extra gone activity \"nope\" is unknown",
+            ),
+            (
+                vec![named("none", &|x| x.kind = ExtraKind::Activity)],
+                "a: extra none needs an activity",
+            ),
+            (
+                vec![named("stray", &|x| x.activity = Some("b".into()))],
+                "a: extra stray activity is only for an activity extra",
+            ),
+            (vec![named("Bad Id", &|_| {})], "is not 1 to 40 of a-z"),
+            (
+                vec![named("t", &|x| x.title = "x".repeat(61))],
+                "a: extra t title must be 1 to 60",
+            ),
+            (
+                vec![named("t", &|x| x.text = "x".repeat(301))],
+                "a: extra t text must be 1 to 300",
+            ),
+            (
+                vec![named("r", &|x| x.read = Some("http://example.com/".into()))],
+                "a: extra r read must be https",
+            ),
+        ] {
+            let err = with(extras).unwrap_err();
+            assert!(err.contains(msg), "{err}");
+        }
+    }
+    #[test]
+    fn every_activity_gets_a_built_with_a_kind_and_title() {
+        let catalog = load().unwrap();
+        for a in &catalog.activities {
+            let b = a
+                .built
+                .as_ref()
+                .unwrap_or_else(|| panic!("{} has no built", a.id));
+            assert!(b.kind.is_some(), "{}", a.id);
+            assert!(!b.title.as_deref().unwrap_or("").is_empty(), "{}", a.id);
+        }
+        let get = |id: &str| catalog.get(id).unwrap().built.clone().unwrap();
+        let guess = get("rust-guessing-game");
+        assert_eq!(guess.kind, Some(BuiltKind::Program));
+        let c = guess.capture.unwrap();
+        assert_eq!(c.file.as_deref(), Some("src/main.rs"));
+        assert!(c.output);
+        assert_eq!(get("repair-02-find").kind, Some(BuiltKind::Device));
+        assert_eq!(
+            get("repair-02-find").capture.unwrap().excerpt.as_deref(),
+            Some("repair-log.md")
+        );
+        assert_eq!(get("geo-01-first").kind, Some(BuiltKind::Geolocation));
+        assert_eq!(get("pihole-by-hand").kind, Some(BuiltKind::Setup));
+        assert_eq!(get("bandit").kind, Some(BuiltKind::Notes));
+        assert!(get("bandit").capture.unwrap().excerpt.is_some());
+        assert!(!get("repair-01-safety").on_shelf());
+        assert!(get("repair-02-find").on_shelf());
+        assert_eq!(get("oss-start").kind, Some(BuiltKind::Other));
+        // A non-Markdown open file is no excerpt.
+        assert_eq!(
+            get("git-commits").capture.unwrap().excerpt.as_deref(),
+            Some("README.md")
+        );
+        assert_eq!(get("rustlings").capture.unwrap().file, None);
+        // The skills are joined to the catalog.
+        assert!(!catalog.skills.is_empty());
+    }
+    #[test]
+    fn defaults_fill_only_the_gaps() {
+        let mut a = activity("a", 10, 0);
+        a.section = Section::Opensource;
+        a.open_file = Some("notes.md".into());
+        a.built = Some(BuiltSpec {
+            kind: Some(BuiltKind::PullRequest),
+            ask: Some(Ask::Link),
+            ..BuiltSpec::default()
+        });
+        let mut b = activity("b", 10, 0);
+        b.section = Section::Repair;
+        b.open_file = Some("repair-log.md".into());
+        b.built = Some(BuiltSpec {
+            title: Some("A working lamp".into()),
+            ..BuiltSpec::default()
+        });
+        b.steps[0].check = Some(good_check());
+        b.steps[0].built = Some(built(None, None));
+        let mut c = Catalog {
+            sections: Vec::new(),
+            skills: Vec::new(),
+            activities: vec![a, b],
+        };
+        fill_defaults(&mut c);
+        let pr = c.activities[0].built.clone().unwrap();
+        assert_eq!(pr.title.as_deref(), Some("a"));
+        assert_eq!(pr.kind, Some(BuiltKind::PullRequest));
+        assert_eq!(pr.capture, None);
+        let lamp = c.activities[1].built.clone().unwrap();
+        assert_eq!(lamp.title.as_deref(), Some("A working lamp"));
+        assert_eq!(lamp.kind, Some(BuiltKind::Device));
+        assert_eq!(
+            lamp.capture.unwrap().excerpt.as_deref(),
+            Some("repair-log.md")
+        );
+        assert_eq!(
+            c.activities[1].steps[0].built.as_ref().unwrap().kind,
+            Some(BuiltKind::Device)
+        );
+    }
+    #[test]
+    fn every_activity_has_a_summary() {
+        let catalog = load().unwrap();
+        for a in &catalog.activities {
+            let summary = a.built.as_ref().and_then(|b| b.summary.as_deref());
+            assert!(
+                summary.is_some_and(|s| !s.trim().is_empty()),
+                "{} has no built summary",
+                a.id
+            );
+        }
+    }
+    #[test]
+    fn coding_puzzles_and_nand2tetris_have_extras() {
+        let catalog = load().unwrap();
+        let sections = [Section::Coding, Section::Puzzles, Section::Nand2tetris];
+        let mut checked = 0;
+        for a in catalog
+            .activities
+            .iter()
+            .filter(|a| sections.contains(&a.section))
+        {
+            assert!(!a.extras.is_empty(), "{} has no extras", a.id);
+            checked += 1;
+        }
+        assert!(checked > 0);
+    }
+    #[test]
+    fn every_chips_entry_names_what_to_capture() {
+        let catalog = load().unwrap();
+        for a in &catalog.activities {
+            let b = a.built.as_ref().unwrap();
+            if b.kind == Some(BuiltKind::Chips) {
+                let c = b.capture.clone().unwrap_or_default();
+                assert!(
+                    c.excerpt.is_some() || !c.files.is_empty(),
+                    "{} chips has no excerpt or files",
+                    a.id
+                );
+            }
+        }
+    }
+    #[test]
+    fn machine_language_is_a_program_not_chips() {
+        let catalog = load().unwrap();
+        let b = catalog
+            .get("n2t-04-machine-language")
+            .unwrap()
+            .built
+            .clone()
+            .unwrap();
+        assert_eq!(b.kind, Some(BuiltKind::Program));
+        assert_eq!(b.title.as_deref(), Some("Mult and Fill"));
+        let c = b.capture.unwrap();
+        assert_eq!(c.files, ["Mult.asm", "Fill.asm"]);
     }
 }

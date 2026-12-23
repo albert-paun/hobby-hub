@@ -5,10 +5,11 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke, Channel: class {} }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(() => Promise.resolve(() => {})) }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn(() => Promise.resolve()) }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn(() => Promise.resolve(null)) }));
-import type { ClaudeStatus, Settings } from "../api";
+import { MOTIVATION_DEFAULTS, type ClaudeStatus, type NotifyStatus, type Settings } from "../api";
 import { opensInBrowser } from "../browserHosts";
 import { start } from "../main";
-import { languageCodes, lines, renderSettings, statusText } from "../views/settings";
+import { openEveningSetting } from "../motivation/links";
+import { languageCodes, lines, NOT_ALLOWED, NOT_INSTALLED, renderSettings, statusText } from "../views/settings";
 import { renderWelcome } from "../views/welcome";
 
 const flush = async () => {
@@ -30,9 +31,14 @@ const ready: ClaudeStatus = { installed: true, signed_in: true, message: "", pro
 
 let stored: Settings;
 let root: HTMLElement;
+const allowed: NotifyStatus = { available: true, authorized: true, alert_enabled: true, badge_enabled: true };
+let notifyStatus: NotifyStatus;
+let authorizeAnswer: NotifyStatus;
 
 beforeEach(() => {
   stored = settings();
+  notifyStatus = { ...allowed, authorized: false, alert_enabled: false, badge_enabled: false };
+  authorizeAnswer = allowed;
   document.body.replaceChildren();
   root = document.createElement("main");
   document.body.append(root);
@@ -58,6 +64,14 @@ beforeEach(() => {
         return { books: [], graded_readers: [] };
       case "update_status":
         return { current_build: 0, current_commit: "", managed: false, ready: null };
+      case "notify_status":
+        return notifyStatus;
+      case "notify_authorize":
+        notifyStatus = authorizeAnswer;
+        return authorizeAnswer;
+      case "notify_schedule":
+      case "dock_badge_set":
+        return undefined;
       default:
         throw new Error(`unexpected command ${cmd}`);
     }
@@ -190,6 +204,138 @@ describe("settings", () => {
     await flush();
     expect(stored.claude.mode).toBe("api_key");
     expect(q(".key-row").hidden).toBe(false);
+  });
+});
+
+describe("Settings \u203a Motivation", () => {
+  const names = () => invoke.mock.calls.map((c) => c[0] as string);
+  const box = (key: string) => q<HTMLInputElement>(`.mot-${key}`);
+  it("sits between About you and Claude, with six switches and the closed-app box", async () => {
+    await renderSettings(root);
+    expect([...root.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["About you", "Motivation", "Claude", "Advanced (this computer only)"]);
+    expect([...root.querySelectorAll(".motivation-settings .mot-switch span")].map((s) => s.textContent)).toEqual([
+      "Ask before pausing a session",
+      "Sounds",
+      "Dock badge",
+      "Also show it while Hobby Hub is closed",
+      "Surprises",
+      "Weekly rhythm",
+      "Evening prompt",
+    ]);
+    expect(root.querySelectorAll(".motivation-settings .mot-hint")).toHaveLength(6);
+    // The defaults: the strong hooks on, the two that need macOS permission off.
+    expect(["pause-prompt", "sounds", "dock-badge", "surprises", "weekly"].map((k) => box(k).checked)).toEqual([true, true, true, true, true]);
+    expect([box("badge-closed").checked, box("evening").checked]).toEqual([false, false]);
+    expect(q<HTMLInputElement>(".mot-time").value).toBe("19:30");
+    expect(root.querySelectorAll(".motivation-settings .btn-primary")).toHaveLength(0);
+  });
+  for (const [cls, key] of [
+    ["pause-prompt", "pause_prompt"],
+    ["sounds", "sounds"],
+    ["dock-badge", "dock_badge"],
+    ["surprises", "surprises"],
+    ["weekly", "weekly"],
+  ] as const) {
+    it(`${key} saves at once, then the badge and the plan follow`, async () => {
+      await renderSettings(root);
+      invoke.mockClear();
+      click(box(cls));
+      await flush();
+      expect(stored.motivation?.[key]).toBe(false);
+      expect({ ...stored.motivation, [key]: true }).toEqual(MOTIVATION_DEFAULTS);
+      const n = names();
+      expect(n[0]).toBe("save_settings");
+      expect(n).toContain("notify_schedule");
+      expect(n).toContain("dock_badge_set");
+      expect(n).not.toContain("notify_authorize");
+      if (key === "dock_badge") expect(invoke.mock.calls.filter((c) => c[0] === "dock_badge_set").map((c) => c[1])).toEqual([{ show: false }]);
+    });
+  }
+  it("the Dock badge off disables the closed-app box", async () => {
+    await renderSettings(root);
+    expect(box("badge-closed").disabled).toBe(false);
+    click(box("dock-badge"));
+    await flush();
+    expect(box("badge-closed").disabled).toBe(true);
+  });
+  it("the evening prompt asks macOS for alert and badge, and stays on when alerts are enabled", async () => {
+    await renderSettings(root);
+    click(box("evening"));
+    await flush();
+    expect(invoke).toHaveBeenCalledWith("notify_authorize", { alert: true, badge: true });
+    expect(box("evening").checked).toBe(true);
+    expect(stored.motivation?.evening).toBe(true);
+    const plan = invoke.mock.calls.filter((c) => c[0] === "notify_schedule").pop()![1] as { plan: { evening: { time: string } } };
+    expect(plan.plan.evening.time).toBe("19:30");
+  });
+  it("reverts when macOS authorized but alerts are not enabled", async () => {
+    authorizeAnswer = { ...allowed, alert_enabled: false };
+    await renderSettings(root);
+    click(box("evening"));
+    await flush();
+    expect(box("evening").checked).toBe(false);
+    expect(stored.motivation).toBeUndefined();
+    expect(q(".mot-evening-note").textContent).toBe(NOT_ALLOWED);
+    expect(q(".mot-evening-note").hidden).toBe(false);
+  });
+  it("outside the installed app it says so and stays off", async () => {
+    authorizeAnswer = { available: false, authorized: false, alert_enabled: false, badge_enabled: false };
+    await renderSettings(root);
+    click(box("evening"));
+    await flush();
+    expect(box("evening").checked).toBe(false);
+    expect(q(".mot-evening-note").textContent).toBe(NOT_INSTALLED);
+  });
+  it("switching it off and on keeps the chosen time", async () => {
+    await renderSettings(root);
+    click(box("evening"));
+    await flush();
+    const time = q<HTMLInputElement>(".mot-time");
+    time.value = "21:15";
+    time.dispatchEvent(new Event("change"));
+    await flush();
+    expect(stored.motivation?.evening_time).toBe("21:15");
+    click(box("evening"));
+    await flush();
+    expect(stored.motivation).toMatchObject({ evening: false, evening_time: "21:15" });
+    click(box("evening"));
+    await flush();
+    expect(stored.motivation).toMatchObject({ evening: true, evening_time: "21:15" });
+  });
+  it("the closed-app box asks for alert and badge and is gated on the badge setting", async () => {
+    authorizeAnswer = { ...allowed, badge_enabled: false };
+    await renderSettings(root);
+    click(box("badge-closed"));
+    await flush();
+    expect(invoke).toHaveBeenCalledWith("notify_authorize", { alert: true, badge: true });
+    expect(box("badge-closed").checked).toBe(false);
+    expect(q(".mot-badge-note").textContent).toBe(NOT_ALLOWED);
+    authorizeAnswer = { ...allowed, alert_enabled: false };
+    click(box("badge-closed"));
+    await flush();
+    expect(box("badge-closed").checked).toBe(true);
+    expect(stored.motivation?.badge_closed).toBe(true);
+    expect(q(".mot-badge-note").hidden).toBe(true);
+  });
+  it("reads the status on every visit, so a change in System Settings shows", async () => {
+    stored = settings({ motivation: { ...MOTIVATION_DEFAULTS, evening: true, badge_closed: true } });
+    notifyStatus = allowed;
+    await renderSettings(root);
+    expect([box("evening").checked, box("badge-closed").checked]).toEqual([true, true]);
+    notifyStatus = { ...allowed, alert_enabled: false, badge_enabled: false };
+    root.replaceChildren();
+    await renderSettings(root);
+    expect([box("evening").checked, box("badge-closed").checked]).toEqual([false, false]);
+    expect(q(".mot-evening-note").textContent).toBe(NOT_ALLOWED);
+    expect(invoke.mock.calls.filter((c) => c[0] === "notify_status")).toHaveLength(2);
+  });
+  it("opens with the evening row focused when asked, once", async () => {
+    openEveningSetting();
+    await renderSettings(root);
+    expect(document.activeElement).toBe(box("evening"));
+    root.replaceChildren();
+    await renderSettings(root);
+    expect(document.activeElement).not.toBe(box("evening"));
   });
 });
 

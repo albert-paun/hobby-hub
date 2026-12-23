@@ -34,6 +34,7 @@ const path = (d: string): Shape => ["path", { d }];
 export const chevronRight = (size = 16) => icon([path("m9 18 6-6-6-6")], size);
 export const chevronLeft = (size = 16) => icon([path("m15 18-6-6 6-6")], size);
 export const chevronDown = (size = 16) => icon([path("m6 9 6 6 6-6")], size);
+export const chevronUp = (size = 16) => icon([path("m18 15-6-6-6 6")], size);
 export const file = (size = 16) =>
   icon([path("M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"), path("M14 2v4a2 2 0 0 0 2 2h4")], size);
 
@@ -77,7 +78,7 @@ export const stop = (size = 16) => icon([["rect", { width: "14", height: "14", x
 
 /** Hollow circle: a step that has not started yet. */
 export const circle = (size = 16) => icon([["circle", { cx: "12", cy: "12", r: "9" }]], size);
-/** Open book: the Course pane. */
+/** Open book: the Lesson. */
 export const book = (size = 16) =>
   icon(
     [
@@ -90,3 +91,12 @@ export const externalLink = (size = 16) =>
   icon([path("M15 3h6v6"), path("M10 14 21 3"), path("M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6")], size);
 export const rotateCw = (size = 16) =>
   icon([path("M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"), path("M21 3v5h-5")], size);
+export const ellipsis = (size = 16) =>
+  icon(
+    [
+      ["circle", { cx: "12", cy: "12", r: "1" }],
+      ["circle", { cx: "19", cy: "12", r: "1" }],
+      ["circle", { cx: "5", cy: "12", r: "1" }],
+    ],
+    size,
+  );

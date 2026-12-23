@@ -1,6 +1,6 @@
 // Your game, written in Jack (Project 9).
 // Compile and open the VM emulator: press Run.
-// Each TODO is one step in the Guide.
+// Each TODO is one step in the Lesson.
 
 class Main {
     function void main() {

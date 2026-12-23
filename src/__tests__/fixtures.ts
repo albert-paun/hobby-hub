@@ -1,4 +1,4 @@
-import type { BooksView, Catalog, CourseManifest, GuideStep, ProgressView, WritingItem } from "../api";
+import type { Activity, BooksView, Catalog, CourseManifest, GuideStep, Journal, ProgressView, Session, SkillDef, StepCheck, WritingItem } from "../api";
 const step = (text: string, command: string | null = null, new_terminal = false): GuideStep => ({ text, command, new_terminal });
 const steps = [step("Read the page."), step("Write it down."), step("Finished: it is written down.")];
 
@@ -274,4 +274,244 @@ export const coursePages: Record<string, string> = {
   "ch01-03-hello-cargo":
     "## Hello, Cargo!\n\nCargo is Rust's build system.\n\n### Creating a Project with Cargo\n\nRun `cargo new`. See [Variables](https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html#shadowing) and [the Cargo book](https://doc.rust-lang.org/cargo/).\n",
   "ch03-01-variables-and-mutability": "## Variables and Mutability\n\nBy default, variables are immutable.\n\n### Shadowing\n\nYou can shadow.\n",
+};
+
+// ---- Lesson fixtures: activities shaped like the catalog's, and a bigger slice of the bundled text ----
+
+const RB = "https://doc.rust-lang.org/book/";
+const check = (label: string): StepCheck => ({ argv: ["cargo", "run", "--quiet"], expect: { exit: "success" }, hint: "Read the error.", label });
+const at = (text: string, more: Partial<GuideStep> = {}): GuideStep => ({ text, command: null, new_terminal: false, ...more });
+const lessonActivity = (id: string, more: Partial<Activity>): Activity => ({ ...catalog.activities[0], id, links: [], reading: undefined, ...more });
+
+export const lessonActivities: Activity[] = [
+  lessonActivity("rust-book", {
+    links: [{ label: "The Rust Book", url: RB }],
+    reading: [
+      { source: "rust-book", from: "ch01-03-hello-cargo", to: "ch01-03-hello-cargo" },
+      { source: "rust-book", from: "ch03-01-variables-and-mutability", to: "ch03-05-control-flow" },
+    ],
+    steps: [
+      at("Press Run.", { check: check("Prints Hello") }),
+      at("Read chapter 1.3 below.", { read: `${RB}ch01-03-hello-cargo.html` }),
+      at("Read chapter 3.1 below and type each example.", { read: `${RB}ch03-01-variables-and-mutability.html`, check: check("Prints the value of x") }),
+      at("Remove `mut` and press Run.", { read: `${RB}ch03-01-variables-and-mutability.html`, check: check("Fails to compile") }),
+      at("Work through chapters 3.2 to 3.5.", { read: `${RB}ch03-02-data-types.html`, read_to: "ch03-05-control-flow" }),
+      at("Write a loop of squares.", { read: `${RB}ch03-05-control-flow.html#looping-through-a-collection-with-for`, check: check("Prints the squares") }),
+      at("Finished: chapters 1 to 3 are typed out."),
+    ],
+  }),
+  lessonActivity("rust-guessing-game", {
+    points: 20,
+    links: [{ label: "Programming a Guessing Game", url: `${RB}ch02-00-guessing-game-tutorial.html` }],
+    reading: [{ source: "rust-book", from: "ch02-00-guessing-game-tutorial", to: "ch02-00-guessing-game-tutorial" }],
+    steps: [
+      at("Press Run.", { check: check("Prints Hello") }),
+      at("Open Programming a Guessing Game below.", { read: `${RB}ch02-00-guessing-game-tutorial.html#processing-a-guess` }),
+      at("Type a number in the terminal."),
+      at("Add the secret number.", { read: `${RB}ch02-00-guessing-game-tutorial.html#generating-a-random-number` }),
+      at("Add the match.", { read: `${RB}ch02-00-guessing-game-tutorial.html#comparing-the-guess-to-the-secret-number`, check: check("Compares") }),
+      at("Wrap it in a loop.", { read: `${RB}ch02-00-guessing-game-tutorial.html#allowing-multiple-guesses-with-looping` }),
+      at("Finished: the game prints You win!", { check: check("Prints You win!") }),
+    ],
+  }),
+  lessonActivity("bandit", {
+    links: [{ label: "Bandit level 0", url: "https://overthewire.org/wargames/bandit/bandit0.html" }],
+    reading: [{ source: "bandit", from: "bandit0", to: "bandit1" }],
+    run_command: "ssh bandit0@bandit.labs.overthewire.org -p 2220",
+    steps: [
+      at("Read Bandit level 0 below.", { read: "https://overthewire.org/wargames/bandit/bandit0.html" }),
+      at("Press Run to connect as bandit0."),
+      at("List the files here.", { command: "ls" }),
+      at("Show the readme file.", { command: "cat readme" }),
+      at("Connect as bandit1.", { command: "ssh bandit1@bandit.labs.overthewire.org -p 2220", read: "https://overthewire.org/wargames/bandit/bandit1.html" }),
+      at("Finished for a first round."),
+    ],
+  }),
+  lessonActivity("python-http-by-hand", {
+    points: 35,
+    run_command: "python3 main.py",
+    links: [{ label: "Python socket module", url: "https://docs.python.org/3/library/socket.html" }],
+    steps: [
+      at("Press Run."),
+      at("Add `import socket`."),
+      at("Write the request."),
+      at("Send it."),
+      at("Read the reply."),
+      at("Split the reply."),
+      at("Finished: main.py prints HTTP/1.1 200 OK.", { check: { argv: ["python3", "main.py"], expect: { exit: "success" }, hint: "Print the status line.", label: "Prints the status line" } }),
+    ],
+  }),
+  lessonActivity("n2t-01-logic", {
+    run_command: null,
+    links: [
+      { label: "Project 1", url: "https://www.nand2tetris.org/project01" },
+      { label: "Hardware Simulator (online IDE)", url: "https://nand2tetris.github.io/web-ide/chip/" },
+      // A bundled page, so a Docs link can put the reader over the web view.
+      { label: "The Rust Book", url: RB },
+    ],
+    steps: [
+      at("Open Project 1 below.", { read: "https://www.nand2tetris.org/project01" }),
+      at("Open the Hardware Simulator below.", { read: "https://nand2tetris.github.io/web-ide/chip/" }),
+      at("Read Not.hdl in the editor."),
+      at("Run the test in the Test panel."),
+      at("Build And, Or, Xor, Mux and DMux."),
+      at("Then the 16-bit chips."),
+      at("Write one line per chip."),
+      at("Finished: all 15 chips pass."),
+    ],
+  }),
+  lessonActivity("git-learn-branching", {
+    run_command: null,
+    links: [{ label: "Learn Git Branching", url: "https://learngitbranching.js.org/" }],
+    steps: [
+      at("Open Learn Git Branching below.", { read: "https://learngitbranching.js.org/" }),
+      at("Do the Introduction Sequence."),
+      at("Do Ramping Up."),
+      at("Do Push & Pull."),
+      at("Write the commands in notes.md."),
+      at("git switch and git checkout."),
+      at("Finished."),
+    ],
+  }),
+];
+
+export const lessonIndex: CourseManifest[] = [
+  {
+    ...courseIndex[0],
+    toc: [
+      { page: "title-page", title: "The Rust Programming Language", depth: 0 },
+      { page: "ch01-03-hello-cargo", title: "Hello, Cargo!", depth: 1, number: "1.3" },
+      { page: "ch02-00-guessing-game-tutorial", title: "Programming a Guessing Game", depth: 0, number: "2" },
+      { page: "ch03-01-variables-and-mutability", title: "Variables and Mutability", depth: 1, number: "3.1" },
+      { page: "ch03-02-data-types", title: "Data Types", depth: 1, number: "3.2" },
+      { page: "ch03-03-how-functions-work", title: "Functions", depth: 1, number: "3.3" },
+      { page: "ch03-04-comments", title: "Comments", depth: 1, number: "3.4" },
+      { page: "ch03-05-control-flow", title: "Control Flow", depth: 1, number: "3.5" },
+    ],
+  },
+  {
+    id: "bandit",
+    title: "OverTheWire: Bandit",
+    short_title: "Bandit",
+    attribution: "OverTheWire.org",
+    licence: "MIT",
+    licence_files: ["LICENSE"],
+    changes: "Level pages converted to plain Markdown.",
+    repo: "https://github.com/OverTheWireOrg/OverTheWire-website",
+    commit: "828d6bc8576a529598628c35c3ea0156c1730edb",
+    base_url: "https://overthewire.org/wargames/bandit/",
+    url_style: "html",
+    index_page: "index",
+    toc: [
+      { page: "index", title: "Bandit", depth: 0 },
+      { page: "bandit0", title: "Level 0", depth: 1 },
+      { page: "bandit1", title: "Level 1", depth: 1 },
+    ],
+  },
+];
+/** Markdown for the Lesson fixture pages, by "<source>/<page>". */
+export const lessonPages: Record<string, string> = {
+  "rust-book/title-page": "# The Rust Programming Language\n\nThe book.\n",
+  "rust-book/ch01-03-hello-cargo": coursePages["ch01-03-hello-cargo"],
+  "rust-book/ch02-00-guessing-game-tutorial":
+    "# Programming a Guessing Game\n\nIntro.\n\n## Processing a Guess\n\nRead a line.\n\n## Generating a Random Number\n\nUse rand.\n\n## Comparing the Guess to the Secret Number\n\nMatch.\n\n## Allowing Multiple Guesses with Looping\n\nLoop.\n",
+  "rust-book/ch03-01-variables-and-mutability": coursePages["ch03-01-variables-and-mutability"],
+  "rust-book/ch03-02-data-types": "## Data Types\n\nScalars.\n",
+  "rust-book/ch03-03-how-functions-work": "## Functions\n\nfn.\n",
+  "rust-book/ch03-04-comments": "## Comments\n\n//.\n",
+  "rust-book/ch03-05-control-flow": "## Control Flow\n\nif.\n\n### Looping Through a Collection with for\n\nfor.\n",
+  "bandit/index": "# Bandit\n\nThe wargame.\n",
+  "bandit/bandit0": "# Bandit Level 0\n\nLog in with SSH.\n",
+  "bandit/bandit1": "# Bandit Level 1\n\nThe password is in a file.\n",
+};
+
+// ---- Motivation fixtures: sessions, journals and skills ----
+
+/** A session with every field, zero unless given. */
+export const session = (more: Partial<Session> = {}): Session => ({
+  start: 0,
+  end: 0,
+  active_min: 0,
+  active_by: {},
+  steps: {},
+  checks: 0,
+  pages: [],
+  finished: [],
+  writing: [],
+  built: [],
+  extras: [],
+  extras_done: [],
+  ...more,
+});
+/** journal_get's answer with every field, empty unless given. */
+export const journalOf = (more: Partial<Journal> = {}): Journal => ({
+  version: 1,
+  created: 1,
+  backfill_label: "Before March 2026",
+  sessions: [],
+  built: [],
+  extras: {},
+  goals: {},
+  skill_floor: {},
+  outputs: {},
+  surprise: { since: 0 },
+  seen: { recap_session: null, months: [], pause_answered: null, evening_offer: false },
+  writable: true,
+  save_error: null,
+  ...more,
+});
+/** Skills over the fixture catalog: Rust from coding/Rust, Puzzles, and Writing. */
+export const skills: SkillDef[] = [
+  {
+    id: "rust",
+    title: "Rust",
+    tracks: ["coding/Rust"],
+    activities: [],
+    writing: false,
+    levels: [
+      { at: 2, can: "Build and run a Cargo project" },
+      { at: 5, can: "Write programs with loops" },
+      { at: 9, can: "Build a small app" },
+    ],
+  },
+  {
+    id: "puzzles",
+    title: "Puzzles",
+    tracks: ["puzzles/Advent of Code"],
+    activities: ["bandit"],
+    writing: false,
+    levels: [
+      { at: 1, can: "Solve a first puzzle" },
+      { at: 4, can: "Solve a week of puzzles" },
+    ],
+  },
+  {
+    id: "writing",
+    title: "Writing",
+    tracks: [],
+    activities: [],
+    writing: true,
+    levels: [
+      { at: 3, can: "Finish a short piece" },
+      { at: 9, can: "Finish three pieces" },
+    ],
+  },
+];
+/** The fixture catalog with skills, a bonus and an idea on rust-book, and previews. */
+export const skillCatalog: Catalog = {
+  ...catalog,
+  skills,
+  activities: catalog.activities.map((a) =>
+    a.id === "rust-book"
+      ? {
+          ...a,
+          built: { title: "Rust, chapters 1 to 3", kind: "program", summary: "A Cargo project with every example." },
+          extras: [
+            { id: "temps", after_step: 2, kind: "bonus", title: "Temperatures both ways", text: "Convert both ways." },
+            { id: "fib", after_step: 3, kind: "idea", title: "The nth Fibonacci number", text: "Loops and a function." },
+            { id: "aoc", after_step: 1, kind: "activity", activity: "aoc-archive", title: "Advent of Code is open", text: "Puzzles." },
+          ],
+        }
+      : { ...a, built: { title: a.title, kind: "other", summary: `What ${a.title} makes.` } },
+  ),
 };

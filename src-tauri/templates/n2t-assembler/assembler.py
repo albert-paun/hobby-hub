@@ -3,7 +3,7 @@
 Run it on one file:  python3 assembler.py nand2tetris/projects/6/add/Add.asm
 Test all programs:   python3 check.py 6
 
-Each TODO is one step in the Guide.
+Each TODO is one step in the Lesson.
 """
 import sys
 from pathlib import Path

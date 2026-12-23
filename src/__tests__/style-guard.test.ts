@@ -23,6 +23,7 @@ const FILES = [
   ...sourceFiles(SRC),
   join(ROOT, "index.html"),
   join(ROOT, "src-tauri/catalog/activities.json"),
+  join(ROOT, "src-tauri/catalog/skills.json"),
   join(ROOT, "src-tauri/data/books.json"),
 ];
 

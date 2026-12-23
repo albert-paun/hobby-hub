@@ -25,6 +25,7 @@ pub struct Settings {
     pub profile: Profile,
     pub claude: ClaudeSettings,
     pub local: LocalExtras,
+    pub motivation: Motivation,
 }
 
 impl Default for Settings {
@@ -35,6 +36,45 @@ impl Default for Settings {
             profile: Profile::default(),
             claude: ClaudeSettings::default(),
             local: LocalExtras::default(),
+            motivation: Motivation::default(),
+        }
+    }
+}
+
+/// The switches of Settings › Motivation. A file without them loads these
+/// defaults: the stronger hooks on, the notifications off.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Motivation {
+    /// Ask "Pause this session?" before quitting mid-session.
+    pub pause_prompt: bool,
+    /// The quiet sounds on a pass, a reveal and a finish.
+    pub sounds: bool,
+    /// The Dock badge while Tonight's resume point is waiting.
+    pub dock_badge: bool,
+    /// Also show the badge while the app is closed.
+    pub badge_closed: bool,
+    /// Occasional extras revealed after a step.
+    pub surprises: bool,
+    /// The week row and the weekly intention.
+    pub weekly: bool,
+    /// One evening notification at `evening_time`.
+    pub evening: bool,
+    /// "HH:MM", kept when `evening` is switched off.
+    pub evening_time: String,
+}
+
+impl Default for Motivation {
+    fn default() -> Self {
+        Motivation {
+            pause_prompt: true,
+            sounds: true,
+            dock_badge: true,
+            badge_closed: false,
+            surprises: true,
+            weekly: true,
+            evening: false,
+            evening_time: "19:30".into(),
         }
     }
 }
@@ -126,7 +166,7 @@ pub struct ExtraNotice {
 #[serde(default)]
 pub struct LocalExtras {
     pub notices: Vec<ExtraNotice>,
-    /// Sites that open in the browser instead of the Course pane.
+    /// Sites that open in the browser instead of the Lesson column.
     pub browser_only_hosts: Vec<String>,
     /// Read-only MCP tools Understand may use (`mcp__server__Tool`). When
     /// set, Understand loads the user's MCP servers.
@@ -140,6 +180,7 @@ static MCP_TOOL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^mcp__[A-Za-z0-9_-]+__[A-Za-z0-9_-]+$").unwrap());
 static LANGUAGE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z]{2,3}$").unwrap());
 static SECTION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z0-9-]{1,40}$").unwrap());
+static HH_MM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([01]\d|2[0-3]):[0-5]\d$").unwrap());
 
 /// Words that mark an MCP tool as one that could change something.
 const WRITE_WORDS: &[&str] = &[
@@ -247,6 +288,9 @@ impl Settings {
             return Err(problem);
         }
         text("Sign-in hint", &l.sign_in_hint, MAX_LINE, false)?;
+        if !HH_MM.is_match(&self.motivation.evening_time) {
+            return Err("Evening prompt time must be HH:MM.".into());
+        }
         Ok(())
     }
 }
@@ -403,6 +447,39 @@ mod tests {
         assert_eq!(load(&dir.path().join("settings.json")).unwrap(), s);
     }
 
+    #[test]
+    fn a_file_without_motivation_loads_its_defaults() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        fs::write(&path, r#"{"version":1,"onboarded":true}"#).unwrap();
+        let m = load(&path).unwrap().motivation;
+        assert!(m.pause_prompt && m.sounds && m.dock_badge && m.surprises && m.weekly);
+        assert!(!m.badge_closed && !m.evening);
+        assert_eq!(m.evening_time, "19:30");
+        // A partial block keeps the other defaults.
+        fs::write(&path, r#"{"motivation":{"sounds":false}}"#).unwrap();
+        let m = load(&path).unwrap().motivation;
+        assert!(!m.sounds && m.pause_prompt);
+        assert_eq!(m.evening_time, "19:30");
+    }
+    #[test]
+    fn the_evening_time_must_be_hh_mm() {
+        for bad in ["", "7:30", "24:00", "19:60", "19:30 ", "1930", "ab:cd"] {
+            let err = refused(|s| s.motivation.evening_time = bad.into());
+            assert_eq!(err, "Evening prompt time must be HH:MM.", "{bad:?}");
+        }
+        for good in ["00:00", "07:05", "19:30", "23:59"] {
+            let mut s = filled();
+            s.motivation.evening_time = good.into();
+            s.validate().unwrap();
+        }
+        // Switching the prompt off keeps the time.
+        let mut s = filled();
+        s.motivation.evening = false;
+        s.motivation.evening_time = "21:15".into();
+        s.validate().unwrap();
+        assert_eq!(s.motivation.evening_time, "21:15");
+    }
     #[test]
     fn save_load_round_trip() {
         let dir = tempfile::tempdir().unwrap();

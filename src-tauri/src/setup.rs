@@ -421,7 +421,10 @@ mod tests {
             run_command: None,
             open_file: None,
             project_panel: false,
+            reading: Vec::new(),
             steps: Vec::new(),
+            built: None,
+            extras: Vec::new(),
         }
     }
 

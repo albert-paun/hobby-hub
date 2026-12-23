@@ -240,6 +240,41 @@ select:focus {
   font-size: 13px;
   color: var(--muted);
 }
+.next-unlock-bar {
+  margin-top: 6px;
+}
+/* A thin filled bar: course progress on cards and Continue, the next unlock. */
+.fill-bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--surface-2);
+}
+.fill-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 250ms ease-out;
+}
+.card.is-done .fill-bar-fill {
+  background: var(--good);
+}
+/* On a raised surface (the recap popover, the pause sheet) the track is the
+   page colour, so the bar reads as a bar and not a loose dash. */
+.tonight-popover .fill-bar,
+.pause-sheet .fill-bar {
+  background: var(--bg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fill-bar-fill {
+    transition: none;
+  }
+}
+.course-progress-label {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
 
 .update-notice {
   padding: 0 10px;
@@ -314,6 +349,36 @@ body.workbench-open .content {
 
 .continue-title {
   font-weight: 600;
+}
+.continue-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.continue-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+}
+.continue-main .fill-bar {
+  max-width: 320px;
+}
+.continue-next {
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.home-strip {
+  margin: 12px 0 32px;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .continue-list .btn {
@@ -604,8 +669,8 @@ body.workbench-open .content {
 
 .workbench {
   display: grid;
-  /* activity bar, side bar, editor, Course pane */
-  grid-template-columns: 48px auto minmax(320px, 1fr) auto;
+  /* activity bar, file column, Lesson, editor */
+  grid-template-columns: 48px auto auto minmax(360px, 1fr);
   grid-template-rows: 40px minmax(0, 1fr) 22px;
   height: 100vh;
   background: var(--bg);
@@ -697,13 +762,14 @@ body.workbench-open .content {
   border-left-color: var(--accent);
 }
 
-/* Side bar */
-.wb-sidebar {
+/* File column (Explorer or Project) */
+.wb-files {
   grid-column: 2;
+  grid-row: 2;
   position: relative;
   display: flex;
   flex-direction: column;
-  width: 280px;
+  width: 240px;
   min-height: 0;
   background: var(--surface);
   border-right: 1px solid var(--border);
@@ -800,46 +866,21 @@ body.workbench-open .content {
   text-overflow: ellipsis;
 }
 
-.guide-body {
-  padding: 0 16px 16px;
-}
-
-.guide-title {
-  font-size: 14px;
-}
-
-.guide-body .meta {
-  margin: 4px 0 12px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.guide-steps {
-  margin: 0;
-  padding-left: 20px;
-}
-
-.guide-steps li {
-  margin-bottom: 12px;
-  line-height: 1.45;
-}
-
-.guide-steps p {
-  margin: 0;
-}
-
-.guide-steps code,
-.guide-docs code {
+/* Step text and command rows, in the step card and the steps list */
+.card-text code,
+.steps-text code {
   padding: 1px 4px;
   background: var(--surface-2);
   border-radius: 4px;
+  font-family: var(--mono);
   font-size: 12px;
-  /* Long inline code in a step wraps inside the side bar. */
+  /* Long inline code in a step wraps inside the column. */
   overflow-wrap: anywhere;
 }
 /* Long code sits on its own line and wraps only at spaces; a token wider
-   than the side bar scrolls sideways instead of breaking. */
-.guide-steps p code.code-line {
+   than the column scrolls sideways instead of breaking. */
+.card-text code.code-line,
+.steps-text code.code-line {
   display: block;
   width: fit-content;
   max-width: 100%;
@@ -850,87 +891,27 @@ body.workbench-open .content {
   overflow-wrap: normal;
   word-break: normal;
 }
-
 .step-command {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
-
 .step-command code {
   flex: 1;
+  min-width: 0;
+  padding: 2px 6px;
   overflow: hidden;
+  background: var(--bg);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 12px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-
 .step-run {
   padding: 2px 8px;
   color: var(--accent);
-}
-
-.guide-docs-title,
-.guide-steps-title {
-  margin-top: 16px;
-  font-size: 12px;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.guide-steps-title {
-  margin-bottom: 8px;
-}
-
-.guide-docs {
-  margin: 6px 0 0;
-  padding-left: 18px;
-}
-.guide-docs li {
-  margin-bottom: 2px;
-}
-.step-read {
-  margin-top: 6px;
-  padding: 2px 8px 2px 0;
-  color: var(--accent);
-  text-align: left;
-}
-.step-read:hover {
-  color: var(--text);
-}
-.step-read .icon {
-  flex: none;
-}
-
-/* Step checks: a Check button, then Passed / Not yet under the step. */
-.step-check,
-.step-check-stop {
-  padding: 2px 8px;
-  color: var(--accent);
-}
-.step-check:disabled {
-  color: var(--muted);
-}
-/* A step whose check passed keeps a mark, also after the workbench reopens. */
-.step-passed-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--good);
-}
-.guide-steps li.step-passed::marker {
-  color: var(--good);
-  font-weight: 700;
-}
-.step-check-row {
-  justify-content: flex-start;
-}
-.check-result:empty {
-  display: none;
-}
-.check-result {
-  margin-top: 8px;
 }
 .check-box {
   padding: 8px 10px;
@@ -948,7 +929,7 @@ body.workbench-open .content {
 .check-box.passed .check-heading {
   color: var(--good);
 }
-.guide-steps .check-label {
+.check-panel .check-label {
   margin-top: 2px;
   color: var(--muted);
   font-size: 12px;
@@ -958,7 +939,7 @@ body.workbench-open .content {
   padding: 0;
   list-style: none;
 }
-.guide-steps .check-item {
+.check-panel .check-item {
   display: flex;
   gap: 6px;
   margin-bottom: 6px;
@@ -999,7 +980,18 @@ body.workbench-open .content {
   overflow-wrap: break-word;
   white-space: pre-wrap;
 }
-.guide-steps .check-hint {
+/* "What's wrong" is a sentence, so it is set in the body font. */
+.check-rows dd.check-prose {
+  font-family: var(--font);
+  font-size: 13px;
+}
+/* The first line that differs, above Expected and What you got. */
+.check-summary {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.check-panel .check-hint {
   margin-top: 6px;
 }
 .check-output {
@@ -1036,7 +1028,7 @@ body.workbench-open .content {
   padding-top: 8px;
   border-top: 1px solid var(--border);
 }
-.guide-steps .check-ai-name {
+.check-panel .check-ai-name {
   font-size: 12px;
   font-weight: 700;
   color: var(--muted);
@@ -1046,35 +1038,37 @@ body.workbench-open .content {
   align-items: center;
   gap: 6px;
 }
-.guide-steps .check-ai-live {
+.check-panel .check-ai-live {
   flex: 1;
   color: var(--muted);
   font-size: 12px;
 }
-/* Claude's reply is markdown: space its paragraphs and lists, which the
-   Guide's step rules (.guide-steps p, .guide-steps li) would squash. */
-.guide-steps .check-ai-body p,
-.guide-steps .check-ai-body ul,
-.guide-steps .check-ai-body ol {
+/* Claude's reply is markdown: space its paragraphs and lists. */
+.check-panel .check-ai-body p,
+.check-panel .check-ai-body ul,
+.check-panel .check-ai-body ol {
   margin: 8px 0 0;
 }
-.guide-steps .check-ai-body ul,
-.guide-steps .check-ai-body ol {
+.check-panel .check-ai-body ul,
+.check-panel .check-ai-body ol {
   padding-left: 18px;
 }
-.guide-steps .check-ai-body li {
+.check-panel .check-ai-body li {
   margin-bottom: 2px;
 }
-.guide-steps .check-ai-body > :first-child {
+.check-panel .check-ai-body > :first-child {
   margin-top: 4px;
 }
 .check-ai-body > :last-child {
   margin-bottom: 0;
 }
-.guide-steps .check-error {
+.check-panel .check-error {
   color: var(--danger);
 }
-.guide-steps .check-stopped {
+.check-panel .check-retry {
+  padding: 0 4px;
+}
+.check-panel .check-stopped {
   color: var(--muted);
 }
 
@@ -1239,7 +1233,8 @@ body.workbench-open .content {
 }
 /* Editor area and terminal panel */
 .wb-main {
-  grid-column: 3;
+  grid-column: 4;
+  grid-row: 2;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -1305,6 +1300,23 @@ body.workbench-open .content {
   height: 20px;
 }
 
+.conflict-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 12px;
+  font-size: 13px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--danger);
+}
+.conflict-text {
+  flex: 1;
+  min-width: 0;
+}
+.conflict-bar .btn {
+  padding: 2px 8px;
+  font-size: 12px;
+}
 .editor-body {
   position: relative;
   flex: 1;
@@ -1334,6 +1346,25 @@ body.workbench-open .content {
   border-top: 1px solid var(--border);
 }
 
+.panel-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 12px;
+  font-size: 13px;
+  color: var(--danger);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+.panel-notice-text {
+  flex: 1;
+  min-width: 0;
+}
+.panel-notice-action {
+  padding: 2px 8px;
+  font-size: 12px;
+}
 .panel-resize {
   position: absolute;
   top: -3px;
@@ -1395,6 +1426,7 @@ body.workbench-open .content {
 }
 
 .panel-body {
+  position: relative;
   height: 100%;
 }
 
@@ -1426,8 +1458,47 @@ body.workbench-open .content {
   flex: 1;
 }
 
-.sb-save.error {
+.sb-save.error,
+.sb-message.error {
   color: var(--danger);
+}
+.sb-message {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sb-save-retry {
+  height: 18px;
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+}
+.sb-save-retry:hover {
+  background-color: var(--border);
+}
+/* Quit with an unsaved file: ask, above the status bar. */
+.quit-notice {
+  position: fixed;
+  right: 16px;
+  bottom: 40px;
+  z-index: 50;
+  max-width: 420px;
+  padding: 12px 14px;
+  font-size: 13px;
+  background: var(--surface-2);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+}
+.quit-notice-text {
+  margin: 0 0 10px;
+}
+.quit-notice-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .sb-terminal {
@@ -1813,6 +1884,7 @@ body.workbench-open .content {
 
 /* ==== Writing ==== */
 .writing-layout {
+  position: relative;
   display: grid;
   grid-template-columns: 240px 1fr;
   height: 100%;
@@ -1941,6 +2013,82 @@ body.workbench-open .content {
   line-height: 1.7;
 }
 
+/* The find bar sits below the sticky top line. */
+.writing-layout > .find-bar {
+  top: 48px;
+  right: 24px;
+}
+/* ==== Find bar ==== */
+.find-bar {
+  position: absolute;
+  top: 8px;
+  right: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.find-input {
+  width: 200px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+.find-count {
+  min-width: 72px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.find-anchor {
+  position: relative;
+}
+.find-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.find-mark {
+  position: absolute;
+  background: var(--accent);
+  border-radius: 2px;
+  opacity: 0.35;
+}
+/* The page find (Cmd+F outside the editor, terminals and Writing) stays at
+   the top right of its page while it scrolls, without taking any space. */
+.find-dock {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  flex: none;
+  height: 0;
+}
+.find-dock > .find-bar {
+  top: 8px;
+  right: 12px;
+}
+::highlight(hh-find) {
+  background: #3a3a3a;
+}
+::highlight(hh-find-current) {
+  background: #7a6520;
+  color: var(--text);
+}
+/* While a page find is open, ellipsized lines are clipped instead, so a
+   match is not hidden behind the ellipsis. */
+.hh-finding * {
+  text-overflow: clip !important;
+}
+/* The current match where WebKit cannot paint the highlight (a button's or
+   a flex row's own text): its element is outlined in the same colour. */
+[data-hh-find-current] {
+  outline: 2px solid #7a6520;
+  outline-offset: 2px;
+}
 /* ==== Reading ==== */
 .suggest {
   display: flex;
@@ -2049,35 +2197,499 @@ a.goodreads:hover {
   color: var(--muted);
 }
 
-/* ==== Course pane (right of the editor) ==== */
-.titlebar .wb-read[aria-pressed="true"] {
-  color: var(--text);
-  background: var(--surface-2);
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
-.course-pane {
-  grid-column: 4;
+/* ==== Lesson column: header, step card, body ==== */
+.lesson {
+  grid-column: 3;
+  grid-row: 2;
   position: relative;
   display: flex;
   flex-direction: column;
-  width: 420px;
-  min-width: 300px;
+  width: 520px;
+  min-width: 360px;
   min-height: 0;
   background: var(--surface);
-  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
 }
-.course-resize {
+.lesson-resize {
   position: absolute;
   top: 0;
+  right: -3px;
   bottom: 0;
-  left: -3px;
   width: 6px;
   cursor: ew-resize;
   z-index: 5;
 }
-.course-resize:hover {
+.lesson-resize:hover {
   background: var(--accent);
 }
+.lesson-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 8px 0 10px;
+  border-bottom: 1px solid var(--border);
+}
+.lesson-step {
+  flex: none;
+  gap: 4px;
+  padding: 4px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lesson-docs {
+  flex: none;
+  gap: 6px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+.lesson-header .icon-btn:disabled {
+  opacity: 0.35;
+}
+/* One segment per step: done filled, the current one outlined. */
+.segments {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+.seg {
+  flex: 1;
+  height: 6px;
+  background: var(--surface-2);
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background-color 250ms ease;
+}
+.seg:hover {
+  background: var(--border);
+}
+.seg.done {
+  background: var(--accent);
+}
+.seg.current {
+  box-shadow: 0 0 0 1px var(--text);
+}
+/* Popovers under the header: the step list and Docs. */
+.lesson-popover {
+  position: absolute;
+  top: 40px;
+  left: 8px;
+  right: 8px;
+  z-index: 20;
+  max-height: 60%;
+  overflow: auto;
+  padding: 6px 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.step-pick-list,
+.docs-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step-pick,
+.docs-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 12px;
+  font-size: 13px;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+.step-pick:hover,
+.docs-link:hover {
+  background: var(--border);
+}
+.step-pick[aria-current="step"] {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.step-pick-num {
+  flex: none;
+  width: 18px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.step-pick-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.step-pick-mark {
+  flex: none;
+  color: var(--good);
+}
+/* The step card: fixed, at most 30% of the column, scrolling inside itself. */
+.step-card {
+  flex: none;
+  max-height: 30%;
+  overflow: auto;
+  padding: 12px 14px 12px 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.card-collapse {
+  flex: none;
+  margin-top: 1px;
+}
+.card-num {
+  flex: none;
+  min-width: 14px;
+  padding-top: 1px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.card-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+/* The completion card is shown whole, so Close is always in view. */
+.step-card.completion-shown {
+  max-height: none;
+}
+.step-card.collapsed .card-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.step-card.collapsed .card-text code.code-line {
+  display: inline;
+}
+.step-card.collapsed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.step-card.collapsed .card-top {
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+}
+.step-card.collapsed .card-actions {
+  margin: 0;
+}
+.step-card > .step-command,
+.step-card > .range-chips,
+.step-card > .card-actions,
+.step-card > .card-status {
+  margin-left: 50px;
+}
+.step-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+}
+.step-mark.done {
+  color: var(--good);
+}
+.step-mark-toggle:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+.range-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.range-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.range-chip:hover {
+  color: var(--text);
+}
+.range-chip.read {
+  color: var(--text);
+}
+/* The page open in the reader, outlined like the current segment. */
+.range-chip.current {
+  color: var(--text);
+  border-color: var(--text);
+}
+.range-chip-mark {
+  display: inline-flex;
+  color: var(--good);
+}
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.card-actions .btn {
+  padding: 4px 12px;
+  font-size: 13px;
+}
+.card-finished {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--good);
+}
+.card-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.card-status.passed {
+  color: var(--good);
+  font-weight: 600;
+}
+.card-status.failed {
+  color: var(--danger);
+}
+/* The completion card, in the step card's place after Mark done. */
+.completion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 6px;
+}
+.completion p {
+  margin: 0;
+}
+.completion-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--good);
+}
+.completion-label,
+.completion-did {
+  font-size: 13px;
+  color: var(--muted);
+}
+.completion-unlocks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.completion-unlocks li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.completion-unlocks .btn {
+  padding: 2px 10px;
+  font-size: 13px;
+}
+.completion .card-actions {
+  margin: 0;
+}
+.card-status .btn {
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--accent);
+}
+/* The body under the card: reader, web view, link card or steps list. */
+.lesson-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.lesson-reader,
+.lesson-web {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.cp-back-web,
+.cp-back-steps {
+  flex: none;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--accent);
+}
+.offer-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 14px;
+  font-size: 13px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+.offer-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.offer-bar em,
+.link-card em {
+  font-style: normal;
+  font-weight: 600;
+}
+.offer-bar .btn {
+  flex: none;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.offer-open {
+  color: var(--accent);
+}
+.link-card {
+  margin: 24px 16px;
+  padding: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.link-card-text {
+  margin: 0 0 12px;
+}
+.link-open {
+  gap: 6px;
+}
+/* Activities without reading: every step in compact form. */
+.steps-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 0 16px;
+  overflow: auto;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.steps-item {
+  padding: 8px 14px 8px 8px;
+}
+.steps-item.current {
+  background: var(--surface-2);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.steps-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.steps-num {
+  flex: none;
+  min-width: 14px;
+  padding-top: 1px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.steps-item.done .steps-num {
+  color: var(--good);
+}
+.steps-text {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: none;
+  border-radius: 0;
+}
+.steps-text:hover {
+  background: none;
+  color: var(--text);
+}
+/* The current row under an open card: one line, the card shows the rest. */
+.steps-item.folded .steps-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.steps-item.folded .steps-text code.code-line {
+  display: inline;
+}
+.steps-item > .step-command {
+  margin-left: 46px;
+}
+/* The Check tab in the bottom panel. */
+.panel-fixed {
+  overflow: auto;
+}
+.check-panel {
+  max-width: 900px;
+  padding: 8px 12px 16px 0;
+  font-size: 13px;
+}
+.check-panel-heading {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.check-empty,
+.check-running {
+  margin: 0;
+  color: var(--muted);
+}
+.check-panel .btn {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.check-panel .check-actions .btn-primary {
+  padding: 4px 12px;
+}
+.panel-kill:disabled {
+  opacity: 0.35;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg {
+    transition: none;
+  }
+}
+/* Reader and web bars inside the Lesson */
 .cp-bar {
   display: flex;
   flex: none;
@@ -2146,7 +2758,9 @@ a.goodreads:hover {
   list-style: none;
 }
 .cp-toc-item {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
   padding: 4px 16px;
   text-align: left;
@@ -2290,6 +2904,97 @@ a.goodreads:hover {
   background: none;
   text-decoration: underline;
 }
+/* Copy buttons on reader code blocks (src/ui/codeCopy.ts). */
+.course-text .code-block {
+  position: relative;
+  margin: 0 0 14px;
+}
+.course-text .code-block pre {
+  margin: 0;
+}
+.code-copy {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.code-copy:hover {
+  color: var(--text);
+}
+.code-block:hover .code-copy,
+.code-copy:focus-visible,
+.code-copy.copied,
+.code-copy.copy-failed {
+  opacity: 1;
+}
+.code-copy.copied {
+  color: var(--good);
+}
+.code-copy.copy-failed {
+  color: var(--danger);
+}
+.code-copy-status:empty {
+  display: none;
+}
+.code-copy-buffer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+/* Reading progress, pinned under the reader's scroll area. */
+.cp-progress {
+  flex: none;
+  height: 3px;
+  background: var(--surface-2);
+}
+.cp-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 120ms linear;
+}
+.cp-toc-summary {
+  margin: 0;
+  padding: 4px 16px 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.cp-toc-item.in-scope {
+  color: var(--text);
+}
+.cp-toc-label {
+  flex: 1;
+  min-width: 0;
+}
+.cp-toc-mark {
+  display: flex;
+  flex: none;
+}
+.cp-toc-mark.read {
+  color: var(--good);
+}
+.cp-toc-mark.started {
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .code-copy,
+  .cp-progress-fill {
+    transition: none;
+  }
+}
 .cp-licence-text h3 {
   margin: 0 0 8px;
   font-size: 14px;
@@ -2379,4 +3084,890 @@ a.goodreads:hover {
 }
 .welcome-step {
   margin: 0;
+}
+/* ==== Motivation: head start, set completion, previews ==== */
+/* The leading "Set up" part of the Lesson's step bar: half a segment, always filled. */
+.seg-setup {
+  flex: 0.5;
+  height: 6px;
+  background: var(--accent);
+  border-radius: 3px;
+}
+/* The heading, its set completion and bar on one line, then the cards. */
+.track {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+.track > .card-grid {
+  flex-basis: 100%;
+}
+.track-set {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.track > .fill-bar {
+  align-self: center;
+  width: 60px;
+  margin: 28px 0 12px;
+}
+.tracks > .track:first-child > .fill-bar {
+  margin-top: 0;
+}
+.card .preview {
+  font-size: 14px;
+}
+/* A text button that reads as a link. */
+.link-btn {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-weight: 500;
+  text-align: left;
+}
+.link-btn:hover {
+  background: none;
+  text-decoration: underline;
+}
+.strip-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+}
+.strip-link:hover {
+  color: var(--text);
+}
+/* ==== Tonight card (Home) ==== */
+.tonight {
+  position: relative;
+  margin-bottom: 28px;
+  padding: 18px 20px 14px;
+  gap: 6px;
+}
+.tonight-row {
+  margin: 0;
+  min-width: 0;
+}
+.tonight-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tonight-recap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tonight-recap-line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+}
+.tonight-recap-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tonight-recap-line:hover {
+  background: none;
+  color: var(--accent);
+}
+.tonight-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 2px;
+}
+.tonight-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.tonight-step,
+.tonight-bar-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tonight-step {
+  color: var(--text);
+}
+.tonight-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tonight-progress .fill-bar {
+  flex: none;
+  width: 180px;
+}
+.tonight-bar-label {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+/* The lead gives way first; the finish line is never the part cut off. */
+.tonight-bar-lead {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tonight-bar-finish {
+  flex: none;
+  white-space: pre;
+}
+.tonight-actions {
+  margin-top: 8px;
+}
+.tonight-week,
+.tonight-month {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+}
+.tonight-week .btn,
+.tonight-month .btn {
+  padding: 2px 6px;
+  font-size: 13px;
+}
+.week-label {
+  color: var(--text);
+  font-weight: 600;
+}
+.week-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+.week-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border);
+}
+.week-dot.today {
+  background: transparent;
+  box-shadow: 0 0 0 1px var(--muted);
+}
+.week-dot.evening {
+  background: var(--accent);
+  box-shadow: none;
+}
+.week-count {
+  font-variant-numeric: tabular-nums;
+}
+.week-goal {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.week-goal.is-met {
+  color: var(--good);
+}
+.tonight-month-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tonight-popover {
+  position: absolute;
+  left: 12px;
+  z-index: 20;
+  max-width: 480px;
+  padding: 14px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  animation: hh-fade-in 150ms ease-out;
+}
+.goal-popover {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.goal-title {
+  margin: 0;
+  font-weight: 600;
+}
+.goal-none {
+  align-self: flex-start;
+}
+.goal-status:empty {
+  display: none;
+}
+.goal-status {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+@keyframes hh-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tonight-popover {
+    animation: none;
+  }
+}
+/* ==== Session recap (Home popover and the pause sheet) ==== */
+.recap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 320px;
+}
+.recap p {
+  margin: 0;
+}
+.recap-win {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+.recap-numbers,
+.recap-time {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.recap-skill {
+  display: grid;
+  grid-template-columns: 9em 120px 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.recap-skill-text {
+  color: var(--muted);
+}
+.recap-record {
+  font-size: 13px;
+}
+.recap-rule {
+  width: 100%;
+  margin: 6px 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+.recap-milestone {
+  font-size: 14px;
+}
+.recap-next {
+  font-size: 14px;
+}
+/* Quiet links, so the sheet's Keep going stays the one accent. */
+.recap-next .link-btn,
+.recap-offer .link-btn {
+  color: inherit;
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+}
+.recap-next .link-btn:hover,
+.recap-offer .link-btn:hover {
+  color: var(--text);
+  text-decoration-color: currentColor;
+}
+.recap-offer {
+  margin-top: 4px;
+  font-size: 13px;
+}
+/* ==== Progress page and month summaries ==== */
+.progress-page {
+  max-width: 1040px;
+}
+.progress-section + .progress-section {
+  margin-top: 36px;
+}
+.progress-section h2 {
+  margin-top: 0;
+}
+.built-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.built-card {
+  position: relative;
+  min-width: 0;
+}
+.built-meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+.built-output,
+.built-code pre {
+  max-height: 180px;
+  margin: 0;
+  overflow: auto;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre;
+}
+.built-code summary {
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+.built-code[open] summary {
+  margin-bottom: 6px;
+}
+.built-files {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+.built-note {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+/* Notes as plain lines, already cut to length (excerptLines). */
+.built-excerpt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+.built-excerpt p {
+  margin: 0;
+}
+.built-excerpt-head {
+  font-weight: 600;
+}
+.built-note {
+  color: var(--muted);
+}
+.built-summary {
+  color: var(--muted);
+  font-size: 13px;
+}
+.built-photo {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+.built-link {
+  align-self: flex-start;
+  font-size: 13px;
+}
+.built-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+}
+.built-actions .btn {
+  padding: 4px 8px;
+  font-size: 13px;
+}
+.built-more {
+  margin-left: auto;
+}
+.built-menu {
+  position: absolute;
+  right: 12px;
+  bottom: 44px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 4px 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.built-menu-item {
+  justify-content: flex-start;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  font-weight: 400;
+}
+.built-menu-item:hover {
+  background: var(--border);
+}
+.built-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.built-input {
+  width: 100%;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+.built-edit-actions,
+.built-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.built-ideas {
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+.skill-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+/* Progress skill rows (progress-skill: .skill-row is the Settings editor's). */
+.progress-skill + .progress-skill {
+  border-top: 1px solid var(--border);
+}
+.progress-skill-summary {
+  display: grid;
+  grid-template-columns: 10em 5em 140px 11em minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+}
+.progress-skill-summary:hover {
+  background: var(--surface-2);
+}
+.progress-skill-name {
+  font-weight: 600;
+}
+.progress-skill-level,
+.progress-skill-distance {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.progress-skill-distance,
+.progress-skill-can {
+  color: var(--muted);
+  font-size: 13px;
+}
+.progress-skill-can {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* The cue that a row opens: points down when closed, up when open. */
+.progress-skill-chevron {
+  display: inline-flex;
+  color: var(--muted);
+  transition: transform 150ms ease-out;
+}
+.progress-skill-summary[aria-expanded="true"] .progress-skill-chevron {
+  transform: rotate(180deg);
+}
+.progress-skill-summary:hover .progress-skill-chevron {
+  color: var(--text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-skill-chevron {
+    transition: none;
+  }
+}
+.progress-skill-detail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 4px 14px 14px;
+}
+.skill-levels,
+.skill-activities {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.skill-level-row {
+  display: grid;
+  grid-template-columns: 14px 4.5em 1fr;
+  align-items: start;
+  gap: 8px;
+}
+.skill-level-row .icon {
+  margin-top: 3px;
+}
+.skill-level-row.reached .icon {
+  color: var(--good);
+}
+.skill-level-row.next .icon {
+  color: var(--text);
+}
+.skill-level-row.later {
+  color: var(--muted);
+}
+.skill-activities li,
+.month-finished li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.skills-later {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.record-list {
+  margin: 0;
+}
+.record {
+  display: grid;
+  grid-template-columns: 16em 1fr;
+  gap: 12px;
+  padding: 4px 0;
+}
+.record dt {
+  color: var(--muted);
+}
+.record dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.month-list,
+.month-finished,
+.month-skills,
+.month-records {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.month-row {
+  display: grid;
+  grid-template-columns: 11em 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+.month-row + .month-row {
+  border-top: 1px solid var(--border);
+}
+.month-name {
+  font-weight: 600;
+}
+.month-stats {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.month-row .btn {
+  text-decoration: none;
+}
+.month-back {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.month-numbers {
+  display: flex;
+  gap: 40px;
+  margin-bottom: 32px;
+}
+.month-number {
+  display: flex;
+  flex-direction: column;
+}
+.month-value {
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.month-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+.month-finished,
+.month-skills,
+.month-records {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 640px;
+}
+.month-skill {
+  display: grid;
+  grid-template-columns: 1fr 140px;
+  align-items: center;
+  gap: 12px;
+}
+.month-skill-name {
+  font-weight: 600;
+}
+.month-goals {
+  margin: 28px 0 0;
+}
+/* ==== Workbench feedback: pass, step done, lines under the status ==== */
+/* A completed step's segment fills, rises to 1.6 times its height and settles. */
+.seg.seg-pop {
+  animation: hh-seg-pop 300ms ease-out;
+}
+@keyframes hh-seg-pop {
+  0% {
+    transform: scaleY(1);
+    background-color: var(--surface-2);
+  }
+  50% {
+    transform: scaleY(1.6);
+  }
+  100% {
+    transform: scaleY(1);
+    background-color: var(--accent);
+  }
+}
+/* The "Passed" check draws its stroke once. */
+.card-status.just-passed svg path {
+  stroke-dasharray: 23;
+  stroke-dashoffset: 23;
+  animation: hh-draw 220ms ease-out forwards;
+}
+@keyframes hh-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* At most two one-line rows under the status: level or finish line, then a surprise or Next. */
+.step-card > .card-line {
+  margin-left: 50px;
+}
+.card-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.card-line-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.card-line.card-level {
+  color: var(--text);
+  font-weight: 600;
+}
+.card-line.card-surprise {
+  padding-left: 8px;
+  color: var(--text);
+  border-left: 2px solid var(--accent);
+}
+.card-line .btn {
+  flex: none;
+  padding: 0 6px;
+  font-size: 13px;
+  color: var(--accent);
+}
+.line-in {
+  animation: hh-fade-in 200ms ease-out;
+}
+/* A bonus extra open in the card, and its row in the steps popover. */
+.card-extra-label {
+  font-weight: 600;
+  color: var(--muted);
+}
+.card-extra-title {
+  margin: 0 0 2px;
+  font-weight: 600;
+}
+.card-extra-text {
+  margin: 0;
+}
+.completion-more {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.step-pick-extra .step-pick-text {
+  color: var(--muted);
+}
+.step-pick-extra.done .step-pick-text {
+  color: var(--text);
+}
+/* The completion card fades in and rises 4 px. */
+.completion.completion-in {
+  animation: hh-rise 200ms ease-out;
+}
+@keyframes hh-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.completion-built {
+  font-weight: 600;
+}
+.completion-skill,
+.completion-set {
+  font-size: 13px;
+}
+.completion-set {
+  color: var(--muted);
+}
+.completion-unlock-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.completion-unlock-summary {
+  font-size: 12px;
+  color: var(--muted);
+}
+/* ==== Pause this session? ==== */
+.pause-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  animation: hh-fade-in 150ms ease-out;
+}
+.pause-sheet {
+  width: 100%;
+  max-width: 480px;
+  padding: 20px 22px 18px;
+  font-size: 13px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.pause-title {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.pause-sheet .recap {
+  min-width: 0;
+}
+.pause-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg.seg-pop,
+  .line-in,
+  .completion.completion-in,
+  .pause-backdrop {
+    animation: none;
+  }
+  .card-status.just-passed svg path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+/* ==== Settings › Motivation ==== */
+.motivation-settings {
+  gap: 16px;
+}
+.mot-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mot-line {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.mot-switch {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mot-switch.mot-sub {
+  margin: 4px 0 0 26px;
+  font-weight: 400;
+  font-size: 13px;
+}
+.mot-switch:has(input:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
+.mot-check {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+.mot-hint,
+.mot-note {
+  margin: 0 0 0 26px;
+}
+.mot-time {
+  padding: 4px 8px;
+  color-scheme: dark;
 }

@@ -3,32 +3,55 @@ pub mod books;
 pub mod catalog;
 pub mod checks;
 pub mod claude;
+pub mod clock;
 pub mod commands;
 pub mod content;
 pub mod course;
 pub mod env_path;
 pub mod fs_cmds;
 pub mod goodreads;
+pub mod journal;
 pub mod keychain;
+pub mod learning;
 pub mod maintainer;
+pub mod menu;
+pub mod notify;
 pub mod paths;
 pub mod procs;
 pub mod progress;
 pub mod pty;
+pub mod quit;
 pub mod settings;
 pub mod setup;
+pub mod skills;
 pub mod understand;
 pub mod update;
 pub mod webpane;
 pub mod writing;
 
-use tauri::{Manager, RunEvent};
+use tauri::{Manager, RunEvent, WindowEvent};
 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(webpane::WebPane::default())
+        .menu(|app| {
+            menu::build(app).or_else(|e| {
+                eprintln!("Hobby Hub menu: {e}");
+                tauri::menu::Menu::default(app)
+            })
+        })
+        .on_menu_event(|app, e| menu::handle(app, e.id().as_ref()))
+        .manage(quit::SharedQuitState::default())
+        .manage(notify::Notify(notify::system_notifier()))
+        // The close button and Cmd+W save first, like Cmd+Q.
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                quit::request(window.app_handle());
+            }
+        })
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
@@ -38,6 +61,8 @@ pub fn run() {
                 books::load_seed()?,
                 data_dir.join("progress.json"),
                 data_dir.join("settings.json"),
+                data_dir.join("learning.json"),
+                data_dir.join("journal.json"),
                 home.join("HobbyHub"),
             );
             app.manage(state);
@@ -52,6 +77,7 @@ pub fn run() {
             std::thread::spawn(|| {
                 env_path::resolved_path();
             });
+            notify::clear_at_start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -96,12 +122,38 @@ pub fn run() {
             commands::content_index,
             commands::content_page,
             commands::content_licence,
+            commands::learning_get,
+            commands::learning_set_page,
+            commands::learning_set_activity,
+            commands::learning_import,
+            commands::journal_get,
+            commands::journal_tick,
+            commands::journal_set_goal,
+            commands::journal_reveal_extra,
+            commands::journal_extra_done,
+            commands::journal_seen,
+            commands::journal_skill_floor,
+            commands::built_set_photo,
+            commands::built_set_link,
+            commands::built_set_note,
+            commands::built_hide,
+            commands::built_photo,
+            commands::display_path,
             webpane::web_pane_open,
             webpane::web_pane_bounds,
+            webpane::web_pane_show,
             webpane::web_pane_hide,
             webpane::web_pane_back,
             webpane::web_pane_reload,
             webpane::web_pane_close,
+            menu::edit_native,
+            quit::quit_ready,
+            quit::quit_cancel,
+            notify::notify_status,
+            notify::notify_authorize,
+            notify::notify_schedule,
+            notify::notify_clear,
+            notify::dock_badge_set,
             commands::update_status,
             commands::update_restart,
         ])

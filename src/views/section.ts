@@ -1,5 +1,8 @@
 import { api, PROGRESS_EVENT, type ExtraNotice, type Notice, type SectionId } from "../api";
 import { activityCard } from "../components/activityCard";
+import { fillBar } from "../components/progressBar";
+import { setText, trackKey, trackProgress } from "../motivation/milestone";
+import { courseProgress, learning, loadContentIndex } from "../learning";
 import { clear, h } from "../ui/dom";
 import { externalLink } from "../ui/icons";
 
@@ -37,28 +40,39 @@ export function noticeBox(notice: Notice | null | undefined, extras: ExtraNotice
 
 /** Shared renderer for every activity section: an optional notice, then cards grouped by track. */
 export async function renderSection(root: HTMLElement, section: SectionId): Promise<void> {
-  const [catalog, initial, settings] = await Promise.all([
+  const [catalog, initial, settings, , index] = await Promise.all([
     api.getCatalog(),
     api.getProgress(),
     api.getSettings().catch(() => null),
+    learning.load(),
+    loadContentIndex(),
   ]);
   const extras = (settings?.local.notices ?? []).filter((n) => n.section === section);
   const info = catalog.sections.find((s) => s.id === section);
   const activities = catalog.activities.filter((a) => a.section === section);
   const tracks = [...new Set(activities.map((a) => a.track))];
   const body = h("div", { class: "tracks" });
+  // Course progress for activities that are set up or have learning state.
+  const progressOf = (a: (typeof activities)[number], view: typeof initial) =>
+    a.id in view.progress.setup_done || learning.activity(a.id) ? courseProgress(a, learning.get(), index) : undefined;
   const draw = (view: typeof initial) => {
     clear(body);
+    const sets = trackProgress(catalog, view);
     for (const track of tracks) {
+      const set = sets.get(trackKey({ section, track }))!;
+      const label = setText(set);
       body.append(
         h(
           "section",
           { class: "track" },
           h("h2", {}, track),
+          // The track is a set: how much of it is finished.
+          h("span", { class: "track-set" }, label),
+          fillBar(set.total > 0 ? set.finished / set.total : 0, `${track}: ${label}`),
           h(
             "div",
             { class: "card-grid" },
-            activities.filter((a) => a.track === track).map((a) => activityCard(a, view, catalog)),
+            activities.filter((a) => a.track === track).map((a) => activityCard(a, view, catalog, progressOf(a, view))),
           ),
         ),
       );

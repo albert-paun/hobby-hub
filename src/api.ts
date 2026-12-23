@@ -4,6 +4,12 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
+declare global {
+  interface Window {
+    __hhSmokeQuits?: { at: number }[];
+    __hhSmokeRealQuit?: boolean;
+  }
+}
 export type SectionId = "coding" | "puzzles" | "homelab" | "nand2tetris" | "geolocation" | "repair" | "opensource";
 
 /** A boxed list at the top of a section, such as safety rules. */
@@ -63,10 +69,50 @@ export interface GuideStep {
   text: string;
   command: string | null;
   new_terminal: boolean;
-  /** Page (and #anchor) the step's Read button opens in the Course pane. */
+  /** Page (and #anchor) the Lesson shows under this step. */
   read?: string | null;
+  /** Last bundled page of the range this step covers, from read's page on. */
+  read_to?: string | null;
   /** Gives the step a Check button. */
   check?: StepCheck | null;
+  /** What passing this step's check makes for the Built shelf. */
+  built?: BuiltSpec | null;
+}
+/** catalog::BuiltKind */
+export type BuiltKind = "program" | "chips" | "device" | "geolocation" | "essay" | "pull_request" | "setup" | "report" | "notes" | "other";
+/** catalog::Ask: what the Built card asks the learner to add. */
+export type Ask = "photo" | "link";
+/** catalog::Capture: what is read from the learner's folder when the thing is made. */
+export interface Capture {
+  file?: string | null;
+  output?: boolean;
+  excerpt?: string | null;
+  heading?: string | null;
+  files?: string[];
+}
+/** catalog::BuiltSpec. After load every activity has one with a title and a kind. */
+export interface BuiltSpec {
+  title?: string | null;
+  kind?: BuiltKind | null;
+  /** What the learner will have built; also the locked card's preview. */
+  summary?: string | null;
+  capture?: Capture | null;
+  ask?: Ask | null;
+  /** False for preparation (safety, a toolkit): finishing it adds nothing to Built. */
+  shelf?: boolean | null;
+}
+/** catalog::ExtraKind */
+export type ExtraKind = "bonus" | "idea" | "activity";
+/** catalog::ExtraDef: a worthwhile addition revealed now and then after a step. */
+export interface ExtraDef {
+  id: string;
+  after_step: number;
+  kind: ExtraKind;
+  title: string;
+  text: string;
+  read?: string | null;
+  /** The activity an `activity` extra points at. */
+  activity?: string | null;
 }
 /** checks::CheckItem: one expectation and how it went. */
 export interface CheckItem {
@@ -113,7 +159,77 @@ export interface Activity {
   open_file: string | null;
   /** Shows the Project view (the contribution course's pretend GitHub). */
   project_panel?: boolean;
+  /** The bundled pages this activity covers; derived from the steps when absent. */
+  reading?: ReadingRange[];
   steps: GuideStep[];
+  /** What finishing it makes; filled in from the section when not authored. */
+  built?: BuiltSpec | null;
+  extras?: ExtraDef[];
+}
+/** catalog::ReadingRange: bundled pages `from` to `to` of `source`, in contents order. */
+export interface ReadingRange {
+  source: string;
+  from: string;
+  to: string;
+}
+/** learning::PageState: where the learner is in one bundled page. */
+export interface PageState {
+  /** Scroll fraction, 0 to 1. */
+  pos: number;
+  /** Id of the last heading above the top of the view. */
+  anchor: string | null;
+  /** How far through that heading's section the view top is, 0 to 1. */
+  anchor_offset: number;
+  /** Highest scroll fraction reached; never goes down. */
+  max: number;
+  read: boolean;
+  /** Milliseconds since 1970. */
+  updated: number;
+}
+/** learning::ActivityState */
+export interface ActivityState {
+  current_step: number;
+  done_steps: number[];
+  visited_steps: number[];
+  last_url: string | null;
+  /** Where the editor was in this activity. */
+  editor?: EditorAt | null;
+  updated: number;
+}
+/** learning::EditorAt: a file relative to the activity folder and a 1-based line and column. */
+export interface EditorAt {
+  path: string;
+  line: number;
+  col: number;
+}
+/** learning::Learning, the contents of learning.json. Page keys are "<source>/<page>". */
+export interface Learning {
+  version: number;
+  pages: Record<string, PageState>;
+  activities: Record<string, ActivityState>;
+}
+/** learning::PagePatch: pos, anchor and anchor_offset replace; max and read only go up. */
+export interface PagePatch {
+  pos: number;
+  anchor: string | null;
+  anchor_offset: number;
+  max: number;
+  read: boolean;
+}
+/** learning::ActivityPatch; absent fields leave the state as it is. */
+export interface ActivityPatch {
+  current_step?: number | null;
+  done_add?: number[];
+  done_remove?: number[];
+  visited_add?: number[];
+  last_url?: string | null;
+  /** Absent leaves it unchanged; it is never cleared. */
+  editor?: EditorAt | null;
+}
+/** learning::Legacy: the localStorage keys from before learning.json. */
+export interface LegacyLearning {
+  checks: Record<string, number[]>;
+  course: Record<string, string>;
 }
 
 /** One entry of a bundled course's contents. */
@@ -123,6 +239,8 @@ export interface TocEntry {
   depth: number;
   /** Chapter number for numbered mdBook chapters, e.g. "3.1". */
   number?: string | null;
+  /** Words on the page, for the reading estimate. */
+  words?: number;
 }
 /** A course text bundled into the app (src-tauri/content/<id>/manifest.json). */
 export interface CourseManifest {
@@ -151,6 +269,8 @@ export interface PaneBounds {
   viewportHeight?: number;
 }
 /** The `web-pane` event; fields that did not change are left out. */
+/** An Edit menu command, routed by src/editCommands.ts. */
+export type EditCommand = "undo" | "redo" | "selectAll";
 export interface WebPaneEvent {
   url?: string;
   title?: string;
@@ -161,7 +281,119 @@ export interface WebPaneEvent {
 export interface Catalog {
   sections: SectionInfo[];
   activities: Activity[];
+  /** From skills.json. */
+  skills?: SkillDef[];
 }
+/** skills::SkillLevel: a level has a number and what it opens up, never a title. */
+export interface SkillLevelDef {
+  /** Units needed. */
+  at: number;
+  /** What the learner can do at this level. */
+  can: string;
+}
+/** skills::SkillDef */
+export interface SkillDef {
+  id: string;
+  title: string;
+  /** "<section>/<track>" */
+  tracks: string[];
+  activities: string[];
+  /** Fed by finished writing pieces (3 units each). */
+  writing: boolean;
+  levels: SkillLevelDef[];
+}
+
+/** journal::Session: a run of work with no gap over 30 minutes. Times are ms since 1970 (UTC). */
+export interface Session {
+  start: number;
+  end: number;
+  active_min: number;
+  /** Activity -> active minutes. */
+  active_by: Record<string, number>;
+  /** Activity -> steps completed in this session. */
+  steps: Record<string, number>;
+  checks: number;
+  pages: string[];
+  finished: string[];
+  writing: string[];
+  built: string[];
+  /** Extra keys ("<activity>/<id>") revealed. */
+  extras: string[];
+  /** Bonus extra keys marked done. */
+  extras_done: string[];
+}
+/** journal::CodeSnapshot */
+export interface CodeSnapshot {
+  path: string;
+  text: string;
+  truncated: boolean;
+}
+/** journal::BuiltEntry: one real thing the learner made. */
+export interface BuiltEntry {
+  /** "<activity>", "<activity>#<step>" or "writing:<name>". */
+  key: string;
+  kind: BuiltKind;
+  title: string;
+  activity: string | null;
+  created: number;
+  updated: number;
+  /** Made before the journal existed; dated with Journal.backfill_label. */
+  backfilled: boolean;
+  /** Removed from Built; never shown. */
+  hidden: boolean;
+  output: string | null;
+  code: CodeSnapshot | null;
+  files: string[];
+  excerpt: string | null;
+  /** Words of an essay. */
+  words?: number | null;
+  /** Shown through api.builtPhoto. */
+  photo: string | null;
+  link: string | null;
+  note: string | null;
+}
+/** journal::ExtraState */
+export interface ExtraState {
+  /** ms since 1970 when revealed. */
+  revealed: number;
+  done: boolean;
+}
+/** journal::CapturedOutput */
+export interface CapturedOutput {
+  step: number;
+  text: string;
+  at: number;
+}
+/** journal::Seen */
+export interface Seen {
+  recap_session: number | null;
+  months: string[];
+  /** "<session start>:<steps at the answer>" */
+  pause_answered: string | null;
+  evening_offer: boolean;
+}
+/** commands::JournalView: journal.json, and whether it is saved this session. */
+export interface Journal {
+  version: number;
+  created: number;
+  /** "Before {Month yyyy}" */
+  backfill_label: string;
+  sessions: Session[];
+  built: BuiltEntry[];
+  extras: Record<string, ExtraState>;
+  /** "2026-W52" -> evenings; 0 = no goal. */
+  goals: Record<string, number>;
+  skill_floor: Record<string, number>;
+  outputs: Record<string, CapturedOutput>;
+  surprise: { since: number };
+  seen: Seen;
+  /** False when journal.json could not be read this session. */
+  writable?: boolean;
+  /** The first failed save of this session. */
+  save_error?: string | null;
+}
+/** journal_seen kinds. */
+export type SeenKind = "recap" | "month" | "evening_offer" | "pause";
 
 export interface Book {
   id: string;
@@ -385,6 +617,57 @@ export interface LocalExtras {
   understand_mcp_tools: string[];
   sign_in_hint: string;
 }
+/** settings::Motivation: the switches of Settings › Motivation. */
+export interface Motivation {
+  pause_prompt: boolean;
+  sounds: boolean;
+  dock_badge: boolean;
+  badge_closed: boolean;
+  surprises: boolean;
+  weekly: boolean;
+  evening: boolean;
+  /** "HH:MM", kept when evening is off. */
+  evening_time: string;
+}
+/** settings::Motivation::default */
+export const MOTIVATION_DEFAULTS: Readonly<Motivation> = Object.freeze({
+  pause_prompt: true,
+  sounds: true,
+  dock_badge: true,
+  badge_closed: false,
+  surprises: true,
+  weekly: true,
+  evening: false,
+  evening_time: "19:30",
+});
+/** The motivation switches, with the defaults for anything missing. */
+export function motivationOf(settings?: Settings | null): Motivation {
+  return { ...MOTIVATION_DEFAULTS, ...(settings?.motivation ?? {}) };
+}
+/** notify::NotifyStatus: what macOS allows Hobby Hub. */
+export interface NotifyStatus {
+  /** False outside the installed app: nothing can be scheduled. */
+  available: boolean;
+  authorized: boolean;
+  /** The evening prompt needs this. */
+  alert_enabled: boolean;
+  /** The badge while the app is closed needs this. */
+  badge_enabled: boolean;
+}
+/** notify::EveningItem: one evening notification. */
+export interface EveningItem {
+  /** Local "yyyy-mm-dd". */
+  date: string;
+  body: string;
+  /** Sets the Dock badge to 1. */
+  badge: boolean;
+}
+/** notify::EveningPlan: every Hobby Hub notification; scheduling replaces the old set. */
+export interface EveningPlan {
+  evening: { time: string; items: EveningItem[] };
+  /** Badge-only requests: each date at 04:00, and `now` 5 s after scheduling (at quit). */
+  badge: { dates: string[]; now: boolean };
+}
 /** settings::Settings. Never holds the API key. */
 export interface Settings {
   version: number;
@@ -392,6 +675,7 @@ export interface Settings {
   profile: Profile;
   claude: ClaudeSettings;
   local: LocalExtras;
+  motivation?: Motivation;
 }
 /** claude::ClaudeStatus: whether the AI features can run. Never holds the key. */
 export interface ClaudeStatus {
@@ -422,6 +706,15 @@ export interface UpdateStatus {
   /** True only for ~/Applications/Hobby Hub.app, the copy that updates itself. */
   managed: boolean;
   ready: UpdateManifest | null;
+}
+/** The photo picker for a Built entry: png, jpg, jpeg, heic or webp; null when cancelled. */
+async function pickPhoto(): Promise<string | null> {
+  const chosen = await open({
+    directory: false,
+    multiple: false,
+    filters: [{ name: "Photos", extensions: ["png", "jpg", "jpeg", "heic", "webp"] }],
+  });
+  return typeof chosen === "string" ? chosen : null;
 }
 /** The native picker returns one path, or null when cancelled. */
 async function pick(directory: boolean): Promise<string | null> {
@@ -483,7 +776,12 @@ export const api = {
   ptyKill: (id: number) => invoke<void>("pty_kill", { id }),
   listDir: (path: string) => invoke<DirItem[]>("ws_list_dir", { path }),
   readFile: (path: string) => invoke<string>("ws_read_file", { path }),
-  writeFile: (path: string, contents: string) => invoke<void>("ws_write_file", { path, contents }),
+  /**
+   * `base` (the SHA-256 the editor last read or wrote) makes Rust refuse a
+   * file changed or deleted on disk; `createNew` refuses an existing file.
+   */
+  writeFile: (path: string, contents: string, opts: { base?: string; createNew?: boolean } = {}) =>
+    invoke<void>("ws_write_file", { path, contents, base: opts.base, createNew: opts.createNew }),
   /** `runId` lets `aiCancel(runId)` stop a slow clone. */
   understandPrepare: (input: TargetInput, runId: string) => invoke<Target>("understand_prepare", { input, runId }),
   understandAsk: (targetId: number, mode: UnderstandMode, text: string, runId: string, onEvent: (e: AiEvent) => void) => {
@@ -526,14 +824,70 @@ export const api = {
   contentIndex: () => invoke<CourseManifest[]>("content_index"),
   contentPage: (source: string, page: string) => invoke<string>("content_page", { source, page }),
   contentLicence: (source: string, file: string) => invoke<string>("content_licence", { source, file }),
-  /** Shows the page in the Course pane, or opens it in the browser for browser-only hosts. */
+  learningGet: () => invoke<Learning>("learning_get"),
+  learningSetPage: (key: string, patch: PagePatch) => invoke<PageState>("learning_set_page", { key, patch }),
+  learningSetActivity: (id: string, patch: ActivityPatch) => invoke<ActivityState>("learning_set_activity", { id, patch }),
+  learningImport: (legacy: LegacyLearning) => invoke<Learning>("learning_import", { legacy }),
+  journalGet: () => invoke<Journal>("journal_get"),
+  /** One active minute in the workbench (activity) or Writing (null). */
+  journalTick: (activity: string | null) => invoke<void>("journal_tick", { activity }),
+  /** week "2026-W52", evenings 0 to 7 (0 = no goal). */
+  journalSetGoal: (week: string, evenings: number) => invoke<Journal>("journal_set_goal", { week, evenings }),
+  /** Reveals once; a second call returns the stored state. */
+  journalRevealExtra: (activity: string, extra: string) => invoke<ExtraState>("journal_reveal_extra", { activity, extra }),
+  journalExtraDone: (activity: string, extra: string, done: boolean) =>
+    invoke<ExtraState>("journal_extra_done", { activity, extra, done }),
+  /** recap: session start; month: "yyyy-mm"; evening_offer: ""; pause: "<session start>:<steps>". */
+  journalSeen: (kind: SeenKind, key: string) => invoke<Journal>("journal_seen", { kind, key }),
+  /** New highest levels per skill; merged with max, so a level never falls. */
+  journalSkillFloor: (levels: Record<string, number>) => invoke<Journal>("journal_skill_floor", { levels }),
+  pickPhoto,
+  builtSetPhoto: (key: string, path: string) => invoke<BuiltEntry>("built_set_photo", { key, path }),
+  /** null clears it. */
+  builtSetLink: (key: string, url: string | null) => invoke<BuiltEntry>("built_set_link", { key, url }),
+  builtSetNote: (key: string, note: string) => invoke<BuiltEntry>("built_set_note", { key, note }),
+  /** "Remove from Built": hidden, kept in the file. */
+  builtHide: (key: string) => invoke<BuiltEntry>("built_hide", { key }),
+  /** A JPEG data URL. */
+  builtPhoto: (key: string) => invoke<string>("built_photo", { key }),
+  /** The path with the home folder written as ~. */
+  displayPath: (path: string) => invoke<string>("display_path", { path }),
+  /** Shows the page in the Lesson's web view, or opens it in the browser for browser-only hosts. */
   webPaneOpen: (url: string, bounds: PaneBounds) => invoke<"pane" | "browser">("web_pane_open", { url, bounds }),
   webPaneBounds: (bounds: PaneBounds) => invoke<void>("web_pane_bounds", { bounds }),
+  /** Shows the hidden view again at `bounds` without reloading it; false when there is no view. */
+  webPaneShow: (bounds: PaneBounds) => invoke<boolean>("web_pane_show", { bounds }),
   webPaneHide: () => invoke<void>("web_pane_hide"),
   webPaneBack: () => invoke<void>("web_pane_back"),
   webPaneReload: () => invoke<void>("web_pane_reload"),
   webPaneClose: () => invoke<void>("web_pane_close"),
   onWebPane: (cb: (e: WebPaneEvent) => void): Promise<UnlistenFn> => listen<WebPaneEvent>("web-pane", (e) => cb(e.payload)),
+  /** Sends the command to the native first responder, as the predefined menu item would. */
+  editNative: (cmd: EditCommand) => invoke<boolean>("edit_native", { cmd }),
+  onEditCommand: (cb: (cmd: EditCommand) => void): Promise<UnlistenFn> => listen<EditCommand>("edit-command", (e) => cb(e.payload)),
+  /** Cmd+Q or the close button: save, then answer with quitReady or quitCancel within 5 s. */
+  onQuitRequested: (cb: () => void): Promise<UnlistenFn> => listen<null>("app-quit-requested", () => cb()),
+  /**
+   * The page is ready for the app to exit. The smoke build records the call
+   * in window.__hhSmokeQuits instead, unless __hhSmokeRealQuit is set, so a
+   * real-app run can check the quit order and still close the app itself.
+   */
+  quitReady: (): Promise<void> => {
+    if (import.meta.env.VITE_HH_SMOKE && !window.__hhSmokeRealQuit) {
+      (window.__hhSmokeQuits ??= []).push({ at: Date.now() });
+      return Promise.resolve();
+    }
+    return invoke<void>("quit_ready");
+  },
+  quitCancel: () => invoke<void>("quit_cancel"),
+  notifyStatus: () => invoke<NotifyStatus>("notify_status"),
+  /** Asks macOS for alert and badge permission (the prompt shows once), then returns the status. */
+  notifyAuthorize: (alert: boolean, badge: boolean) => invoke<NotifyStatus>("notify_authorize", { alert, badge }),
+  /** Replaces every pending evening and badge request; resolves once macOS answered (2 s at most). */
+  notifySchedule: (plan: EveningPlan) => invoke<void>("notify_schedule", { plan }),
+  notifyClear: () => invoke<void>("notify_clear"),
+  /** The running app's Dock badge: "1" or nothing. */
+  dockBadgeSet: (show: boolean) => invoke<void>("dock_badge_set", { show }),
   updateStatus: () => invoke<UpdateStatus>("update_status"),
   /** Installs the published build and restarts into it. */
   updateRestart: () => invoke<void>("update_restart"),
