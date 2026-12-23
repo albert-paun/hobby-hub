@@ -7,8 +7,8 @@
       "activities": [],
       "levels": [
         { "at": 4, "can": "Build and run a Cargo project and read the compiler's errors" },
-        { "at": 12, "can": "Write programs with variables, functions, if and loops" },
-        { "at": 20, "can": "Write a program that reads input, handles bad values and loops until it is right" },
+        { "at": 12, "can": "Write a program that reads input, handles bad values and loops until it is right" },
+        { "at": 18, "can": "Write programs with variables, functions, if and loops" },
         { "at": 28, "can": "Fix small broken programs by reading what the compiler asks for" },
         { "at": 34, "can": "Build a small desktop app with a Rust backend" }
       ]

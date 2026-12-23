@@ -575,7 +575,7 @@ mod tests {
         let a = set_activity(
             &mut l,
             &catalog,
-            "rust-book",
+            "rust-guessing-game",
             ActivityPatch {
                 current_step: Some(3),
                 done_add: vec![2, 3],
@@ -593,7 +593,7 @@ mod tests {
         let a = set_activity(
             &mut l,
             &catalog,
-            "rust-book",
+            "rust-guessing-game",
             ActivityPatch {
                 done_remove: vec![2],
                 visited_add: vec![5],
@@ -620,12 +620,28 @@ mod tests {
             done_remove,
             ..ActivityPatch::default()
         };
-        set_activity(&mut l, &catalog, "rust-book", patch(vec![3], vec![]), 1).unwrap();
-        // Step 3 has a check.
-        let err =
-            set_activity(&mut l, &catalog, "rust-book", patch(vec![], vec![3]), 2).unwrap_err();
-        assert_eq!(err, "step 3 has a check, so its done mark stays");
-        assert_eq!(l.activities["rust-book"].done_steps, BTreeSet::from([3]));
+        set_activity(
+            &mut l,
+            &catalog,
+            "rust-guessing-game",
+            patch(vec![5], vec![]),
+            1,
+        )
+        .unwrap();
+        // Step 5 has a check.
+        let err = set_activity(
+            &mut l,
+            &catalog,
+            "rust-guessing-game",
+            patch(vec![], vec![5]),
+            2,
+        )
+        .unwrap_err();
+        assert_eq!(err, "step 5 has a check, so its done mark stays");
+        assert_eq!(
+            l.activities["rust-guessing-game"].done_steps,
+            BTreeSet::from([5])
+        );
     }
 
     #[test]
@@ -633,7 +649,7 @@ mod tests {
         let catalog = catalog::load().unwrap();
         let mut l = Learning::default();
         l.activities.insert(
-            "rust-book".into(),
+            "rust-guessing-game".into(),
             ActivityState {
                 done_steps: BTreeSet::from([8]),
                 ..ActivityState::default()
@@ -671,7 +687,7 @@ mod tests {
         ];
         for p in bad {
             assert!(
-                set_activity(&mut l, &catalog, "rust-book", p.clone(), 1).is_err(),
+                set_activity(&mut l, &catalog, "rust-guessing-game", p.clone(), 1).is_err(),
                 "{p:?}"
             );
         }
@@ -680,7 +696,7 @@ mod tests {
         let a = set_activity(
             &mut l,
             &catalog,
-            "rust-book",
+            "rust-guessing-game",
             ActivityPatch {
                 done_add: vec![7],
                 ..ActivityPatch::default()
@@ -791,7 +807,7 @@ mod tests {
             Some("https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html")
         );
         let rb = &l.activities["rust-book"];
-        assert_eq!(rb.current_step, 7);
+        assert_eq!(rb.current_step, 4);
         assert!(rb.last_url.is_none());
         assert_eq!(l.activities["oss-start"].current_step, 1);
         // Existing state, unknown ids and empty entries are left alone.

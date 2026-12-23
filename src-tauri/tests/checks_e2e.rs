@@ -107,13 +107,18 @@ fn rust_checks_fail_with_expected_and_actual_then_pass() {
         folder,
         path: &path,
     };
-    a.passes(1);
+    a.passes(2);
+    // Chapter 3 continues in chapter 1's folder.
+    let a = Activity {
+        id: "rust-book-ch3",
+        ..a
+    };
 
     a.write(
         "src/main.rs",
         "fn main() {\n    for n in 1..=10 {\n        println!(\"{n}\");\n    }\n}\n",
     );
-    let r = a.fails(6);
+    let r = a.fails(4);
     let lines = r
         .items
         .iter()
@@ -131,16 +136,16 @@ fn rust_checks_fail_with_expected_and_actual_then_pass() {
         "src/main.rs",
         "fn main() {\n    for n in 1..=10 {\n        println!(\"{}\", n * n);\n    }\n}\n",
     );
-    a.passes(6);
+    a.passes(4);
 
-    // Step 4 expects Rust to refuse to build it.
-    a.fails(4);
+    // Step 2 expects Rust to refuse to build it.
+    a.fails(2);
     a.write(
         "src/main.rs",
         "fn main() {\n    let x = 5;\n    println!(\"The value of x is: {x}\");\n    x = 6;\n    println!(\"The value of x is: {x}\");\n}\n",
     );
-    a.passes(4);
-    let r = a.fails(3);
+    a.passes(2);
+    let r = a.fails(1);
     assert_eq!(r.items[0].actual, "nothing was printed");
     assert!(r
         .output
@@ -149,7 +154,7 @@ fn rust_checks_fail_with_expected_and_actual_then_pass() {
         "src/main.rs",
         "fn main() {\n    let mut x = 5;\n    println!(\"The value of x is: {x}\");\n    x = 6;\n    println!(\"The value of x is: {x}\");\n}\n",
     );
-    a.passes(3);
+    a.passes(1);
 }
 
 const HAR_SOLVED: &str = r#"import json

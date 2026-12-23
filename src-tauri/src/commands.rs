@@ -28,7 +28,7 @@ use crate::settings::{self, ClaudeMode, Settings};
 use crate::setup::{self, ChildRegistry, SetupEvent, SetupPlan};
 use crate::understand::{self, Mode, Target, TargetInput, Targets};
 use crate::update::{UpdateStatus, Updater};
-use crate::{clock, content, env_path, maintainer, writing};
+use crate::{clock, content, env_path, maintainer, migrate, writing};
 
 /// The first course activity; its setup makes the course folder.
 const COURSE_START: &str = "course-01-fork";
@@ -191,7 +191,7 @@ impl AppState {
         journal_path: PathBuf,
         workspace_root: PathBuf,
     ) -> Self {
-        let progress = match progress::load(&progress_path) {
+        let mut progress = match progress::load(&progress_path) {
             Ok(p) => p,
             Err(e) => {
                 let mut backup = progress_path.as_os_str().to_owned();
@@ -201,10 +201,37 @@ impl AppState {
                 Progress::default()
             }
         };
-        let loaded = learning::load(&learning_path);
+        let mut loaded = learning::load(&learning_path);
         let workspace = Workspace::new(workspace_root);
         let journal_loaded = journal::load(&journal_path);
         let mut journal = journal_loaded.journal;
+        // Moves saved data to this catalog's activities; skipped when a file
+        // could not be read, so nothing is migrated halfway.
+        if loaded.writable && journal_loaded.writable {
+            let l = &mut loaded.learning;
+            let moved_learning = migrate::learning(l, &progress, &catalog);
+            let moved_progress = migrate::progress(&mut progress, l, &catalog);
+            let moved_journal = if journal_loaded.fresh {
+                journal.version = migrate::BOOK_ORDER;
+                false
+            } else {
+                migrate::journal(&mut journal, &progress, l, &catalog, clock::now_ms())
+            };
+            // In this order: each move reads only what the others keep.
+            let mut saved = Vec::new();
+            if moved_learning {
+                saved.push(learning::save(&learning_path, l));
+            }
+            if moved_journal {
+                saved.push(journal::save(&journal_path, &journal));
+            }
+            if moved_progress {
+                saved.push(progress::save(&progress_path, &progress));
+            }
+            for e in saved.into_iter().filter_map(Result::err) {
+                eprintln!("hobby-hub: moved data not saved: {e}");
+            }
+        }
         if journal_loaded.fresh {
             journal::backfill(
                 &mut journal,
@@ -1639,6 +1666,47 @@ mod tests {
     }
 
     #[test]
+    fn old_data_moves_to_the_book_order_at_start() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("data");
+        std::fs::create_dir_all(&data).unwrap();
+        let write = |name: &str, text: &str| std::fs::write(data.join(name), text).unwrap();
+        write(
+            "progress.json",
+            r#"{"version":1,"setup_done":{"rust-book":"/x","rust-guessing-game":"/y"}}"#,
+        );
+        write(
+            "learning.json",
+            r#"{"version":1,"activities":{"rust-book":{"current_step":3,"done_steps":[1,2],"updated":5}}}"#,
+        );
+        write(
+            "journal.json",
+            r#"{"version":1,"created":5,"outputs":{"rust-book":{"step":1,"text":"Hello from Hobby Hub!","at":3}}}"#,
+        );
+        let s = state(dir.path());
+        let view = s.view().unwrap();
+        assert!(view.unlocked.iter().any(|u| u == "rust-guessing-game"));
+        assert!(!view.unlocked.iter().any(|u| u == "rust-book-ch3"));
+        let l = learning::load(&data.join("learning.json")).learning;
+        assert_eq!(l.version, migrate::BOOK_ORDER);
+        assert_eq!(
+            l.activities["rust-book"].done_steps,
+            BTreeSet::from([1, 2, 3])
+        );
+        assert_eq!(l.activities["rust-book-ch3"].current_step, 1);
+        let p = progress::load(&data.join("progress.json")).unwrap();
+        assert!(p.completed.contains("rust-book"));
+        assert_eq!(p.setup_done["rust-book-ch3"], "/x");
+        let j = journal::load(&data.join("journal.json")).journal;
+        assert_eq!(j.outputs["rust-book"].step, 2);
+        assert!(j.built.iter().any(|e| e.key == "rust-book"));
+        // A fresh start writes no progress or learning file.
+        let empty = tempfile::tempdir().unwrap();
+        drop(state(empty.path()));
+        assert!(!empty.path().join("data/progress.json").exists());
+        assert!(!empty.path().join("data/learning.json").exists());
+    }
+    #[test]
     fn learning_updates_save_and_an_unreadable_file_refuses_them() {
         let dir = tempfile::tempdir().unwrap();
         let s = state(dir.path());
@@ -1691,7 +1759,7 @@ mod tests {
         p.completed.insert("rust-book".into());
         p.completed.insert("bandit".into());
         let v = progress_view(&p, &catalog, &lib);
-        assert_eq!(v.points, 60);
+        assert_eq!(v.points, 40);
         assert!(v.unlocked.contains(&"rustlings".to_string()));
     }
 
@@ -1764,7 +1832,7 @@ mod tests {
         let s = state(dir.path());
         assert!(s.step_check("nope", 1).is_err());
         assert!(s
-            .step_check("rust-book", 1)
+            .step_check("rust-book", 2)
             .unwrap_err()
             .contains("Set this activity up first"));
         let folder = s.workspace.activity_dir("rust-book").unwrap();
@@ -1775,10 +1843,10 @@ mod tests {
             Ok(())
         })
         .unwrap();
-        let (a, f, c) = s.step_check("rust-book", 1).unwrap();
+        let (a, f, c) = s.step_check("rust-book", 2).unwrap();
         assert_eq!((a.id.as_str(), f), ("rust-book", folder));
         assert_eq!(c.argv, ["cargo", "run", "--quiet"]);
-        for step in [0, 2, 99] {
+        for step in [0, 1, 3, 99] {
             assert!(s
                 .step_check("rust-book", step)
                 .unwrap_err()
@@ -1995,7 +2063,7 @@ mod tests {
         assert_eq!(keys, ["rust-book", "writing:on-cities"]);
         let book = &j.built[0];
         assert_eq!(book.kind, "program");
-        assert_eq!(book.title, "Square numbers");
+        assert_eq!(book.title, "Hello, Cargo");
         assert!(!book.backfilled);
         assert_eq!(book.code.as_ref().unwrap().text, "fn main() {}\n");
         assert_eq!(book.output.as_deref(), Some("Hello, world!"));
@@ -2003,7 +2071,7 @@ mod tests {
         assert_eq!(j.built[1].kind, "essay");
         // Removing a mark lowers this session's count; un-finishing keeps the entry.
         let removed = ActivityPatch {
-            done_remove: vec![2],
+            done_remove: vec![1],
             ..ActivityPatch::default()
         };
         s.learning_set_activity("rust-book", removed).unwrap();
@@ -2033,9 +2101,9 @@ mod tests {
         s.catalog
             .activities
             .iter_mut()
-            .find(|a| a.id == "rust-book")
+            .find(|a| a.id == "rust-book-ch3")
             .unwrap()
-            .steps[5]
+            .steps[3]
             .built = Some(crate::catalog::BuiltSpec {
             title: Some("Square numbers".into()),
             kind: Some(crate::catalog::BuiltKind::Program),
@@ -2048,20 +2116,20 @@ mod tests {
         });
         set_up(
             &s,
-            "rust-book",
+            "rust-book-ch3",
             &[("src/main.rs", "fn main() { /* squares */ }\n")],
         );
-        s.record_check("rust-book", 6, &passed("1\n4\n9\n"));
+        s.record_check("rust-book-ch3", 4, &passed("1\n4\n9\n"));
         let j = s.journal_view().unwrap().journal;
         assert_eq!(j.built.len(), 1);
         let e = &j.built[0];
         assert_eq!(
             (e.key.as_str(), e.title.as_str()),
-            ("rust-book#6", "Square numbers")
+            ("rust-book-ch3#4", "Square numbers")
         );
         assert_eq!(e.output.as_deref(), Some("1\n4\n9"));
         assert!(e.code.as_ref().unwrap().text.contains("squares"));
-        assert_eq!(j.sessions[0].built, ["rust-book#6"]);
+        assert_eq!(j.sessions[0].built, ["rust-book-ch3#4"]);
     }
 
     #[test]
@@ -2083,7 +2151,7 @@ mod tests {
             writing::save(&s.writing_dir(), "on-cities", "# On Cities\n\nx\n").unwrap();
             assert_eq!(
                 s.set_writing_finished("on-cities", true).unwrap().points,
-                40
+                20
             );
         };
         // Unreadable: a folder where the file should be.
@@ -2121,7 +2189,7 @@ mod tests {
                 let s = &s;
                 scope.spawn(move || {
                     for i in 0..15u32 {
-                        let step = (i + t) % 7 + 1;
+                        let step = (i + t) % 4 + 1;
                         s.learning_set_activity("rust-book", done_patch(vec![step]))
                             .unwrap();
                         s.learning_set_page(PAGE, read_patch()).unwrap();

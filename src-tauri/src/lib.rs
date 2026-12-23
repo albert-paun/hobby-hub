@@ -15,6 +15,7 @@ pub mod keychain;
 pub mod learning;
 pub mod maintainer;
 pub mod menu;
+pub mod migrate;
 pub mod notify;
 pub mod paths;
 pub mod procs;

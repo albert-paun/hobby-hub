@@ -1249,8 +1249,9 @@ mod tests {
                 .map(|(i, _)| i + 1)
                 .collect()
         };
-        assert_eq!(checked("rust-book"), vec![1, 3, 4, 6]);
+        assert_eq!(checked("rust-book"), vec![2]);
         assert_eq!(checked("rust-guessing-game"), vec![1, 5, 7]);
+        assert_eq!(checked("rust-book-ch3"), vec![1, 2, 4]);
         assert_eq!(checked("python-har-reader"), vec![1, 3, 4, 5]);
         assert_eq!(checked("python-http-by-hand"), vec![7]);
         assert_eq!(checked("python-dns-lookup"), vec![7]);
@@ -1295,7 +1296,7 @@ mod tests {
                 }
             }
         }
-        let squares = catalog.get("rust-book").unwrap().steps[5]
+        let squares = catalog.get("rust-book-ch3").unwrap().steps[3]
             .check
             .clone()
             .unwrap();
@@ -1303,6 +1304,69 @@ mod tests {
         assert_eq!(squares.expect.stdout_lines, Some(want));
     }
 
+    #[test]
+    fn the_rust_book_runs_in_book_order() {
+        let catalog = load().unwrap();
+        let ids = ["rust-book", "rust-guessing-game", "rust-book-ch3"];
+        let pos = |id: &str| catalog.activities.iter().position(|a| a.id == id).unwrap();
+        assert!(pos(ids[0]) < pos(ids[1]) && pos(ids[1]) < pos(ids[2]));
+        assert_eq!(catalog.get(ids[0]).unwrap().after, None);
+        assert_eq!(catalog.get(ids[1]).unwrap().after.as_deref(), Some(ids[0]));
+        assert_eq!(catalog.get(ids[2]).unwrap().after.as_deref(), Some(ids[1]));
+        assert_eq!(catalog.get(ids[2]).unwrap().folder_name(), "rust-book");
+        let m = content::index()
+            .iter()
+            .find(|m| m.id == "rust-book")
+            .unwrap();
+        let at = |page: &str| toc_pos(m, page).unwrap();
+        // The reading ranges join up: every page from 1 to 3.5, none twice.
+        let mut next = at("ch01-00-getting-started");
+        for id in ids {
+            for r in &catalog.get(id).unwrap().reading {
+                assert_eq!(at(&r.from), next, "{id} starts at {}", r.from);
+                next = at(&r.to) + 1;
+            }
+        }
+        assert_eq!(next, at("ch03-05-control-flow") + 1);
+        // Each step names the sections it reads: "1.3 Hello, Cargo!", or
+        // on chapter 2, which has no numbered sections, the heading.
+        let mut read_pages = Vec::new();
+        for id in ids {
+            for (i, s) in catalog.get(id).unwrap().steps.iter().enumerate() {
+                let Some(read) = s.read.as_deref() else {
+                    continue;
+                };
+                let (_, page) = content::resolve(read).unwrap();
+                let anchor = read.split_once('#').map(|(_, a)| a);
+                let entry = &m.toc[at(&page)];
+                let number = entry.number.as_deref().unwrap();
+                if let (Some(a), false) = (anchor, number.contains('.')) {
+                    let heading = a.replace('-', " ");
+                    assert!(
+                        s.text.to_lowercase().contains(&heading),
+                        "{id} step {}",
+                        i + 1
+                    );
+                } else {
+                    let end = s.read_to.as_deref().map_or(at(&page), at);
+                    for e in &m.toc[at(&page)..=end] {
+                        let label = format!("{} {}", e.number.as_deref().unwrap(), e.title);
+                        assert!(
+                            s.text.contains(&label),
+                            "{id} step {} misses {label}",
+                            i + 1
+                        );
+                    }
+                }
+                read_pages.push(at(&page));
+            }
+        }
+        // And the steps never go back in the book.
+        assert!(
+            read_pages.windows(2).all(|w| w[0] <= w[1]),
+            "{read_pages:?}"
+        );
+    }
     #[test]
     fn practice_contribution_is_five_stages_with_the_project_view() {
         let catalog = load().unwrap();
@@ -1649,25 +1713,26 @@ mod tests {
         let r = |s: &str, f: &str, t: &str| (s.to_string(), f.to_string(), t.to_string());
         assert_eq!(
             reading("rust-book"),
-            vec![
-                r(
-                    "rust-book",
-                    "ch01-00-getting-started",
-                    "ch01-03-hello-cargo"
-                ),
-                r(
-                    "rust-book",
-                    "ch03-00-common-programming-concepts",
-                    "ch03-05-control-flow"
-                ),
-            ]
+            vec![r(
+                "rust-book",
+                "ch01-00-getting-started",
+                "ch01-03-hello-cargo"
+            )]
+        );
+        assert_eq!(
+            reading("rust-book-ch3"),
+            vec![r(
+                "rust-book",
+                "ch03-00-common-programming-concepts",
+                "ch03-05-control-flow"
+            )]
         );
         let guess = "ch02-00-guessing-game-tutorial";
         assert_eq!(
             reading("rust-guessing-game"),
             vec![r("rust-book", guess, guess)]
         );
-        assert_eq!(reading("bandit"), vec![r("bandit", "bandit0", "bandit10")]);
+        assert_eq!(reading("bandit"), vec![r("bandit", "index", "bandit10")]);
         let contribute = "how-to-contribute";
         assert_eq!(
             reading("oss-start"),
@@ -1685,9 +1750,17 @@ mod tests {
                     .collect::<Vec<_>>()
             })
             .collect();
-        assert_eq!(with_range, vec!["rust-book 5"]);
         assert_eq!(
-            catalog.get("rust-book").unwrap().steps[4]
+            with_range,
+            vec![
+                "rust-book 1",
+                "rust-book-ch3 1",
+                "rust-book-ch3 3",
+                "bandit 1"
+            ]
+        );
+        assert_eq!(
+            catalog.get("rust-book-ch3").unwrap().steps[2]
                 .read_to
                 .as_deref(),
             Some("ch03-05-control-flow")

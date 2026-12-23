@@ -8,9 +8,14 @@ import { tonightCard, tonightPick } from "../motivation/tonight";
 import { href, navigate } from "../router";
 import { clear, h } from "../ui/dom";
 
-/** Set up and not finished, in catalog order. */
+/**
+ * Set up, open and not finished, in catalog order. A course's next part can
+ * share a set-up folder while it is still locked, so it waits here too.
+ */
 export function continueList(catalog: Catalog, view: ProgressView): Activity[] {
-  return catalog.activities.filter((a) => a.id in view.progress.setup_done && !view.progress.completed.includes(a.id));
+  return catalog.activities.filter(
+    (a) => a.id in view.progress.setup_done && view.unlocked.includes(a.id) && !view.progress.completed.includes(a.id),
+  );
 }
 
 /**

@@ -16,6 +16,12 @@ describe("which activity", () => {
     const l = learningOf({ bandit: state({ updated: 9 }), "aoc-archive": state({ updated: 3 }) });
     expect(tonightPick(catalog, view, l)).toEqual({ activity: catalog.activities.find((a) => a.id === "bandit"), setUp: true });
   });
+  it("skips a set-up activity that is locked, such as a chapter whose folder is already set up", () => {
+    const view = progressView({ completed: [], setup_done: { bandit: "/x", "aoc-archive": "/x" } });
+    const locked = { ...view, unlocked: view.unlocked.filter((id) => id !== "bandit") };
+    const l = learningOf({ bandit: state({ updated: 9 }), "aoc-archive": state({ updated: 3 }) });
+    expect(tonightPick(catalog, locked, l)?.activity.id).toBe("aoc-archive");
+  });
   it("falls back to the first of Try next, then to nothing", () => {
     expect(tonightPick(catalog, progressView(), learningOf({}))?.activity.id).toBe("aoc-archive");
     expect(tonightPick(catalog, progressView(), learningOf({}))?.setUp).toBe(false);

@@ -179,17 +179,21 @@ mod tests {
     const LEARNER: &str = "About the learner: they are advanced in Go.";
 
     fn rust_book() -> Activity {
-        catalog::load().unwrap().get("rust-book").unwrap().clone()
+        catalog::load()
+            .unwrap()
+            .get("rust-book-ch3")
+            .unwrap()
+            .clone()
     }
 
     #[test]
     fn prompt_teaches_and_forbids_code() {
         let a = rust_book();
-        let p = prompt(&a, &a.steps[5].text, &result(), "src/main.rs", LEARNER);
+        let p = prompt(&a, &a.steps[3].text, &result(), "src/main.rs", LEARNER);
         assert!(p.starts_with(TEACHING_PREFIX));
         assert!(p.contains(&format!("\n\n{LEARNER}\n\nThey are doing")));
-        assert!(p.contains("\"The Rust Book, chapters 1-3\""));
-        assert!(p.contains(&a.steps[5].text));
+        assert!(p.contains("\"The Rust Book, chapter 3: Common Programming Concepts\""));
+        assert!(p.contains(&a.steps[3].text));
         assert!(p.contains("it did not pass yet"));
         assert!(p.contains("- Prints exactly these lines (failed): expected 10 lines: 1, 4, 9, 16, 25, 36, 49, 64, 81, 100; they got line 2: 2 (expected 4)"));
         assert!(p.contains("starting with src/main.rs"));
@@ -256,7 +260,7 @@ mod tests {
         let events = Mutex::new(Vec::new());
         feedback(
             &rust_book(),
-            6,
+            4,
             &result(),
             dir.path(),
             LEARNER,

@@ -156,8 +156,12 @@ fn ai_check_gives_feedback_without_code() {
     )
     .unwrap();
     let files = claude_config::folder(&project);
-    let activity = catalog::load().unwrap().get("rust-book").unwrap().clone();
-    let check = activity.steps[5].check.clone().unwrap();
+    let activity = catalog::load()
+        .unwrap()
+        .get("rust-book-ch3")
+        .unwrap()
+        .clone();
+    let check = activity.steps[3].check.clone().unwrap();
     let counting: String = (1..=10).map(|n| format!("{n}\n")).collect();
     let result = checks::judge(&check, &counting, "", Some(0), false);
     assert!(!result.passed);
@@ -167,7 +171,7 @@ fn ai_check_gives_feedback_without_code() {
     let progress = Mutex::new(Vec::new());
     let feedback = aicheck::feedback(
         &activity,
-        6,
+        4,
         &result,
         &project,
         &learner,

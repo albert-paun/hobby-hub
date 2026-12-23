@@ -13,15 +13,15 @@
       "id": "rust-book",
       "section": "coding",
       "track": "Rust",
-      "title": "The Rust Book, chapters 1-3",
+      "title": "The Rust Book, chapter 1: Getting Started",
       "level": "beginner",
-      "time": "3-4 evenings",
-      "blurb": "Read chapters 1 to 3 of The Rust Book and type each example into your own Cargo project. You learn Rust variables, types, functions, if and loops.",
+      "time": "1 evening",
+      "blurb": "Chapter 1 of The Rust Book: install Rust, write Hello, world! and meet Cargo, Rust's build tool. Setup does the install for you.",
       "links": [
         {"label": "The Rust Book", "url": "https://doc.rust-lang.org/book/"},
         {"label": "Rust by Example", "url": "https://doc.rust-lang.org/rust-by-example/"}
       ],
-      "points": 30,
+      "points": 10,
       "unlock_points": 0,
       "template": "rust-hello",
       "setup": [
@@ -31,38 +31,33 @@
       "run_command": "cargo run",
       "open_file": "src/main.rs",
       "reading": [
-        {"source": "rust-book", "from": "ch01-00-getting-started", "to": "ch01-03-hello-cargo"},
-        {"source": "rust-book", "from": "ch03-00-common-programming-concepts", "to": "ch03-05-control-flow"}
+        {"source": "rust-book", "from": "ch01-00-getting-started", "to": "ch01-03-hello-cargo"}
       ],
-      "built": {"title": "Square numbers", "kind": "program", "summary": "A Cargo project with every example from chapters 1 to 3 and your own square-numbers program."},
+      "built": {"title": "Hello, Cargo", "kind": "program", "summary": "Your first Cargo project: it builds, runs and prints its greeting."},
       "extras": [
-        {"id": "temperatures", "after_step": 5, "kind": "bonus", "title": "Temperatures both ways", "text": "Chapter 3 ends with this idea: convert temperatures between Fahrenheit and Celsius. Write it as a function and print a small table from 0 to 100 degrees.", "read": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#looping-through-a-collection-with-for"},
-        {"id": "fibonacci", "after_step": 6, "kind": "idea", "title": "The nth Fibonacci number", "text": "A program that prints the nth Fibonacci number needs a loop, two mut variables and a function, and chapter 3 covers all three."},
-        {"id": "guessing-game-open", "after_step": 4, "kind": "activity", "activity": "rust-guessing-game", "title": "A guessing game in Rust", "text": "Chapter 2's project, built step by step: it reads your input, picks a random number and loops until you guess it."}
+        {"id": "release-build", "after_step": 3, "kind": "bonus", "title": "A release build", "text": "1.3 ends with Building for Release. Run cargo build --release, run the program from target/release, and compare how long the two builds took.", "read": "https://doc.rust-lang.org/book/ch01-03-hello-cargo.html#building-for-release"}
       ],
       "steps": [
-        {"text": "Press Run and check the terminal prints Hello from Hobby Hub! Cargo (Rust's build tool, like pip and python in one) compiled src/main.rs and ran it.", "check": {"argv": ["cargo", "run", "--quiet"], "timeout_secs": 180, "expect": {"exit": "success", "stdout_has": ["Hello from Hobby Hub!"]}, "hint": "src/main.rs should still have the println! line that came with the activity. If Rust shows an error, its first line names the file and line to look at."}},
-        {"text": "Read chapter 1.3, Hello, Cargo. Compare it with Cargo.toml in this folder, Rust's version of requirements.txt.", "read": "https://doc.rust-lang.org/book/ch01-03-hello-cargo.html"},
-        {"text": "Read chapter 3.1, Variables and Mutability. Skip the book's `cargo new` commands: this folder is already a Cargo project. Type each example into src/main.rs and press Run.", "read": "https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html", "check": {"argv": ["cargo", "run", "--quiet"], "timeout_secs": 180, "expect": {"stdout_has": ["The value of x is: 6"]}, "hint": "Type the first example of chapter 3.1, Variables and Mutability, into fn main: x starts at 5, is marked mut, changes to 6, and is printed each time."}},
-        {"text": "Remove `mut` from a variable that changes and press Run. Read the compiler error: Rust only lets a value change when you mark it `mut`.", "read": "https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html", "check": {"argv": ["cargo", "run", "--quiet"], "timeout_secs": 180, "expect": {"exit": "failure", "output_has": ["cannot assign twice to immutable variable"]}, "hint": "Take the chapter 3.1 example that changes x and remove the word mut from the line that creates x. The build should then stop with an error about assigning twice.", "label": "Rust refuses to build it"}},
-        {"text": "Work through chapters 3.2 to 3.5 (data types, functions, comments, if and loops) the same way: type each example, then press Run.", "read": "https://doc.rust-lang.org/book/ch03-02-data-types.html", "read_to": "ch03-05-control-flow"},
-        {"text": "Write one small program of your own in src/main.rs: a loop that prints the first ten square numbers, one per line (1, 4, 9 … 100).", "read": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#looping-through-a-collection-with-for", "check": {"argv": ["cargo", "run", "--quiet"], "timeout_secs": 180, "expect": {"exit": "success", "stdout_lines": ["1", "4", "9", "16", "25", "36", "49", "64", "81", "100"]}, "hint": "Find the first line under What you got that differs from Expected, then work out which part of your loop makes that line. Chapter 3.5, Looping Through a Collection with for, shows loops over a range of numbers.", "label": "The first ten square numbers, one per line"}},
-        {"text": "Finished: chapters 1 to 3 are typed out and your own program runs without errors."}
+        {"text": "1 Getting Started and 1.1 Installation: setup already checked that Rust and Cargo are installed, so skip the install commands. Read them to see what rustup, rustc and the local docs are.", "read": "https://doc.rust-lang.org/book/ch01-00-getting-started.html", "read_to": "ch01-01-installation"},
+        {"text": "1.2 Hello, World!: read it, but skip its mkdir and rustc commands: this folder is already a Cargo project (Cargo is Rust's build tool, like pip and python in one). Press Run and check the terminal prints Hello from Hobby Hub!", "read": "https://doc.rust-lang.org/book/ch01-02-hello-world.html", "check": {"argv": ["cargo", "run", "--quiet"], "timeout_secs": 180, "expect": {"exit": "success", "stdout_has": ["Hello from Hobby Hub!"]}, "hint": "src/main.rs should still have the println! line that came with the activity. If Rust shows an error, its first line names the file and line to look at."}},
+        {"text": "1.3 Hello, Cargo!: read it, but skip its cargo new: setup made this folder that way. Compare the book's Cargo.toml with the one here, Rust's version of requirements.txt, then try cargo build and cargo check in the terminal.", "read": "https://doc.rust-lang.org/book/ch01-03-hello-cargo.html"},
+        {"text": "Finished: chapter 1 is done, and Cargo builds and runs your project. Chapter 2, Programming a Guessing Game, opens next."}
       ]
     },
     {
       "id": "rust-guessing-game",
       "section": "coding",
       "track": "Rust",
-      "title": "A guessing game in Rust",
+      "title": "The Rust Book, chapter 2: Programming a Guessing Game",
       "level": "beginner",
       "time": "1 evening",
-      "blurb": "Build the number guessing game from chapter 2 of The Rust Book. It reads your guess, compares it with a random number and repeats until you get it.",
+      "blurb": "Chapter 2 of The Rust Book: build its number guessing game. It reads your guess, compares it with a random number and repeats until you get it.",
       "links": [
         {"label": "Programming a Guessing Game", "url": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html"}
       ],
       "points": 20,
       "unlock_points": 0,
+      "after": "rust-book",
       "template": "rust-hello",
       "setup": [
         {"kind": "require_tool", "tool": "cargo", "check": ["cargo", "--version"], "install_note": "Install Rust with rustup: https://rustup.rs"},
@@ -77,17 +72,56 @@
       "built": {"title": "Guessing game", "kind": "program", "summary": "A number guessing game that reads your guesses and loops until you get it right."},
       "extras": [
         {"id": "count-guesses", "after_step": 6, "kind": "bonus", "title": "Count the guesses", "text": "Make the game print how many guesses it took when you win. One mut counter and one more println! are enough.", "read": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html#allowing-multiple-guesses-with-looping"},
-        {"id": "unit-converter", "after_step": 6, "kind": "idea", "title": "A unit converter", "text": "Everything it needs is in chapters 2 and 3: read a number, match on a unit, print the result."},
+        {"id": "unit-converter", "after_step": 6, "kind": "idea", "title": "A unit converter", "text": "Everything it needs is in chapter 2: read a number, match on a unit, print the result."},
         {"id": "rustlings-open", "after_step": 4, "kind": "activity", "activity": "rustlings", "title": "Rustlings exercises", "text": "Small broken programs that drill what you just learned, one Rust feature at a time."}
       ],
       "steps": [
-        {"text": "Press Run and check the terminal prints Hello from Hobby Hub! Setup already added the rand crate (a Rust library, like a pip package) to Cargo.toml.", "check": {"argv": ["cargo", "run", "--quiet"], "timeout_secs": 180, "expect": {"exit": "success", "stdout_has": ["Hello from Hobby Hub!"]}, "hint": "src/main.rs should still have the println! line that came with the activity. If Rust shows an error, its first line names the file and line to look at."}},
-        {"text": "Open Programming a Guessing Game below. Replace the code in src/main.rs with the chapter's first listing, which reads one line of input, and press Run.", "read": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html#processing-a-guess"},
-        {"text": "Type a number in the terminal and press Enter. `read_line` works like Python's input(), and `.expect()` stops the program with a message if reading fails."},
-        {"text": "Add the secret number with `rand::thread_rng().gen_range(1..=100)` as the chapter shows, and press Run.", "read": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html#generating-a-random-number"},
-        {"text": "Add the `match` on `guess.cmp(&secret_number)`. A match works like a chain of if/elif and handles Less, Greater and Equal.", "read": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html#comparing-the-guess-to-the-secret-number", "check": {"argv": ["cargo", "run", "--quiet"], "stdin": "50\n", "timeout_secs": 180, "expect": {"stdout_any": ["Too small!", "Too big!", "You win!"]}, "hint": "The match on guess.cmp(&secret_number) needs one arm for each of Less, Greater and Equal, each printing its message, as in Comparing the Guess to the Secret Number. Check the guess is turned into a number first.", "label": "The check types 50 as a guess"}},
-        {"text": "Wrap the guessing part in `loop`, `break` on a correct guess, and skip input that is not a number with `continue`.", "read": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html#allowing-multiple-guesses-with-looping"},
-        {"text": "Finished: the game keeps asking until you guess the number, then prints You win! and exits.", "check": {"argv": ["cargo", "run", "--quiet"], "stdin": "abc\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n81\n82\n83\n84\n85\n86\n87\n88\n89\n90\n91\n92\n93\n94\n95\n96\n97\n98\n99\n100\n", "timeout_secs": 180, "expect": {"exit": "success", "stdout_has": ["You win!"]}, "hint": "Inside the loop, skip input that is not a number with continue instead of stopping with expect, and break after printing You win! so the program ends. The chapter's Allowing Multiple Guesses with Looping and Handling Invalid Input sections show both.", "label": "The check types abc, then every number from 1 to 100"}}
+        {"text": "Chapter 2 starts with Setting Up a New Project: setup already made this folder with cargo new, so skip that part. Press Run and check the terminal prints Hello from Hobby Hub!", "read": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html#setting-up-a-new-project", "check": {"argv": ["cargo", "run", "--quiet"], "timeout_secs": 180, "expect": {"exit": "success", "stdout_has": ["Hello from Hobby Hub!"]}, "hint": "src/main.rs should still have the println! line that came with the activity. If Rust shows an error, its first line names the file and line to look at."}},
+        {"text": "Processing a Guess: replace the code in src/main.rs with its first listing, which reads one line of input, and press Run.", "read": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html#processing-a-guess"},
+        {"text": "Testing the First Part: type a number in the terminal and press Enter. `read_line` works like Python's input(), and `.expect()` stops the program with a message if reading fails.", "read": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html#testing-the-first-part"},
+        {"text": "Generating a Secret Number: setup already added the rand crate (a Rust library, like a pip package) to Cargo.toml, so skip editing it. Add the secret number with `rand::thread_rng().gen_range(1..=100)` as the chapter shows, and press Run.", "read": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html#generating-a-secret-number"},
+        {"text": "Comparing the Guess to the Secret Number: add the `match` on `guess.cmp(&secret_number)`. A match works like a chain of if/elif and handles Less, Greater and Equal.", "read": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html#comparing-the-guess-to-the-secret-number", "check": {"argv": ["cargo", "run", "--quiet"], "stdin": "50\n", "timeout_secs": 180, "expect": {"stdout_any": ["Too small!", "Too big!", "You win!"]}, "hint": "The match on guess.cmp(&secret_number) needs one arm for each of Less, Greater and Equal, each printing its message, as in Comparing the Guess to the Secret Number. Check the guess is turned into a number first.", "label": "The check types 50 as a guess"}},
+        {"text": "Allowing Multiple Guesses with Looping: wrap the guessing part in `loop`, `break` on a correct guess, and skip input that is not a number with `continue`, as its Quitting After a Correct Guess and Handling Invalid Input parts show.", "read": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html#allowing-multiple-guesses-with-looping"},
+        {"text": "Finished: the game keeps asking until you guess the number, then prints You win! and exits. Chapter 3, Common Programming Concepts, opens next.", "check": {"argv": ["cargo", "run", "--quiet"], "stdin": "abc\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n81\n82\n83\n84\n85\n86\n87\n88\n89\n90\n91\n92\n93\n94\n95\n96\n97\n98\n99\n100\n", "timeout_secs": 180, "expect": {"exit": "success", "stdout_has": ["You win!"]}, "hint": "Inside the loop, skip input that is not a number with continue instead of stopping with expect, and break after printing You win! so the program ends. The chapter's Allowing Multiple Guesses with Looping and Handling Invalid Input sections show both.", "label": "The check types abc, then every number from 1 to 100"}}
+      ]
+    },
+    {
+      "id": "rust-book-ch3",
+      "section": "coding",
+      "track": "Rust",
+      "title": "The Rust Book, chapter 3: Common Programming Concepts",
+      "level": "beginner",
+      "time": "2-3 evenings",
+      "blurb": "Chapter 3 of The Rust Book: type each example into the Cargo project from chapter 1. You learn Rust variables, types, functions, comments, if and loops.",
+      "links": [
+        {"label": "The Rust Book", "url": "https://doc.rust-lang.org/book/"},
+        {"label": "Rust by Example", "url": "https://doc.rust-lang.org/rust-by-example/"}
+      ],
+      "points": 20,
+      "unlock_points": 0,
+      "after": "rust-guessing-game",
+      "folder": "rust-book",
+      "template": "rust-hello",
+      "setup": [
+        {"kind": "require_tool", "tool": "cargo", "check": ["cargo", "--version"], "install_note": "Install Rust with rustup: https://rustup.rs"},
+        {"kind": "scaffold"}
+      ],
+      "run_command": "cargo run",
+      "open_file": "src/main.rs",
+      "reading": [
+        {"source": "rust-book", "from": "ch03-00-common-programming-concepts", "to": "ch03-05-control-flow"}
+      ],
+      "built": {"title": "Square numbers", "kind": "program", "summary": "A Cargo project with every example from chapter 3 and your own square-numbers program."},
+      "extras": [
+        {"id": "temperatures", "after_step": 3, "kind": "bonus", "title": "Temperatures both ways", "text": "Chapter 3 ends with this idea: convert temperatures between Fahrenheit and Celsius. Write it as a function and print a small table from 0 to 100 degrees.", "read": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#looping-through-a-collection-with-for"},
+        {"id": "fibonacci", "after_step": 4, "kind": "idea", "title": "The nth Fibonacci number", "text": "A program that prints the nth Fibonacci number needs a loop, two mut variables and a function, and chapter 3 covers all three."}
+      ],
+      "steps": [
+        {"text": "3 Common Programming Concepts and 3.1 Variables and Mutability: read both. Skip the book's `cargo new` commands: this folder is the Cargo project from chapter 1. Type each example into src/main.rs and press Run.", "read": "https://doc.rust-lang.org/book/ch03-00-common-programming-concepts.html", "read_to": "ch03-01-variables-and-mutability", "check": {"argv": ["cargo", "run", "--quiet"], "timeout_secs": 180, "expect": {"stdout_has": ["The value of x is: 6"]}, "hint": "Type the first example of chapter 3.1, Variables and Mutability, into fn main: x starts at 5, is marked mut, changes to 6, and is printed each time."}},
+        {"text": "Still in 3.1 Variables and Mutability: remove `mut` from a variable that changes and press Run. Read the compiler error: Rust only lets a value change when you mark it `mut`.", "read": "https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html", "check": {"argv": ["cargo", "run", "--quiet"], "timeout_secs": 180, "expect": {"exit": "failure", "output_has": ["cannot assign twice to immutable variable"]}, "hint": "Take the chapter 3.1 example that changes x and remove the word mut from the line that creates x. The build should then stop with an error about assigning twice.", "label": "Rust refuses to build it"}},
+        {"text": "3.2 Data Types, 3.3 Functions, 3.4 Comments and 3.5 Control Flow: work through them in order the same way, typing each example and pressing Run.", "read": "https://doc.rust-lang.org/book/ch03-02-data-types.html", "read_to": "ch03-05-control-flow"},
+        {"text": "Write one small program of your own in src/main.rs: a loop that prints the first ten square numbers, one per line (1, 4, 9 … 100). 3.5 Control Flow shows loops over a range of numbers.", "read": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#looping-through-a-collection-with-for", "check": {"argv": ["cargo", "run", "--quiet"], "timeout_secs": 180, "expect": {"exit": "success", "stdout_lines": ["1", "4", "9", "16", "25", "36", "49", "64", "81", "100"]}, "hint": "Find the first line under What you got that differs from Expected, then work out which part of your loop makes that line. Chapter 3.5, Looping Through a Collection with for, shows loops over a range of numbers.", "label": "The first ten square numbers, one per line"}},
+        {"text": "Finished: chapter 3 is typed out and your own program runs without errors."}
       ]
     },
     {
@@ -646,7 +680,7 @@
         {"text": "Make a function App that returns that <h1>, and render <App /> instead. The page updates a moment after you stop typing, without a reload."},
         {"text": "Read Describing the UI in Learn React, then add a second component and use it twice inside App."},
         {"text": "Add a button that counts clicks with useState, following Adding Interactivity in Learn React. useState keeps a value between redraws."},
-        {"text": "Follow the Tutorial: Tic-Tac-Toe page below in this project, typing the code instead of pasting it.", "read": "https://react.dev/learn/tutorial-tic-tac-toe"},
+        {"text": "Follow Tutorial: Tic-Tac-Toe below in this project, typing the code instead of pasting it. react.dev lists it before Learn React; here it comes after the two chapters, so its components and state are familiar.", "read": "https://react.dev/learn/tutorial-tic-tac-toe"},
         {"text": "Finished: the tic-tac-toe board works in your browser and you can say what each component does."}
       ]
     },
@@ -717,7 +751,7 @@
       "run_command": "ssh bandit0@bandit.labs.overthewire.org -p 2220",
       "open_file": "notes.md",
       "reading": [
-        {"source": "bandit", "from": "bandit0", "to": "bandit10"}
+        {"source": "bandit", "from": "index", "to": "bandit10"}
       ],
       "built": {"title": "Bandit, levels 0 to 10", "kind": "notes", "summary": "Ten Bandit levels cleared over SSH, with each password and the command that found it in your notes."},
       "extras": [
@@ -725,7 +759,7 @@
         {"id": "picoctf-open", "after_step": 5, "kind": "activity", "activity": "picoctf", "title": "picoCTF practice", "text": "Beginner puzzles where the answer is a hidden flag. The shell skills from Bandit carry over."}
       ],
       "steps": [
-        {"text": "Read Bandit level 0 below. SSH (a secure remote terminal) lets you log in to their server from this terminal.", "read": "https://overthewire.org/wargames/bandit/bandit0.html"},
+        {"text": "Read the Bandit page, then Level 0 below. The Bandit page says how the levels work and what to try when stuck. SSH (a secure remote terminal) lets you log in to their server from this terminal.", "read": "https://overthewire.org/wargames/bandit/", "read_to": "bandit0"},
         {"text": "Press Run to connect as bandit0. Type yes if it asks about the host key, then type the password bandit0."},
         {"text": "You are now in a shell on their server. List the files here.", "command": "ls"},
         {"text": "Show the readme file. The text inside is the password for level 1. Copy it into notes.md.", "command": "cat readme"},
@@ -1940,7 +1974,7 @@
       ],
       "built": {"summary": "Notes on the words and steps of an open source contribution, from a fork to a merged pull request."},
       "steps": [
-        {"text": "Open How to Contribute to Open Source below. Read the parts on why people contribute and on how a contribution works, from finding a project to opening a pull request.", "read": "https://opensource.guide/how-to-contribute/"},
+        {"text": "Open How to Contribute to Open Source below and read it from the top: why people contribute, what a contribution is, how to find a project and send one, and what happens after.", "read": "https://opensource.guide/how-to-contribute/"},
         {"text": "In notes.md under Words to know, write one line each, in your own words, for: fork, clone, branch, commit, pull request, maintainer, issue and CONTRIBUTING. The guide explains each one."},
         {"text": "Under What maintainers expect, write what the guide says a maintainer (a person who looks after the project and decides what goes in) checks before merging a pull request."},
         {"text": "Read the Before you contribute box at the top of the Open source page."},
@@ -1974,8 +2008,8 @@
       "steps": [
         {"text": "Open Learn Git Branching below. It runs in the browser, so there is nothing to install. You type commands in the box on the left and the drawing of commits next to it changes.", "read": "https://learngitbranching.js.org/"},
         {"text": "On the Main tab, do the Introduction Sequence levels 1 to 4: commit (a saved snapshot of your files), branch (a name for a line of commits), merge and rebase."},
-        {"text": "Still on Main, do Ramping Up levels 1 and 2: HEAD (the commit you are on now) and relative refs such as main^ (the commit before main)."},
-        {"text": "Open the Remote tab and do Push & Pull levels 1 to 6: clone, fetch, pull and push. A remote (another copy of the repository, such as one on GitHub) is where you send and get commits."},
+        {"text": "Still on Main, do Ramping Up levels 1 and 2: HEAD (the commit you are on now) and relative refs such as main^ (the commit before main). Levels 3 and 4 and the later Main sequences are optional: the git steps here do not need them."},
+        {"text": "Open the Remote tab and do Push & Pull levels 1 to 6: clone, fetch, pull and push. A remote (another copy of the repository, such as one on GitHub) is where you send and get commits. Levels 7 and 8 are optional."},
         {"text": "In notes.md under Words to know, write each command you used with one line on what it does: git commit, git branch, git checkout, git merge, git rebase, git fetch, git pull and git push."},
         {"text": "Hobby Hub's steps use git switch instead of git checkout for branches. They do the same job: git switch <branch> is git checkout <branch>, and git switch -c <branch> is git checkout -b <branch>."},
         {"text": "Finished: you have done Introduction Sequence 1-4, Ramping Up 1-2 and Push & Pull 1-6, and notes.md lists their commands."}
@@ -2426,9 +2460,9 @@
       "built": {"summary": "Notes on how a real contribution goes, matched to the steps you practise on tinyquery."},
       "steps": [
         {"text": "Open the course below. It is free and each video is a few minutes long. Watch it before or alongside Practice contribution.", "read": "https://egghead.io/courses/how-to-contribute-to-an-open-source-project-on-github"},
-        {"text": "Watch the videos on finding a project, reading its CONTRIBUTING file and asking on an issue before you start work."},
-        {"text": "Watch the videos on forking, cloning, branching, committing, pushing and opening the pull request."},
-        {"text": "Watch the videos on answering review and keeping your fork up to date with upstream (the original project you forked)."},
+        {"text": "Watch lessons 1 to 6 in order. Lessons 1 to 5 cover a GitHub account, installing git and SSH keys: skim what you have already. Lesson 6 shows how to find out how a project wants contributions."},
+        {"text": "Watch lessons 7 to 9: forking and cloning, setting the project up on your computer, and opening the pull request."},
+        {"text": "Watch lessons 10 to 14: working through review, updating the pull request, rebasing it on upstream (the original project you forked), squashing commits and getting it merged."},
         {"text": "In notes.md under What maintainers expect, write each step he shows that you also do in tinyquery, in the order he does them."},
         {"text": "Finished: you have watched every video and notes.md lists the steps he shares with tinyquery."}
       ]
@@ -2457,9 +2491,9 @@
       "built": {"summary": "A merge conflict resolved in GitHub's web editor on a pull request."},
       "steps": [
         {"text": "Open Resolve merge conflicts below and press its green start button. Mona writes each step in the repository's issues.", "read": "https://github.com/skills/resolve-merge-conflicts"},
-        {"text": "Open the pull request it makes. GitHub says it has conflicts that must be resolved before merging."},
-        {"text": "Press Resolve conflicts. The web editor shows the same markers as in Fix a merge conflict: your side, a line of equals signs, then the other side."},
-        {"text": "Edit the file so it keeps what both sides need, delete the marker lines, press Mark as resolved, then Commit merge."},
+        {"text": "Course step 1: open a pull request from my-resume into main, as Mona's first step says. GitHub says it has conflicts that must be resolved before merging."},
+        {"text": "Course step 2: press Resolve conflicts. The web editor shows the same markers as in Fix a merge conflict: your side, a line of equals signs, then the other side."},
+        {"text": "Edit the file so it keeps what both sides need, delete the marker lines, press Mark as resolved, then Commit merge. Course step 3: merge the pull request."},
         {"text": "In notes.md under Words to know, write one line on when you would fix a conflict on the website and when in your own terminal."},
         {"text": "Finished: the course repository says you completed the course."}
       ]
@@ -2520,9 +2554,9 @@
       "built": {"summary": "A pull request reviewed from the maintainer's side: line comments, a suggestion applied and a merge."},
       "steps": [
         {"text": "Open Review pull requests below and press its green start button. Mona writes each step in the repository's issues.", "read": "https://github.com/skills/review-pull-requests"},
-        {"text": "Open the pull request the way Mona's first step says and assign yourself. On its Files changed tab, leave a comment on one line by pressing the plus sign next to it."},
-        {"text": "Write a suggestion (a proposed change the author can accept with one click) on another line."},
-        {"text": "Submit the review as Comment: GitHub does not let you approve or request changes on your own pull request. Then press Commit suggestion to apply your suggestion, and merge the pull request."},
+        {"text": "Course steps 1 and 2: open the pull request the way Mona's first step says, then assign yourself."},
+        {"text": "Course step 3: on the Files changed tab, press Submit review and submit it as Comment. GitHub does not let you approve or request changes on your own pull request."},
+        {"text": "Course step 4: press the plus sign next to the changed line and add a suggestion (a proposed change the author can accept with one click), then press Apply suggestion and commit it. Course step 5: merge the pull request."},
         {"text": "In notes.md under What maintainers expect, write what made Maya's comments in tinyquery easy or hard to act on, now that you have written some."},
         {"text": "Finished: the course repository says you completed the course."}
       ]

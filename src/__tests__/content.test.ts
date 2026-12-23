@@ -85,12 +85,12 @@ describe("bundled course content", () => {
     expect(checked).toBeGreaterThanOrEqual(15);
   });
 
-  it("the Rust Book activity reads Hello, Cargo and Variables and Mutability", () => {
-    const rust = catalog.activities.find((a) => a.id === "rust-book")!;
-    const pages = rust.steps.map((s) => s.read && resolveCourseUrl(index, s.read)?.page).filter(Boolean);
-    expect(pages).toContain("ch01-03-hello-cargo");
-    expect(pages).toContain("ch03-01-variables-and-mutability");
-    expect(pages[0]).toBe("ch01-03-hello-cargo");
+  it("the Rust Book activities read chapter 1, then chapter 3", () => {
+    const pages = (id: string) =>
+      catalog.activities.find((a) => a.id === id)!.steps.map((s) => s.read && resolveCourseUrl(index, s.read)?.page).filter(Boolean);
+    expect(pages("rust-book")).toEqual(["ch01-00-getting-started", "ch01-02-hello-world", "ch01-03-hello-cargo"]);
+    expect(pages("rust-book-ch3")[0]).toBe("ch03-00-common-programming-concepts");
+    expect(pages("rust-book-ch3")).toContain("ch03-01-variables-and-mutability");
   });
 
   it("the browser-only hosts match the Rust list", () => {

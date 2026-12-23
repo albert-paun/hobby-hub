@@ -47,8 +47,8 @@ describe("what finishing opens", () => {
     const view: ProgressView = { progress: { ...progressView().progress, completed: [] }, points: 0, unlocked: empty.unlocked };
     const n2t = catalog.activities.find((a) => a.id === "n2t-01-logic")!;
     expect(opensOnFinish(n2t, catalog, view)[0].id).toBe("n2t-02-arithmetic");
-    // Finishing the guessing game first, with nothing else finished, opens nothing.
-    expect(opensOnFinish(catalog.activities.find((a) => a.id === "rust-guessing-game")!, catalog, view)).toEqual([]);
+    // Finishing the guessing game (chapter 2) opens chapter 3; its 20 points open nothing else.
+    expect(opensOnFinish(catalog.activities.find((a) => a.id === "rust-guessing-game")!, catalog, view).map((a) => a.id)).toEqual(["rust-book-ch3"]);
   });
   it("opens by points and by the activity before, in the fixture catalog too", () => {
     const view = progressView({ completed: [] }, 0);
