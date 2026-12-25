@@ -299,6 +299,15 @@ use trpl::Either;
 
 // --snip--
 
+async fn timeout<F: Future>(
+    future_to_try: F,
+    max_time: Duration,
+) -> Result<F::Output, Duration> {
+    match trpl::select(future_to_try, trpl::sleep(max_time)).await {
+        Either::Left(output) => Ok(output),
+        Either::Right(_) => Err(max_time),
+    }
+}
 ```
 
 **Listing 17-20**: Defining `timeout` with `select` and `sleep`

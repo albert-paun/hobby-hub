@@ -82,6 +82,14 @@ fn main() {
     let (query, file_path) = parse_config(&args);
 
     // --snip--
+}
+
+fn parse_config(args: &[String]) -> (&str, &str) {
+    let query = &args[1];
+    let file_path = &args[2];
+
+    (query, file_path)
+}
 ```
 
 **Listing 12-5**: Extracting a `parse_config` function from `main`
@@ -134,6 +142,19 @@ fn main() {
         .expect("Should have been able to read the file");
 
     // --snip--
+}
+
+struct Config {
+    query: String,
+    file_path: String,
+}
+
+fn parse_config(args: &[String]) -> Config {
+    let query = args[1].clone();
+    let file_path = args[2].clone();
+
+    Config { query, file_path }
+}
 ```
 
 **Listing 12-6**: Refactoring `parse_config` to return an instance of a `Config` struct
@@ -203,6 +224,20 @@ fn main() {
     let args: Vec<String> = env::args().collect();
 
     let config = Config::new(&args);
+
+    // --snip--
+}
+
+// --snip--
+
+impl Config {
+    fn new(args: &[String]) -> Config {
+        let query = args[1].clone();
+        let file_path = args[2].clone();
+
+        Config { query, file_path }
+    }
+}
 ```
 
 **Listing 12-7**: Changing `parse_config` into `Config::new`
@@ -423,6 +458,20 @@ function.
 fn main() {
     // --snip--
 
+    println!("Searching for {}", config.query);
+    println!("In file {}", config.file_path);
+
+    run(config);
+}
+
+fn run(config: Config) {
+    let contents = fs::read_to_string(config.file_path)
+        .expect("Should have been able to read the file");
+
+    println!("With text:\n{contents}");
+}
+
+// --snip--
 ```
 
 **Listing 12-11**: Extracting a `run` function containing the rest of the program logic
@@ -452,6 +501,13 @@ use std::error::Error;
 
 // --snip--
 
+fn run(config: Config) -> Result<(), Box<dyn Error>> {
+    let contents = fs::read_to_string(config.file_path)?;
+
+    println!("With text:\n{contents}");
+
+    Ok(())
+}
 ```
 
 **Listing 12-12**: Changing the `run` function to return `Result`
@@ -534,6 +590,14 @@ with `Config::build` in Listing 12-10, but with a slight difference:
 fn main() {
     // --snip--
 
+    println!("Searching for {}", config.query);
+    println!("In file {}", config.file_path);
+
+    if let Err(e) = run(config) {
+        println!("Application error: {e}");
+        process::exit(1);
+    }
+}
 ```
 
 We use `if let` rather than `unwrap_or_else` to check whether `run` returns an
@@ -588,6 +652,19 @@ use minigrep::search;
 
 fn main() {
     // --snip--
+}
+
+// --snip--
+
+fn run(config: Config) -> Result<(), Box<dyn Error>> {
+    let contents = fs::read_to_string(config.file_path)?;
+
+    for line in search(&config.query, &contents) {
+        println!("{line}");
+    }
+
+    Ok(())
+}
 ```
 
 **Listing 12-14**: Using the `minigrep` library crate’s `search` function in *src/main.rs*

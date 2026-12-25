@@ -277,17 +277,22 @@ def take_include(path, spec):
     if spec:
         parts = spec.split(":")
         if len(parts) == 1 and not parts[0].isdigit() and parts[0]:
+            # mdBook joins every region with this name, in file order: a listing can
+            # show its start, skip the middle ("// --snip--"), then show its end.
             name = parts[0]
-            start = next(
-                (i for i, l in enumerate(lines)
-                 if re.search(rf"ANCHOR:\s*{re.escape(name)}\b", l)), None)
-            if start is None:
+            open_re = re.compile(rf"ANCHOR:\s*{re.escape(name)}\b")
+            close_re = re.compile(rf"ANCHOR_END:\s*{re.escape(name)}\b")
+            kept, inside, found = [], False, False
+            for l in lines:
+                if close_re.search(l):
+                    inside = False
+                elif open_re.search(l):
+                    inside, found = True, True
+                elif inside:
+                    kept.append(l)
+            if not found:
                 fail(f"anchor {name} not found in {path}")
-            end = next(
-                (i for i, l in enumerate(lines)
-                 if i > start and re.search(rf"ANCHOR_END:\s*{re.escape(name)}\b", l)),
-                len(lines))
-            lines = lines[start + 1:end]
+            lines = kept
         elif len(parts) == 1 and parts[0].isdigit():
             n = int(parts[0])
             lines = lines[n - 1:n]

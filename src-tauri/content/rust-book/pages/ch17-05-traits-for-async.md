@@ -142,6 +142,12 @@ and calls the `trpl::join_all` function instead, which won’t compile yet.
 ```rust
         let tx_fut = async move {
             // --snip--
+        };
+
+        let futures: Vec<Box<dyn Future<Output = ()>>> =
+            vec![Box::new(tx1_fut), Box::new(rx_fut), Box::new(tx_fut)];
+
+        trpl::join_all(futures).await;
 ```
 
 **Listing 17-23**: Awaiting futures in a collection
@@ -415,6 +421,20 @@ use std::pin::{Pin, pin};
 
 // --snip--
 
+        let tx1_fut = pin!(async move {
+            // --snip--
+        });
+
+        let rx_fut = pin!(async {
+            // --snip--
+        });
+
+        let tx_fut = pin!(async move {
+            // --snip--
+        });
+
+        let futures: Vec<Pin<&mut dyn Future<Output = ()>>> =
+            vec![tx1_fut, rx_fut, tx_fut];
 ```
 
 **Listing 17-24**: Pinning the futures to enable moving them into the vector

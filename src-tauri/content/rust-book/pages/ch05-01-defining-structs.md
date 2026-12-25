@@ -154,6 +154,14 @@ otherwise use the same values from `user1` that we created in Listing 5-2.
 ```rust
 fn main() {
     // --snip--
+
+    let user2 = User {
+        active: user1.active,
+        username: user1.username,
+        email: String::from("another@example.com"),
+        sign_in_count: user1.sign_in_count,
+    };
+}
 ```
 
 **Listing 5-6**: Creating a new `User` instance using all but one of the values from `user1`
@@ -167,6 +175,12 @@ explicitly set should have the same value as the fields in the given instance.
 ```rust
 fn main() {
     // --snip--
+
+    let user2 = User {
+        email: String::from("another@example.com"),
+        ..user1
+    };
+}
 ```
 
 **Listing 5-7**: Using struct update syntax to set a new `email` value for a `User` instance but to use the rest of the values from `user1`

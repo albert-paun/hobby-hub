@@ -347,6 +347,10 @@ mod tests {
     #[test]
     fn it_sends_an_over_75_percent_warning_message() {
         // --snip--
+
+        assert_eq!(mock_messenger.sent_messages.borrow().len(), 1);
+    }
+}
 ```
 
 **Listing 15-22**: Using `RefCell<T>` to mutate an inner value while the outer value is considered immutable

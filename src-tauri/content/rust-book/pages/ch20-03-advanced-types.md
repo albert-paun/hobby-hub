@@ -92,6 +92,7 @@ code like that in Listing 20-25.
 
     fn returns_long_type() -> Box<dyn Fn() + Send + 'static> {
         // --snip--
+    }
 ```
 
 **Listing 20-25**: Using a long type in many places
@@ -111,6 +112,7 @@ can replace all uses of the type with the shorter alias `Thunk`.
 
     fn returns_long_type() -> Thunk {
         // --snip--
+    }
 ```
 
 **Listing 20-26**: Introducing a type alias, `Thunk`, to reduce repetition
@@ -178,6 +180,7 @@ return. Here is an example:
 ```rust
 fn bar() -> ! {
     // --snip--
+}
 ```
 
 This code is read as “the function `bar` returns never.” Functions that return

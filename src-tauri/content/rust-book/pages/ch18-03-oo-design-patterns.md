@@ -171,6 +171,10 @@ Post` block.
 ```rust
 impl Post {
     // --snip--
+    pub fn add_text(&mut self, text: &str) {
+        self.content.push_str(text);
+    }
+}
 ```
 
 **Listing 18-13**: Implementing the `add_text` method to add text to a post’s `content`
@@ -204,6 +208,10 @@ implementation.
 ```rust
 impl Post {
     // --snip--
+    pub fn content(&self) -> &str {
+        ""
+    }
+}
 ```
 
 **Listing 18-14**: Adding a placeholder implementation for the `content` method on `Post` that always returns an empty string slice
@@ -226,6 +234,32 @@ change its state from `Draft` to `PendingReview`. Listing 18-15 shows this code.
 ```rust
 impl Post {
     // --snip--
+    pub fn request_review(&mut self) {
+        if let Some(s) = self.state.take() {
+            self.state = Some(s.request_review())
+        }
+    }
+}
+
+trait State {
+    fn request_review(self: Box<Self>) -> Box<dyn State>;
+}
+
+struct Draft {}
+
+impl State for Draft {
+    fn request_review(self: Box<Self>) -> Box<dyn State> {
+        Box::new(PendingReview {})
+    }
+}
+
+struct PendingReview {}
+
+impl State for PendingReview {
+    fn request_review(self: Box<Self>) -> Box<dyn State> {
+        self
+    }
+}
 ```
 
 **Listing 18-15**: Implementing `request_review` methods on `Post` and the `State` trait
@@ -288,6 +322,47 @@ state is approved, as shown in Listing 18-16.
 ```rust
 impl Post {
     // --snip--
+    pub fn approve(&mut self) {
+        if let Some(s) = self.state.take() {
+            self.state = Some(s.approve())
+        }
+    }
+}
+
+trait State {
+    fn request_review(self: Box<Self>) -> Box<dyn State>;
+    fn approve(self: Box<Self>) -> Box<dyn State>;
+}
+
+struct Draft {}
+
+impl State for Draft {
+    // --snip--
+    fn approve(self: Box<Self>) -> Box<dyn State> {
+        self
+    }
+}
+
+struct PendingReview {}
+
+impl State for PendingReview {
+    // --snip--
+    fn approve(self: Box<Self>) -> Box<dyn State> {
+        Box::new(Published {})
+    }
+}
+
+struct Published {}
+
+impl State for Published {
+    fn request_review(self: Box<Self>) -> Box<dyn State> {
+        self
+    }
+
+    fn approve(self: Box<Self>) -> Box<dyn State> {
+        self
+    }
+}
 ```
 
 **Listing 18-16**: Implementing the `approve` method on `Post` and the `State` trait
@@ -315,6 +390,11 @@ as shown in Listing 18-17.
 ```rust
 impl Post {
     // --snip--
+    pub fn content(&self) -> &str {
+        self.state.as_ref().unwrap().content(self)
+    }
+    // --snip--
+}
 ```
 
 **Listing 18-17**: Updating the `content` method on `Post` to delegate to a `content` method on `State`
@@ -350,6 +430,20 @@ have, as shown in Listing 18-18.
 ```rust
 trait State {
     // --snip--
+    fn content<'a>(&self, post: &'a Post) -> &'a str {
+        ""
+    }
+}
+
+// --snip--
+struct Published {}
+
+impl State for Published {
+    // --snip--
+    fn content<'a>(&self, post: &'a Post) -> &'a str {
+        &post.content
+    }
+}
 ```
 
 **Listing 18-18**: Adding the `content` method to the `State` trait
@@ -462,6 +556,7 @@ fn main() {
 
     post.add_text("I ate a salad for lunch today");
     assert_eq!("", post.content());
+}
 ```
 
 We still enable the creation of new posts in the draft state using `Post::new`
@@ -540,6 +635,24 @@ shown in Listing 18-20.
 ```rust
 impl DraftPost {
     // --snip--
+    pub fn request_review(self) -> PendingReviewPost {
+        PendingReviewPost {
+            content: self.content,
+        }
+    }
+}
+
+pub struct PendingReviewPost {
+    content: String,
+}
+
+impl PendingReviewPost {
+    pub fn approve(self) -> Post {
+        Post {
+            content: self.content,
+        }
+    }
+}
 ```
 
 **Listing 18-20**: A `PendingReviewPost` that gets created by calling `request_review` on `DraftPost` and an `approve` method that turns a `PendingReviewPost` into a published `Post`

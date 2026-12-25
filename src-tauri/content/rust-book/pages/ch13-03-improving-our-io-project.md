@@ -73,6 +73,7 @@ fn main() {
     });
 
     // --snip--
+}
 ```
 
 We’ll first change the start of the `main` function that we had in Listing
@@ -91,6 +92,7 @@ fn main() {
     });
 
     // --snip--
+}
 ```
 
 **Listing 13-18**: Passing the return value of `env::args` to `Config::build`

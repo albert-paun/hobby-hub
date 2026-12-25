@@ -672,6 +672,15 @@ use rand::Rng;
 
 fn main() {
     // --snip--
+
+    println!("You guessed: {guess}");
+
+    match guess.cmp(&secret_number) {
+        Ordering::Less => println!("Too small!"),
+        Ordering::Greater => println!("Too big!"),
+        Ordering::Equal => println!("You win!"),
+    }
+}
 ```
 
 **Listing 2-4**: Handling the possible return values of comparing two numbers
@@ -883,6 +892,13 @@ more chances at guessing the number:
 
         // --snip--
 
+        match guess.cmp(&secret_number) {
+            Ordering::Less => println!("Too small!"),
+            Ordering::Greater => println!("Too big!"),
+            Ordering::Equal => println!("You win!"),
+        }
+    }
+}
 ```
 
 As you can see, we’ve moved everything from the guess input prompt onward into

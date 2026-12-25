@@ -226,6 +226,8 @@ pub mod utils {
     /// a secondary color.
     pub fn mix(c1: PrimaryColor, c2: PrimaryColor) -> SecondaryColor {
         // --snip--
+    }
+}
 ```
 
 **Listing 14-3**: An `art` library with items organized into `kinds` and `utils` modules
@@ -288,6 +290,11 @@ pub use self::utils::mix;
 
 pub mod kinds {
     // --snip--
+}
+
+pub mod utils {
+    // --snip--
+}
 ```
 
 **Listing 14-5**: Adding `pub use` statements to re-export items
@@ -313,6 +320,7 @@ use art::mix;
 
 fn main() {
     // --snip--
+}
 ```
 
 **Listing 14-6**: A program using the re-exported items from the `art` crate

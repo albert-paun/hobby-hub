@@ -48,6 +48,12 @@ fn main() {
 
     let result = largest_i32(&number_list);
     println!("The largest number is {result}");
+
+    let char_list = vec!['y', 'm', 'a', 'q'];
+
+    let result = largest_char(&char_list);
+    println!("The largest char is {result}");
+}
 ```
 
 **Listing 10-4**: Two functions that differ only in their names and in the types in their signatures

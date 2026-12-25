@@ -166,6 +166,11 @@ use std::io;
 
 fn function1() -> fmt::Result {
     // --snip--
+}
+
+fn function2() -> io::Result<()> {
+    // --snip--
+}
 ```
 
 **Listing 7-15**: Bringing two types with the same name into the same scope requires using their parent modules.
@@ -190,6 +195,11 @@ use std::io::Result as IoResult;
 
 fn function1() -> Result {
     // --snip--
+}
+
+fn function2() -> IoResult<()> {
+    // --snip--
+}
 ```
 
 **Listing 7-16**: Renaming a type when it’s brought into scope with the `as` keyword
@@ -279,6 +289,8 @@ scope and called the `rand::thread_rng` function:
 use rand::Rng;
 
 fn main() {
+    let secret_number = rand::thread_rng().gen_range(1..=100);
+}
 ```
 
 Members of the Rust community have made many packages available at

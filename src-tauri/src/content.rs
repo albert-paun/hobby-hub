@@ -265,6 +265,22 @@ mod tests {
     }
 
     #[test]
+    fn listings_keep_every_region_of_a_repeated_anchor() {
+        // Listing 2-4 shows its start, "// --snip--", then its end, using two
+        // regions with the same anchor name. Both must be in the page.
+        let game = page("rust-book", "ch02-00-guessing-game-tutorial").unwrap();
+        let at = game.find("**Listing 2-4**").unwrap();
+        let listing = &game[..at];
+        let code = &listing[listing.rfind("```rust").unwrap()..];
+        assert!(code.contains("use std::cmp::Ordering;"), "{code}");
+        assert!(code.contains("// --snip--"), "{code}");
+        assert!(
+            code.contains("Ordering::Equal => println!(\"You win!\")"),
+            "{code}"
+        );
+    }
+
+    #[test]
     fn paths_outside_the_contents_are_refused() {
         for bad in [
             "../Cargo",

@@ -185,6 +185,21 @@ use minigrep::{search, search_case_insensitive};
 
 // --snip--
 
+fn run(config: Config) -> Result<(), Box<dyn Error>> {
+    let contents = fs::read_to_string(config.file_path)?;
+
+    let results = if config.ignore_case {
+        search_case_insensitive(&config.query, &contents)
+    } else {
+        search(&config.query, &contents)
+    };
+
+    for line in results {
+        println!("{line}");
+    }
+
+    Ok(())
+}
 ```
 
 **Listing 12-22**: Calling either `search` or `search_case_insensitive` based on the value in `config.ignore_case`

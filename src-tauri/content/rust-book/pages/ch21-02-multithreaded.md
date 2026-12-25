@@ -35,6 +35,21 @@ use std::{
     time::Duration,
 };
 // --snip--
+
+fn handle_connection(mut stream: TcpStream) {
+    // --snip--
+
+    let (status_line, filename) = match &request_line[..] {
+        "GET / HTTP/1.1" => ("HTTP/1.1 200 OK", "hello.html"),
+        "GET /sleep HTTP/1.1" => {
+            thread::sleep(Duration::from_secs(5));
+            ("HTTP/1.1 200 OK", "hello.html")
+        }
+        _ => ("HTTP/1.1 404 NOT FOUND", "404.html"),
+    };
+
+    // --snip--
+}
 ```
 
 **Listing 21-10**: Simulating a slow request by sleeping for five seconds
@@ -339,6 +354,12 @@ the thread will take to execute. Let’s create an `execute` method on
 ```rust
 impl ThreadPool {
     // --snip--
+    pub fn execute<F>(&self, f: F)
+    where
+        F: FnOnce() + Send + 'static,
+    {
+    }
+}
 ```
 
 We still use the `()` after `FnOnce` because this `FnOnce` represents a closure
@@ -399,6 +420,7 @@ impl ThreadPool {
     }
 
     // --snip--
+}
 ```
 
 **Listing 21-13**: Implementing `ThreadPool::new` to panic if `size` is zero
@@ -459,6 +481,19 @@ pub struct ThreadPool {
 
 impl ThreadPool {
     // --snip--
+    pub fn new(size: usize) -> ThreadPool {
+        assert!(size > 0);
+
+        let mut threads = Vec::with_capacity(size);
+
+        for _ in 0..size {
+            // create some threads and store them in the vector
+        }
+
+        ThreadPool { threads }
+    }
+    // --snip--
+}
 ```
 
 **Listing 21-14**: Creating a vector for `ThreadPool` to hold the threads
@@ -536,6 +571,32 @@ pub struct ThreadPool {
 
 impl ThreadPool {
     // --snip--
+    pub fn new(size: usize) -> ThreadPool {
+        assert!(size > 0);
+
+        let mut workers = Vec::with_capacity(size);
+
+        for id in 0..size {
+            workers.push(Worker::new(id));
+        }
+
+        ThreadPool { workers }
+    }
+    // --snip--
+}
+
+struct Worker {
+    id: usize,
+    thread: thread::JoinHandle<()>,
+}
+
+impl Worker {
+    fn new(id: usize) -> Worker {
+        let thread = thread::spawn(|| {});
+
+        Worker { id, thread }
+    }
+}
 ```
 
 **Listing 21-15**: Modifying `ThreadPool` to hold `Worker` instances instead of holding threads directly
@@ -606,6 +667,21 @@ struct Job;
 
 impl ThreadPool {
     // --snip--
+    pub fn new(size: usize) -> ThreadPool {
+        assert!(size > 0);
+
+        let (sender, receiver) = mpsc::channel();
+
+        let mut workers = Vec::with_capacity(size);
+
+        for id in 0..size {
+            workers.push(Worker::new(id));
+        }
+
+        ThreadPool { workers, sender }
+    }
+    // --snip--
+}
 ```
 
 **Listing 21-16**: Modifying `ThreadPool` to store the sender of a channel that transmits `Job` instances
@@ -625,6 +701,33 @@ closure. The code in Listing 21-17 won’t quite compile yet.
 ```rust
 impl ThreadPool {
     // --snip--
+    pub fn new(size: usize) -> ThreadPool {
+        assert!(size > 0);
+
+        let (sender, receiver) = mpsc::channel();
+
+        let mut workers = Vec::with_capacity(size);
+
+        for id in 0..size {
+            workers.push(Worker::new(id, receiver));
+        }
+
+        ThreadPool { workers, sender }
+    }
+    // --snip--
+}
+
+// --snip--
+
+impl Worker {
+    fn new(id: usize, receiver: mpsc::Receiver<Job>) -> Worker {
+        let thread = thread::spawn(|| {
+            receiver;
+        });
+
+        Worker { id, thread }
+    }
+}
 ```
 
 **Listing 21-17**: Passing the receiver to each `Worker`
@@ -691,6 +794,34 @@ use std::{
 };
 // --snip--
 
+impl ThreadPool {
+    // --snip--
+    pub fn new(size: usize) -> ThreadPool {
+        assert!(size > 0);
+
+        let (sender, receiver) = mpsc::channel();
+
+        let receiver = Arc::new(Mutex::new(receiver));
+
+        let mut workers = Vec::with_capacity(size);
+
+        for id in 0..size {
+            workers.push(Worker::new(id, Arc::clone(&receiver)));
+        }
+
+        ThreadPool { workers, sender }
+    }
+
+    // --snip--
+}
+
+// --snip--
+
+impl Worker {
+    fn new(id: usize, receiver: Arc<Mutex<mpsc::Receiver<Job>>>) -> Worker {
+        // --snip--
+    }
+}
 ```
 
 **Listing 21-18**: Sharing the receiver among the `Worker` instances using `Arc` and `Mutex`
@@ -718,6 +849,18 @@ type Job = Box<dyn FnOnce() + Send + 'static>;
 
 impl ThreadPool {
     // --snip--
+
+    pub fn execute<F>(&self, f: F)
+    where
+        F: FnOnce() + Send + 'static,
+    {
+        let job = Box::new(f);
+
+        self.sender.send(job).unwrap();
+    }
+}
+
+// --snip--
 ```
 
 **Listing 21-19**: Creating a `Job` type alias for a `Box` that holds each closure and then sending the job down the channel
