@@ -9,7 +9,7 @@ import { addDays, durationText, eveningDate, goalFor, isWorking, sessionSteps, s
 import { milestoneText, nextMilestone, opensOnFinish } from "./milestone";
 import { fallenRecords } from "./records";
 import { distanceText, levelAt, levelFraction, skillLevel, skillsBefore, skillsNow, skillsOf } from "./skills";
-import { estimateMinutes, minutesText, resumeStep, tonightPick } from "./tonight";
+import { estimateMinutes, minutesText, resumeStep, startPartText, tonightPick } from "./tonight";
 
 /** A recap is offered on Home for this long after the session ended. */
 export const RECAP_DAYS = 7;
@@ -54,8 +54,11 @@ export interface Recap {
   record: string | null;
   /** The nearest milestone of Tonight's activity, at any distance. */
   milestone: string | null;
-  /** Tonight's resume point; null when everything open is finished. */
-  next: { activity: Activity; step: number; text: string; minutes: string } | null;
+  /**
+   * Tonight's resume point; null when everything open is finished. `start`
+   * is "start chapter 4 of The Rust Book" for a course's next part.
+   */
+  next: { activity: Activity; step: number; text: string; minutes: string; start?: string | null } | null;
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -105,7 +108,8 @@ export function buildRecap(session: Session, before: Record<string, number>, aft
   if (session.checks > 0) numbers.push({ kind: "checks", text: `${count(session.checks, "check", "checks")} passed` });
   const records = fallenRecords(j.sessions, session);
 
-  const finished = [...session.finished].reverse().find((id) => title(id));
+  // Only what is still finished: a done mark taken back since is no win.
+  const finished = [...session.finished].reverse().find((id) => title(id) && ctx.view.progress.completed.includes(id));
   const built = [...session.built]
     .reverse()
     .map((k) => j.built.find((b) => b.key === k && !b.hidden))
@@ -143,6 +147,7 @@ export function buildRecap(session: Session, before: Record<string, number>, aft
       step: at.step,
       text: cutText(a.steps[at.step - 1]?.text ?? "", 80),
       minutes: minutesText(estimateMinutes(at.step, a, ctx.learning, ctx.index, j)),
+      start: pick.kind === "next-part" ? startPartText(a, catalog) : null,
     };
   }
   return {
@@ -193,7 +198,7 @@ export function recapView(r: Recap, opts: { compact?: boolean; offer?: (() => vo
   });
   const tail: HTMLElement[] = [];
   if (r.next) {
-    const text = `Next: Step ${r.next.step} \u00b7 ${r.next.text}`;
+    const text = r.next.start ? `Next: ${r.next.start} \u00b7 ${r.next.text}` : `Next: Step ${r.next.step} \u00b7 ${r.next.text}`;
     tail.push(
       h("p", { class: "recap-milestone" }, r.milestone ?? ""),
       h("p", { class: "recap-next" }, opts.onNext ? h("button", { class: "link-btn", onclick: opts.onNext }, text) : text),

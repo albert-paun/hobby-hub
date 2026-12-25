@@ -12,7 +12,7 @@ use tauri::State;
 
 use crate::aicheck::{self, Feedback};
 use crate::books::{self, Book, GradedReader, Library, Suggestion};
-use crate::catalog::{Activity, Catalog, ExtraKind, StepCheck};
+use crate::catalog::{Activity, Catalog, ExtraKind, SetupStep, StepCheck};
 use crate::checks::{self, CheckResult};
 use crate::claude::{self, AiEvent, ClaudeEnv, ClaudeStatus};
 use crate::course::{self, CourseView};
@@ -626,6 +626,65 @@ impl AppState {
         Ok(dir)
     }
 
+    /// Whether `activity` may be set up quietly, without the dialog: a
+    /// course part other than part 1, unlocked; the part before it is set
+    /// up in the same folder, and that folder exists (computed from the
+    /// workspace, never read from the stored path); and its setup only
+    /// checks tools and copies starter files. The error names the rule.
+    pub fn check_quiet_setup(&self, activity: &Activity) -> Result<(), String> {
+        let course = activity
+            .course
+            .as_deref()
+            .and_then(|c| self.catalog.course(c))
+            .ok_or_else(|| format!("Quiet setup: {} is not a course part.", activity.title))?;
+        if course.parts.first() == Some(&activity.id) {
+            return Err(format!(
+                "Quiet setup: {} is the first part of {}.",
+                activity.title, course.title
+            ));
+        }
+        if !self.view()?.unlocked.contains(&activity.id) {
+            return Err(format!("Quiet setup: {} is locked.", activity.title));
+        }
+        let prev = activity
+            .after
+            .as_deref()
+            .and_then(|id| self.catalog.get(id))
+            .ok_or_else(|| format!("Quiet setup: {} has no part before it.", activity.title))?;
+        let prev_set_up = self
+            .progress
+            .lock()
+            .map_err(|e| e.to_string())?
+            .setup_done
+            .contains_key(&prev.id);
+        if !prev_set_up {
+            return Err(format!("Quiet setup: {} is not set up.", prev.title));
+        }
+        if prev.folder_name() != activity.folder_name() {
+            return Err(format!(
+                "Quiet setup: {} is set up in a different folder.",
+                prev.title
+            ));
+        }
+        let dir = self.workspace.activity_dir(activity.folder_name())?;
+        if !dir.is_dir() {
+            return Err(format!(
+                "Quiet setup: the folder {} is missing.",
+                activity.folder_name()
+            ));
+        }
+        if activity
+            .setup
+            .iter()
+            .any(|s| matches!(s, SetupStep::Run { .. }))
+        {
+            return Err(format!(
+                "Quiet setup: setting up {} runs commands.",
+                activity.title
+            ));
+        }
+        Ok(())
+    }
     /// An unlocked, set-up activity, its folder and step `step`'s check
     /// (1-based), from the embedded catalog.
     pub fn step_check(
@@ -1034,20 +1093,34 @@ pub async fn get_setup_plan(state: State<'_, AppState>, id: String) -> Result<Se
 }
 
 /// Runs setup off the main thread, streaming events; records the folder.
+/// `quiet` (a course part opened from the one before) is accepted only
+/// when `check_quiet_setup` allows it, and then never installs anything.
 #[tauri::command]
 pub async fn run_setup(
     state: State<'_, AppState>,
     id: String,
     on_event: Channel<SetupEvent>,
+    quiet: Option<bool>,
 ) -> Result<ProgressView, String> {
+    let quiet = quiet.unwrap_or(false);
     let activity = state.unlocked_activity(&id)?;
+    if quiet {
+        state.check_quiet_setup(&activity)?;
+    }
     let ws = state.ensure_workspace()?.clone();
     let children = state.setup_children.clone();
     let folder = tauri::async_runtime::spawn_blocking(move || {
         let send = |e: SetupEvent| {
             let _ = on_event.send(e);
         };
-        setup::run(&activity, &ws, env_path::resolved_path(), &children, &send)
+        setup::run(
+            &activity,
+            &ws,
+            env_path::resolved_path(),
+            &children,
+            &send,
+            !quiet,
+        )
     })
     .await
     .map_err(|e| e.to_string())??;
@@ -1183,6 +1256,40 @@ pub fn ai_cancel(state: State<'_, AppState>, run_id: String) {
     state.runs.cancel(&run_id);
 }
 
+/// The folder `rel` of the activity folder `folder`: inside the workspace,
+/// a folder, and inside `folder` once symlinks are resolved.
+pub fn check_folder(ws: &Workspace, folder: &Path, rel: &str) -> Result<PathBuf, String> {
+    let dir = ws.resolve_inside(folder.join(rel))?;
+    let own = folder
+        .canonicalize()
+        .map_err(|e| format!("{}: {e}", folder.display()))?;
+    if !dir.is_dir() || !dir.starts_with(&own) {
+        return Err(format!("{rel}/ is not in this activity's folder"));
+    }
+    Ok(dir)
+}
+/// Where a check runs: its `dir`, else the activity's `project_dir`, else
+/// the activity folder. A missing or escaping folder is a failed result.
+pub fn check_target(
+    ws: &Workspace,
+    activity: &Activity,
+    check: &StepCheck,
+    folder: PathBuf,
+) -> Result<PathBuf, CheckResult> {
+    let Some(rel) = check.dir.as_deref().or(activity.project_dir.as_deref()) else {
+        return Ok(folder);
+    };
+    check_folder(ws, &folder, rel).map_err(|_| CheckResult {
+        passed: false,
+        items: Vec::new(),
+        hint: Some(format!(
+            "{rel}/ is not in this activity's folder. If you deleted it, make it again as the step says."
+        )),
+        output: String::new(),
+        exit_code: None,
+        timed_out: false,
+    })
+}
 /// Runs step `step`'s check (1-based) in the activity folder; stopped with
 /// `ai_cancel(run_id)`.
 #[tauri::command]
@@ -1193,7 +1300,11 @@ pub async fn run_check(
     run_id: String,
 ) -> Result<CheckResult, String> {
     procs::check_run_id(&run_id)?;
-    let (_, folder, check) = state.step_check(&activity_id, step)?;
+    let (activity, folder, check) = state.step_check(&activity_id, step)?;
+    let folder = match check_target(&state.workspace, &activity, &check, folder) {
+        Ok(folder) => folder,
+        Err(missing) => return Ok(missing),
+    };
     let runs = state.runs.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         checks::run(
@@ -1845,7 +1956,7 @@ mod tests {
         .unwrap();
         let (a, f, c) = s.step_check("rust-book", 2).unwrap();
         assert_eq!((a.id.as_str(), f), ("rust-book", folder));
-        assert_eq!(c.argv, ["cargo", "run", "--quiet"]);
+        assert_eq!(c.argv, ["cargo", "run", "--quiet", "--bin", "playground"]);
         for step in [0, 1, 3, 99] {
             assert!(s
                 .step_check("rust-book", step)
@@ -1854,6 +1965,106 @@ mod tests {
         }
     }
 
+    #[test]
+    fn quiet_setup_needs_a_later_part_set_up_in_the_same_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = state(dir.path());
+        let quiet = |id: &str| s.check_quiet_setup(s.catalog.get(id).unwrap());
+        let complete = |ids: &[&str]| {
+            s.update(|p, _, _| {
+                p.completed.extend(ids.iter().map(|id| id.to_string()));
+                Ok(())
+            })
+            .unwrap();
+        };
+        let err = |id: &str, want: &str| {
+            let e = quiet(id).unwrap_err();
+            assert!(e.contains(want), "{id}: {e}");
+        };
+        err("node-web-server", "is not a course part");
+        err("n2t-01-logic", "is the first part of Part I: Hardware");
+        err("n2t-02-arithmetic", "is locked");
+        complete(&["n2t-01-logic"]);
+        err("n2t-02-arithmetic", "is not set up");
+        let folder = set_up(&s, "n2t-01-logic", &[]);
+        assert_eq!(quiet("n2t-02-arithmetic"), Ok(()));
+        // The folder is looked for, not taken from the stored path.
+        std::fs::remove_dir_all(&folder).unwrap();
+        err("n2t-02-arithmetic", "the folder nand2tetris is missing");
+        // Chapter 2 has its own folder, so chapter 3 needs the dialog.
+        complete(&["rust-book", "rust-guessing-game"]);
+        set_up(&s, "rust-guessing-game", &[]);
+        err("rust-book-ch3", "is set up in a different folder");
+        // Chapter 4 continues in chapter 3's folder with a scaffold only.
+        complete(&["rust-book-ch3"]);
+        err("rust-book-ch4", "is not set up");
+        set_up(&s, "rust-book-ch3", &[]);
+        assert_eq!(quiet("rust-book-ch4"), Ok(()));
+        // Chapter 7 makes its project with cargo new.
+        complete(&["rust-book-ch4", "rust-book-ch5", "rust-book-ch6"]);
+        set_up(&s, "rust-book-ch6", &[]);
+        err("rust-book-ch7", "runs commands");
+        // Project 7 downloads the course files with run steps.
+        complete(&[
+            "n2t-02-arithmetic",
+            "n2t-03-memory",
+            "n2t-04-machine-language",
+            "n2t-05-computer",
+            "n2t-06-assembler",
+        ]);
+        set_up(&s, "n2t-06-assembler", &[]);
+        err("n2t-07-vm-stack", "runs commands");
+    }
+    #[test]
+    fn checks_run_in_their_folder_and_never_outside_the_activity() {
+        let dir = tempfile::tempdir().unwrap();
+        let ws = Workspace::new(dir.path().join("HobbyHub"));
+        let folder = ws.activity_dir("rust-book").unwrap();
+        let sibling = ws.activity_dir("rust-guessing-game").unwrap();
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::create_dir_all(sibling.join("src")).unwrap();
+        let catalog = catalog::load().unwrap();
+        let mut a = catalog.get("rust-book").unwrap().clone();
+        let mut c = a.steps[1].check.clone().unwrap();
+        // No dir and no project_dir: the activity folder.
+        assert_eq!(
+            check_target(&ws, &a, &c, folder.clone()),
+            Ok(folder.clone())
+        );
+        a.project_dir = Some("minigrep".into());
+        let missing = check_target(&ws, &a, &c, folder.clone()).unwrap_err();
+        assert!(!missing.passed);
+        assert_eq!(
+            missing.hint.as_deref(),
+            Some("minigrep/ is not in this activity's folder. If you deleted it, make it again as the step says.")
+        );
+        assert_eq!((missing.output.as_str(), missing.exit_code), ("", None));
+        std::fs::create_dir_all(folder.join("minigrep")).unwrap();
+        let real = folder.canonicalize().unwrap();
+        assert_eq!(
+            check_target(&ws, &a, &c, folder.clone()),
+            Ok(real.join("minigrep"))
+        );
+        // The check's own dir wins over project_dir.
+        c.dir = Some("adder".into());
+        let e = check_target(&ws, &a, &c, folder.clone()).unwrap_err();
+        assert!(e.hint.unwrap().starts_with("adder/ is not"));
+        std::fs::create_dir_all(folder.join("adder")).unwrap();
+        assert_eq!(
+            check_target(&ws, &a, &c, folder.clone()),
+            Ok(real.join("adder"))
+        );
+        // A symlink to a sibling activity folder is not this folder.
+        std::os::unix::fs::symlink(&sibling, folder.join("other")).unwrap();
+        c.dir = Some("other".into());
+        let e = check_target(&ws, &a, &c, folder.clone()).unwrap_err();
+        assert!(e
+            .hint
+            .unwrap()
+            .starts_with("other/ is not in this activity's folder"));
+        assert!(check_folder(&ws, &folder, "other/src").is_err());
+        assert!(check_folder(&ws, &folder, "adder").is_ok());
+    }
     #[test]
     fn corrupt_progress_is_moved_aside() {
         let dir = tempfile::tempdir().unwrap();

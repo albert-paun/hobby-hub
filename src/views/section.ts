@@ -1,6 +1,8 @@
-import { api, PROGRESS_EVENT, type ExtraNotice, type Notice, type SectionId } from "../api";
+import { api, PROGRESS_EVENT, type Activity, type ExtraNotice, type Notice, type ProgressView, type SectionId } from "../api";
 import { activityCard } from "../components/activityCard";
+import { courseCard } from "../components/courseCard";
 import { fillBar } from "../components/progressBar";
+import { courseView, entries, entryMatches, entryStatus, MAX_QUERY, type Entry, type EntryStatus } from "../courses";
 import { setText, trackKey, trackProgress } from "../motivation/milestone";
 import { courseProgress, learning, loadContentIndex } from "../learning";
 import { clear, h } from "../ui/dom";
@@ -38,7 +40,30 @@ export function noticeBox(notice: Notice | null | undefined, extras: ExtraNotice
   );
 }
 
-/** Shared renderer for every activity section: an optional notice, then cards grouped by track. */
+/** Sections with at least this many entries (courses and singles) get the filter row. */
+export const FILTER_MIN_ENTRIES = 10;
+type StatusFilter = "all" | EntryStatus;
+interface FilterState {
+  query: string;
+  status: StatusFilter;
+}
+const STATUSES: { id: StatusFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "in-progress", label: "In progress" },
+  { id: "not-started", label: "Not started" },
+  { id: "finished", label: "Finished" },
+];
+/** Per section, for the app session only: a restart resets it, so an old filter never hides anything. */
+const filters = new Map<SectionId, FilterState>();
+export function resetFiltersForTests(): void {
+  filters.clear();
+}
+const entryTrack = (e: Entry) => (e.kind === "course" ? e.course.track : e.activity.track);
+const entryUnlocked = (e: Entry, view: ProgressView) => {
+  const first = e.kind === "course" ? e.parts[0] : e.activity;
+  return !!first && view.unlocked.includes(first.id);
+};
+/** Shared renderer for every activity section: an optional notice, the filter row, then courses and singles by track. */
 export async function renderSection(root: HTMLElement, section: SectionId): Promise<void> {
   const [catalog, initial, settings, , index] = await Promise.all([
     api.getCatalog(),
@@ -49,42 +74,132 @@ export async function renderSection(root: HTMLElement, section: SectionId): Prom
   ]);
   const extras = (settings?.local.notices ?? []).filter((n) => n.section === section);
   const info = catalog.sections.find((s) => s.id === section);
-  const activities = catalog.activities.filter((a) => a.section === section);
-  const tracks = [...new Set(activities.map((a) => a.track))];
+  const all = entries(catalog, section);
+  const tracks = [...new Set(all.map(entryTrack))];
+  const filtering = all.length >= FILTER_MIN_ENTRIES;
+  const state: FilterState = filtering ? (filters.get(section) ?? { query: "", status: "all" }) : { query: "", status: "all" };
+  if (filtering) filters.set(section, state);
   const body = h("div", { class: "tracks" });
+  const summary = h("div", { class: "filter-summary", hidden: true });
   // Course progress for activities that are set up or have learning state.
-  const progressOf = (a: (typeof activities)[number], view: typeof initial) =>
+  const progressOf = (a: Activity, view: ProgressView) =>
     a.id in view.progress.setup_done || learning.activity(a.id) ? courseProgress(a, learning.get(), index) : undefined;
-  const draw = (view: typeof initial) => {
+  let view = initial;
+  const draw = () => {
     clear(body);
+    const l = learning.get();
     const sets = trackProgress(catalog, view);
+    const active = state.query.trim() !== "" || state.status !== "all";
+    let shown = 0;
     for (const track of tracks) {
-      const set = sets.get(trackKey({ section, track }))!;
-      const label = setText(set);
+      let list = all
+        .filter((e) => entryTrack(e) === track)
+        .map((e) => ({ e, m: entryMatches(e, state.query) }))
+        .filter(({ e, m }) => m.match && (state.status === "all" || entryStatus(e, view, l) === state.status));
+      // Not started: the ones open now first, then locked ones, each in catalog order.
+      if (state.status === "not-started") list = [...list.filter(({ e }) => entryUnlocked(e, view)), ...list.filter(({ e }) => !entryUnlocked(e, view))];
+      if (list.length === 0) continue;
+      shown += list.length;
+      // The track is a set only when it holds no course; a course's own bar is the set there.
+      const set = sets.get(trackKey({ section, track }));
+      const label = set ? setText(set) : null;
       body.append(
         h(
           "section",
           { class: "track" },
-          h("h2", {}, track),
-          // The track is a set: how much of it is finished.
-          h("span", { class: "track-set" }, label),
-          fillBar(set.total > 0 ? set.finished / set.total : 0, `${track}: ${label}`),
+          // One track: the h1 already says what it is.
+          tracks.length > 1 ? h("h2", {}, track) : null,
+          set && label ? [h("span", { class: "track-set" }, label), fillBar(set.total > 0 ? set.finished / set.total : 0, `${track}: ${label}`)] : null,
           h(
             "div",
             { class: "card-grid" },
-            activities.filter((a) => a.track === track).map((a) => activityCard(a, view, catalog, progressOf(a, view))),
+            list.map(({ e, m }) =>
+              e.kind === "course"
+                ? courseCard(courseView(e.course, catalog, view, l), catalog, view, l, { match: m.part })
+                : activityCard(e.activity, view, catalog, progressOf(e.activity, view)),
+            ),
           ),
         ),
       );
     }
+    // A course counts as finished only with every part; its finished parts are on its page.
+    const emptyText = (view: ProgressView) => {
+      if (state.query.trim()) return `Nothing matches "${state.query.trim()}".`;
+      const partly = state.status === "finished" ? all.find((e) => e.kind === "course" && e.parts.some((p) => view.progress.completed.includes(p.id))) : undefined;
+      if (partly?.kind === "course") return `No finished courses yet. Finished ${partly.course.part_name}s are on each course page.`;
+      return "Nothing matches this filter.";
+    };
+    const clearButton = h("button", { class: "btn btn-quiet filter-clear", onclick: () => reset() }, "Clear");
+    summary.hidden = !active;
+    summary.replaceChildren(
+      ...(active
+        ? [
+            h(
+              "p",
+              { class: "filter-count muted", role: "status" },
+              shown === 0 ? emptyText(view) : `${shown} of ${all.length} shown`,
+            ),
+            clearButton,
+          ]
+        : []),
+    );
   };
-  draw(initial);
+  const search = h("input", {
+    type: "search",
+    class: "filter-search",
+    placeholder: "Filter courses and projects",
+    "aria-label": "Filter courses and projects",
+    maxlength: MAX_QUERY,
+    value: state.query,
+  });
+  search.addEventListener("input", () => {
+    state.query = search.value;
+    draw();
+  });
+  search.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape" || !search.value) return;
+    ev.preventDefault();
+    search.value = "";
+    state.query = "";
+    draw();
+  });
+  const segments = STATUSES.map((s) =>
+    h(
+      "button",
+      {
+        class: "segment",
+        "data-status": s.id,
+        "aria-pressed": String(state.status === s.id),
+        onclick: () => {
+          state.status = s.id;
+          drawSegments();
+          draw();
+        },
+      },
+      s.label,
+    ),
+  );
+  const drawSegments = () => {
+    for (const b of segments) b.setAttribute("aria-pressed", String(b.dataset.status === state.status));
+  };
+  const reset = () => {
+    state.query = "";
+    state.status = "all";
+    search.value = "";
+    drawSegments();
+    draw();
+  };
+  draw();
   const onProgress = (ev: Event) => {
     if (!body.isConnected) return window.removeEventListener(PROGRESS_EVENT, onProgress);
-    draw((ev as CustomEvent<typeof initial>).detail);
+    view = (ev as CustomEvent<ProgressView>).detail;
+    draw();
   };
   window.addEventListener(PROGRESS_EVENT, onProgress);
   clear(root);
   const notice = noticeBox(info?.notice, extras);
-  root.append(h("h1", {}, info?.title ?? section), ...(notice ? [notice] : []), body);
+  const filterRow = filtering
+    ? [h("div", { class: "section-filter" }, search, h("div", { class: "segmented", role: "group", "aria-label": "Show" }, segments)), summary]
+    : [];
+  root.append(h("h1", {}, info?.title ?? section), ...(notice ? [notice] : []), ...filterRow, body);
 }

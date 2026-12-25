@@ -9,7 +9,7 @@ import { errorText } from "../ui/dom";
 import { dockBadge, loadMotivationCtx, type MotivationCtx } from "./badge";
 import { addDays, DAY_START_HOUR, evenings } from "./calendar";
 import { inSentence } from "./milestone";
-import { estimateMinutes, minutesText, resumeStep, tonightPick } from "./tonight";
+import { estimateMinutes, minutesText, resumeStep, startPartText, tonightPick } from "./tonight";
 
 const DAYS = 7;
 const MAX_BODY = 200;
@@ -19,14 +19,20 @@ export function calendarDate(ms: number): string {
   const t = new Date(ms);
   return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
 }
-/** "Tonight: step 4 of a guessing game in Rust · about 15 min", or null with nothing to resume. */
+/**
+ * "Tonight: step 4 of a guessing game in Rust · about 15 min", or for a
+ * course's next part "Tonight: start chapter 7 of The Rust Book · about
+ * 20 min"; null with nothing to resume.
+ */
 export function eveningBody(ctx: MotivationCtx): string | null {
   const pick = tonightPick(ctx.catalog, ctx.view, ctx.learning);
   if (!pick) return null;
   const a = pick.activity;
   const at = resumeStep(a, ctx.learning.activities[a.id]);
   const minutes = minutesText(estimateMinutes(at.step, a, ctx.learning, ctx.index, ctx.journal));
-  return `Tonight: step ${at.step} of ${inSentence(a.title)} \u00b7 ${minutes}`.slice(0, MAX_BODY);
+  const start = pick.kind === "next-part" ? startPartText(a, ctx.catalog) : null;
+  const what = start ?? `step ${at.step} of ${inSentence(a.title)}`;
+  return `Tonight: ${what} \u00b7 ${minutes}`.slice(0, MAX_BODY);
 }
 /** The plan for `ctx`; `quitting` adds `hh.badge.now` when the badge rule holds. */
 export function planFor(ctx: MotivationCtx, quitting: boolean): EveningPlan {
@@ -43,7 +49,8 @@ export function planFor(ctx: MotivationCtx, quitting: boolean): EveningPlan {
   }
   const closed = m.dock_badge && m.badge_closed;
   const dates: string[] = [];
-  if (closed && tonightPick(ctx.catalog, ctx.view, ctx.learning)?.setUp) {
+  const pick = closed ? tonightPick(ctx.catalog, ctx.view, ctx.learning) : null;
+  if (pick && pick.kind !== "new") {
     // The next seven 04:00s after now.
     const first = new Date(ctx.now).getHours() < DAY_START_HOUR ? today : addDays(today, 1);
     for (let i = 0; i < DAYS; i++) dates.push(addDays(first, i));

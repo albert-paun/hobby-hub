@@ -40,7 +40,9 @@ export async function loadMotivationCtx(opts: { fresh: boolean }): Promise<Motiv
 /** The switch is on, a resume point waits, and today is not an evening yet. */
 export function dockBadge(ctx: Omit<MotivationCtx, "index">): boolean {
   if (!ctx.motivation.dock_badge) return false;
-  if (!tonightPick(ctx.catalog, ctx.view, ctx.learning)?.setUp) return false;
+  const pick = tonightPick(ctx.catalog, ctx.view, ctx.learning);
+  // A course's next part counts too: right after a chapter is finished the pick is the next one, not set up yet.
+  if (!pick || pick.kind === "new") return false;
   return !evenings(ctx.journal.sessions).has(eveningDate(ctx.now));
 }
 /** Milliseconds from `ms` to the next local 04:00. */

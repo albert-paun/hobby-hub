@@ -214,7 +214,10 @@ mod tests {
         let mut completed = BTreeSet::new();
         assert!(!is_unlocked(p2, 10_000, &completed));
         let reason = lock_reason(p2, &catalog, 10_000, &completed).unwrap();
-        assert!(reason.contains("when you finish Project 1"), "{reason}");
+        assert!(
+            reason.contains("when you finish Nand2Tetris, project 1"),
+            "{reason}"
+        );
         completed.insert("n2t-01-logic".to_string());
         assert!(is_unlocked(p2, 0, &completed));
         assert_eq!(lock_reason(p2, &catalog, 0, &completed), None);

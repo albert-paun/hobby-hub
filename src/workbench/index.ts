@@ -3,6 +3,7 @@
 // Monaco editor tabs, the bottom panel (Check tab and terminals) and the
 // status bar.
 import { api, type Activity, type Catalog, type CourseManifest, type ProgressView } from "../api";
+import { canQuietSetup, courseOf, partOf, partShort, partWord } from "../courses";
 import { lockLabel } from "../components/activityCard";
 import { setupDialog } from "../components/setupDialog";
 import { learning, loadContentIndex } from "../learning";
@@ -30,10 +31,25 @@ const FILES_MIN = 200;
 const FILES_MAX = 360;
 const FILES_MAX_SHARE = 0.5;
 
-const backLink = (activity: Activity, sectionTitle: string) =>
-  h("a", { class: "wb-back", href: href(activity.section) }, arrowLeft(), sectionTitle);
+/** Where the back link goes: a part's course page, else the activity's section. */
+interface Back {
+  href: string;
+  label: string;
+}
+function backOf(activity: Activity, catalog: Catalog): Back {
+  const course = courseOf(activity, catalog);
+  if (course) return { href: href(course.section, course.id), label: course.title };
+  return { href: href(activity.section), label: catalog.sections.find((s) => s.id === activity.section)?.title ?? activity.section };
+}
+const backLink = (back: Back) => h("a", { class: "wb-back", href: back.href }, arrowLeft(), back.label);
 
-export async function renderWorkbench(root: HTMLElement, id: string): Promise<void> {
+/**
+ * Opens the workbench of `id`. A part that is not set up but qualifies
+ * (canQuietSetup) is set up without the dialog; Rust has the last word,
+ * and on any error the setup dialog opens with the reason. `quiet` is
+ * false on the second pass, so a quiet setup is tried once.
+ */
+export async function renderWorkbench(root: HTMLElement, id: string, quiet = true): Promise<void> {
   disposeWorkbench();
   const [catalog, view, index] = await Promise.all([api.getCatalog(), api.getProgress(), loadContentIndex(), learning.load()]);
   const activity = catalog.activities.find((a) => a.id === id);
@@ -43,12 +59,13 @@ export async function renderWorkbench(root: HTMLElement, id: string): Promise<vo
     return;
   }
   const sectionTitle = catalog.sections.find((s) => s.id === activity.section)?.title ?? activity.section;
+  const back = backOf(activity, catalog);
   if (!view.unlocked.includes(id)) {
     root.append(
       h(
         "div",
         { class: "wb-message" },
-        backLink(activity, sectionTitle),
+        backLink(back),
         h("h1", {}, activity.title),
         h("p", { class: "lock" }, lock(), lockLabel(activity, catalog, view)),
       ),
@@ -56,7 +73,28 @@ export async function renderWorkbench(root: HTMLElement, id: string): Promise<vo
     return;
   }
   if (!(id in view.progress.setup_done)) {
-    root.append(await setupDialog(activity, () => void renderWorkbench(root, id), sectionTitle));
+    let note: string | null = null;
+    if (quiet && canQuietSetup(activity, catalog, view)) {
+      const message = h(
+        "div",
+        { class: "wb-message" },
+        backLink(back),
+        h("h1", {}, activity.title),
+        h("p", { class: "wb-setting-up", role: "status" }, `Setting up ${partShort(activity, catalog) ?? activity.title}\u2026`),
+      );
+      root.append(message);
+      try {
+        await api.runSetup(id, () => {}, true);
+        // The learner may have left while it ran.
+        if (message.isConnected) await renderWorkbench(root, id, false);
+        return;
+      } catch (e) {
+        if (!message.isConnected) return;
+        note = errorText(e);
+        clear(root);
+      }
+    }
+    root.append(await setupDialog(activity, () => void renderWorkbench(root, id, false), back.label, { backHref: back.href, note }));
     return;
   }
   openWorkbench(root, activity, view, sectionTitle, index, catalog);
@@ -70,16 +108,26 @@ export function usesTerminal(activity: Activity): boolean {
 
 function openWorkbench(root: HTMLElement, activity: Activity, view: ProgressView, sectionTitle: string, index: CourseManifest[], catalog: Catalog): void {
   const folder = `activities/${activity.folder ?? activity.id}`;
+  const back = backOf(activity, catalog);
+  const part = partOf(activity, catalog);
   const folderPath = view.progress.setup_done[activity.id];
   let closed = false;
 
   const workbench = h("div", { class: "workbench" });
   const status = createStatusBar(folderPath, () => panel.toggle(), (path) => api.displayPath(path));
   learning.setMessageHandler((text) => status.setMessage(text, true));
-  const panel = createTerminalPanel(folder, workbench, (visible) => status.setTerminalVisible(visible), {
-    folderAbs: folderPath,
-    open: (path, line, col) => void openFileAt(path, line, col),
-  });
+  // Terminals start in the part's project folder (minigrep/), falling back to the activity folder.
+  const cwd = activity.project_dir ? `${folder}/${activity.project_dir}` : folder;
+  const panel = createTerminalPanel(
+    cwd,
+    workbench,
+    (visible) => status.setTerminalVisible(visible),
+    {
+      folderAbs: folderPath,
+      open: (path, line, col) => void openFileAt(path, line, col),
+    },
+    activity.project_dir ? folder : undefined,
+  );
 
   // ---- editor area ----
   const tabStrip = h("div", { class: "editor-tabs", role: "tablist", "aria-label": "Open files" });
@@ -397,8 +445,14 @@ function openWorkbench(root: HTMLElement, activity: Activity, view: ProgressView
   const titlebar = h(
     "header",
     { class: "titlebar" },
-    backLink(activity, sectionTitle),
-    h("h1", { class: "wb-title" }, activity.title),
+    backLink(back),
+    h(
+      "div",
+      { class: "wb-title-group" },
+      h("h1", { class: "wb-title", title: activity.title }, activity.title),
+      // "Chapter 4 of 21"; Nand2Tetris project 6 reads "Project 6 of 12".
+      part ? h("span", { class: "wb-part muted" }, `${partWord(part.course.part_name, part.n)} of ${part.total}`) : null,
+    ),
     h("span", { class: "tb-spacer" }),
     activity.run_command &&
       h("button", { class: "btn btn-primary wb-run", title: `Run: ${activity.run_command} (F5)`, onclick: () => void run() }, play(14), "Run"),

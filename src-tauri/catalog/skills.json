@@ -9,34 +9,43 @@
         { "at": 4, "can": "Build and run a Cargo project and read the compiler's errors" },
         { "at": 12, "can": "Write a program that reads input, handles bad values and loops until it is right" },
         { "at": 18, "can": "Write programs with variables, functions, if and loops" },
-        { "at": 28, "can": "Fix small broken programs by reading what the compiler asks for" },
-        { "at": 34, "can": "Build a small desktop app with a Rust backend" }
+        { "at": 36, "can": "Use ownership, borrowing, structs, enums and match in your own programs" },
+        { "at": 53, "can": "Organise a project in modules and handle errors with Result" },
+        { "at": 70, "can": "Write generic, tested code and a command-line tool" },
+        { "at": 95, "can": "Use closures, iterators, smart pointers and threads" },
+        { "at": 125, "can": "Write async code and a multithreaded web server" }
       ]
     },
     {
       "id": "python",
       "title": "Python",
       "tracks": ["coding/Networking", "coding/AI from scratch", "puzzles/Advent of Code"],
-      "activities": ["flask-first-app", "python-har-reader"],
+      "activities": ["flask-first-app", "python-har-reader", "flask-tutorial-1", "flask-tutorial-2", "flask-tutorial-3", "flask-tutorial-4"],
       "levels": [
         { "at": 4, "can": "Run a Python script and read its traceback" },
         { "at": 14, "can": "Talk to a network service from Python with sockets and plain bytes" },
         { "at": 28, "can": "Write a tool that reads real data files and reports what is in them" },
         { "at": 42, "can": "Build a program that calls an AI model and acts on its answer" },
-        { "at": 57, "can": "Solve puzzle-sized problems in Python and build a small web app" }
+        { "at": 57, "can": "Solve puzzle-sized problems in Python and build a small web app" },
+        { "at": 79, "can": "Build a database-backed web app with Flask blueprints and templates" },
+        { "at": 88, "can": "Test a Flask app, package it and serve it with a production server" },
+        { "at": 94, "can": "Solve a whole Advent of Code year in Python" }
       ]
     },
     {
       "id": "javascript",
       "title": "JavaScript",
       "tracks": ["coding/JavaScript", "coding/Tauri"],
-      "activities": ["react-from-zero"],
+      "activities": ["react-from-zero", "react-2", "react-3", "react-4", "react-5"],
       "levels": [
         { "at": 4, "can": "Run a JavaScript file with Node and read its errors" },
         { "at": 12, "can": "Write small Node programs with functions, arrays and objects" },
         { "at": 22, "can": "Serve web pages from your own Node server" },
         { "at": 30, "can": "Build a page from React components with their own state" },
-        { "at": 36, "can": "Build the front end of a small desktop app" }
+        { "at": 36, "can": "Build the front end of a small desktop app" },
+        { "at": 65, "can": "Write modern JavaScript with classes, promises, modules and iterators" },
+        { "at": 76, "can": "Build interactive React pages that respond to input" },
+        { "at": 87, "can": "Manage state across a React app and step outside it with refs and effects" }
       ]
     },
     {
@@ -49,7 +58,8 @@
         { "at": 14, "can": "Speak HTTP by hand and read what the server sends back" },
         { "at": 28, "can": "Look up names in DNS yourself and read your own traffic" },
         { "at": 44, "can": "Run name filtering and a private tunnel on your own network" },
-        { "at": 59, "can": "Split a home network into zones and check what can reach what" }
+        { "at": 59, "can": "Split a home network into zones and check what can reach what" },
+        { "at": 73, "can": "Write a DNS resolver that asks the root servers itself" }
       ]
     },
     {
@@ -62,7 +72,10 @@
         { "at": 12, "can": "Find and exploit common web flaws in practice labs" },
         { "at": 24, "can": "Work through a wargame shell level by level" },
         { "at": 34, "can": "Solve beginner capture-the-flag challenges across categories" },
-        { "at": 41, "can": "Test your own services the way an attacker would" }
+        { "at": 41, "can": "Test your own services the way an attacker would" },
+        { "at": 68, "can": "Find and exploit server-side flaws such as broken access control, SSRF and XXE" },
+        { "at": 79, "can": "Find and exploit client-side flaws: XSS, CSRF, CORS and clickjacking" },
+        { "at": 135, "can": "Finish every Bandit level and solve challenges in all six CTF categories" }
       ]
     },
     {
@@ -75,14 +88,15 @@
         { "at": 16, "can": "Find files, read logs and run services from the command line" },
         { "at": 32, "can": "Run and update services on your own server" },
         { "at": 50, "can": "Install a Linux distribution in a virtual machine and test it" },
-        { "at": 69, "can": "Set up network services and test pre-release builds" }
+        { "at": 69, "can": "Set up network services and test pre-release builds" },
+        { "at": 100, "can": "Use SSH keys, cron jobs and git on a remote shell to finish every Bandit level" }
       ]
     },
     {
       "id": "hardware",
       "title": "Hardware",
-      "tracks": ["nand2tetris/Part I: Hardware"],
-      "activities": [],
+      "tracks": [],
+      "activities": ["n2t-01-logic", "n2t-02-arithmetic", "n2t-03-memory", "n2t-04-machine-language", "n2t-05-computer"],
       "levels": [
         { "at": 4, "can": "Build logic gates from a single Nand gate" },
         { "at": 12, "can": "Build multiplexers and multi-bit chips in a hardware description language" },
@@ -95,8 +109,8 @@
     {
       "id": "systems",
       "title": "Computer systems",
-      "tracks": ["nand2tetris/Part II: Software"],
-      "activities": [],
+      "tracks": [],
+      "activities": ["n2t-06-assembler", "n2t-07-vm-stack", "n2t-08-vm-functions", "n2t-09-jack-game", "n2t-10-parser", "n2t-11-codegen", "n2t-12-os"],
       "levels": [
         { "at": 4, "can": "Turn assembly into machine code with your own assembler" },
         { "at": 14, "can": "Translate stack machine code into assembly" },
@@ -134,7 +148,7 @@
     {
       "id": "git",
       "title": "Git",
-      "tracks": ["opensource/Git by hand", "opensource/Practice contribution", "opensource/GitHub practice"],
+      "tracks": ["opensource/Git", "opensource/Practice contribution", "opensource/GitHub practice"],
       "activities": ["oss-start"],
       "levels": [
         { "at": 4, "can": "Explain what a commit, a branch and a remote are" },
@@ -142,7 +156,9 @@
         { "at": 45, "can": "Resolve conflicts, rebase and keep a fork in sync" },
         { "at": 75, "can": "Fork a project, work on an issue and open a pull request" },
         { "at": 100, "can": "Answer review comments and keep a pull request up to date" },
-        { "at": 122, "can": "Work through the whole pull request flow on real projects" }
+        { "at": 122, "can": "Work through the whole pull request flow on real projects" },
+        { "at": 137, "can": "Move work with cherry-pick and interactive rebase, and push and fetch with arguments" },
+        { "at": 148, "can": "Change history, undo mistakes, bisect, stash and tag with confidence" }
       ]
     },
     {
@@ -156,7 +172,8 @@
         { "at": 30, "can": "Test a distribution's builds and report what you find" },
         { "at": 50, "can": "Get set up to contribute to a real project" },
         { "at": 70, "can": "Make real contributions to code and documentation" },
-        { "at": 88, "can": "Find the next issue yourself and contribute on your own" }
+        { "at": 88, "can": "Find the next issue yourself and contribute on your own" },
+        { "at": 95, "can": "Know how maintainers run a project: community, governance, funding and security" }
       ]
     },
     {

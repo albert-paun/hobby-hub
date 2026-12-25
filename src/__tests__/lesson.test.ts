@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MOTIVATION_DEFAULTS, type Activity, type ActivityPatch, type Catalog, type CheckResult, type Journal, type Learning, type Motivation, type PagePatch, type ProgressView } from "../api";
 import { eveningDate, weekKey } from "../motivation/calendar";
-import { catalog, journalOf, lessonActivities, lessonIndex, lessonPages, progressView, session, skills } from "./fixtures";
+import { afterChapter3, catalog, courseCatalog, courseProgressView, journalOf, lessonActivities, lessonIndex, lessonPages, midCourse, progressView, session, skills } from "./fixtures";
 
 const invoke = vi.hoisted(() => vi.fn());
 const events = vi.hoisted(() => ({ webPane: null as null | ((e: { payload: unknown }) => void) }));
@@ -951,6 +951,42 @@ describe("feedback after a pass or Done \u00b7 next step", () => {
     q(".card-extra-back").click();
     await flush();
     expect(q(".card-num").textContent).toBe("2");
+  });
+});
+describe("the completion card of a course part", () => {
+  const part = (id: string) => courseCatalog.activities.find((a) => a.id === id)!;
+  it("shows the course set, the next chapter first, and goes back to the course", async () => {
+    await mount("ch3", { current_step: 4, done_steps: [1, 2, 3] }, { activity: part("ch3"), catalog: courseCatalog });
+    completion = { before: midCourse(), after: courseProgressView(afterChapter3().progress, 50), catalog: courseCatalog, sectionTitle: "Coding" };
+    q(".card-mark-done").click();
+    await flush();
+    expect(q(".completion-set").textContent).toBe("The Rust Book: 3 of 5 chapters finished");
+    // 20 more points open Rustlings too; the chapter this one opens comes first.
+    expect(qq(".completion-unlocks li").map((li) => li.dataset.id)).toEqual(["ch4", "rl1"]);
+    expect(document.querySelector(".completion-keep-going")).toBeNull();
+    expect(q(".completion-back").textContent).toBe("Back to The Rust Book");
+    q(".completion-back").click();
+    expect(window.location.hash).toBe("#/coding/the-rust-book");
+  });
+  it("on the last part, lists every way to keep going", async () => {
+    await mount("ch5", { current_step: 4, done_steps: [1, 2, 3] }, { activity: part("ch5"), catalog: courseCatalog });
+    const before = courseProgressView({ completed: ["ch1", "ch2", "ch3", "ch4"] });
+    completion = { before, after: courseProgressView({ completed: ["ch1", "ch2", "ch3", "ch4", "ch5"] }), catalog: courseCatalog, sectionTitle: "Coding" };
+    q(".card-mark-done").click();
+    await flush();
+    expect(q(".completion-set").textContent).toBe("The Rust Book: all 5 chapters finished");
+    expect(q(".completion-keep-going").textContent).toBe("Keep going: Rust by Example \u00b7 Rustlings");
+    // Before "What you did".
+    expect(q(".completion-keep-going").nextElementSibling?.classList.contains("completion-did")).toBe(true);
+  });
+  it("a single on a track that also holds a course has no set line, and keeps its own links", async () => {
+    await mount("node-web-server", { current_step: 4, done_steps: [1, 2, 3] }, { activity: part("node-web-server"), catalog: courseCatalog });
+    completion = { before: courseProgressView(), after: courseProgressView({ completed: ["node-web-server"] }), catalog: courseCatalog, sectionTitle: "Coding" };
+    q(".card-mark-done").click();
+    await flush();
+    expect(document.querySelector(".completion-set")).toBeNull();
+    expect(q(".completion-keep-going").textContent).toBe("Keep going: Node's HTTP docs");
+    expect(q(".completion-back").textContent).toBe("Back to Coding");
   });
 });
 describe("the completion card's motivation lines", () => {

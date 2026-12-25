@@ -7,7 +7,8 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn(() => Promise.resolve(
 import { MOTIVATION_DEFAULTS, type Journal, type Learning } from "../api";
 import { normaliseJournal } from "../journal";
 import { answered, openSession, pauseKey, shouldAskToPause, showPauseSheet, type PauseCtx } from "../motivation/pauseSheet";
-import { courseIndex, journalOf, progressView, session, skillCatalog } from "./fixtures";
+import { buildRecapFor, recapView } from "../motivation/recap";
+import { afterChapter3, courseCatalog, courseIndex, journalOf, progressView, session, skillCatalog } from "./fixtures";
 const NOW = Date.UTC(2026, 2, 3, 19, 30);
 const MIN = 60_000;
 const START = NOW - 40 * MIN;
@@ -42,6 +43,15 @@ beforeEach(() => {
 });
 afterEach(() => document.body.replaceChildren());
 describe("when the sheet appears", () => {
+  it("still asks right after a chapter is finished, and its Next line names the next chapter", () => {
+    const l: Learning = { version: 1, pages: {}, activities: { ch3: { current_step: 4, done_steps: [1, 2, 3, 4], visited_steps: [1, 2, 3, 4], last_url: null, updated: NOW - 5 * MIN } } };
+    const j = journalOf({ sessions: [working({ active_by: { ch3: 30 }, steps: { ch3: 2 }, finished: ["ch3"] })] });
+    const ctx = ctxOf({ catalog: courseCatalog, view: afterChapter3(), learning: l }, j);
+    // Chapter 4 is not set up yet: the pick is the next part, not a new activity.
+    expect(shouldAskToPause(ctx)).toBe(true);
+    const recap = recapView(buildRecapFor(j.sessions[0], ctx));
+    expect(recap.querySelector(".recap-next")?.textContent).toBe("Next: start chapter 4 of The Rust Book \u00b7 Read the page.");
+  });
   it("appears when all five conditions hold", () => {
     expect(shouldAskToPause(ctxOf())).toBe(true);
   });

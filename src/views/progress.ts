@@ -1,7 +1,9 @@
 // Progress: what the learner has built, their skills, records and months.
 // One scroll with plain headings, the most concrete first.
-import { api, type Activity, type BuiltEntry, type BuiltKind, type Catalog, type Journal, type Learning, type ProgressView } from "../api";
+import { api, type Activity, type BuiltEntry, type BuiltKind, type Catalog, type CourseDef, type Journal, type Learning, type ProgressView } from "../api";
+import { courseBarText } from "../components/courseCard";
 import { fillBar } from "../components/progressBar";
+import { courseOf, courseView } from "../courses";
 import { journal } from "../journal";
 import { courseProgress, learning, loadContentIndex } from "../learning";
 import { durationText, eveningDate, monthKey, monthName, monthTitle, shortDate } from "../motivation/calendar";
@@ -281,6 +283,18 @@ function stateText(a: Activity, view: ProgressView, l: Learning, index: Paramete
   return view.unlocked.includes(a.id) ? "Not started" : "Locked";
 }
 
+/**
+ * What feeds a skill, for its expanded list: each course with a part that
+ * feeds it ("The Rust Book · 4 of 21 chapters finished"), then the singles.
+ */
+function skillEntries(skill: SkillRow["skill"], catalog: Catalog): ({ kind: "course"; course: CourseDef } | { kind: "single"; activity: Activity })[] {
+  const fed = catalog.activities.filter((a) => feeds(skill, a));
+  const courses = (catalog.courses ?? []).filter((c) => fed.some((a) => courseOf(a, catalog)?.id === c.id));
+  return [
+    ...courses.map((course) => ({ kind: "course" as const, course })),
+    ...fed.filter((a) => !courseOf(a, catalog)).map((activity) => ({ kind: "single" as const, activity })),
+  ];
+}
 /** A started skill: one line that expands in place to every level and its activities. */
 function skillRowView(row: SkillRow, catalog: Catalog, view: ProgressView, l: Learning, index: Parameters<typeof courseProgress>[2]): HTMLElement {
   const { skill } = row;
@@ -315,9 +329,16 @@ function skillRowView(row: SkillRow, catalog: Catalog, view: ProgressView, l: Le
       h(
         "ul",
         { class: "skill-activities" },
-        catalog.activities
-          .filter((a) => feeds(skill, a))
-          .map((a) => h("li", {}, h("span", {}, a.title), h("span", { class: "muted" }, stateText(a, view, l, index)))),
+        skillEntries(skill, catalog).map((e) =>
+          e.kind === "course"
+            ? h(
+                "li",
+                { class: "skill-course" },
+                h("a", { href: href(e.course.section, e.course.id) }, e.course.title),
+                h("span", { class: "muted" }, courseBarText(courseView(e.course, catalog, view, l))),
+              )
+            : h("li", {}, h("span", {}, e.activity.title), h("span", { class: "muted" }, stateText(e.activity, view, l, index))),
+        ),
       ),
     );
   });

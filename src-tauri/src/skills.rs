@@ -10,7 +10,7 @@ use crate::catalog::{Activity, Catalog, ExtraKind};
 
 const SKILLS_JSON: &str = include_str!("../catalog/skills.json");
 const MIN_LEVELS: usize = 3;
-const MAX_LEVELS: usize = 6;
+const MAX_LEVELS: usize = 8;
 const MAX_CAN: usize = 100;
 /// A finished writing piece is this many units for the writing skill.
 pub const UNITS_PER_PIECE: u32 = 3;
@@ -81,7 +81,7 @@ pub fn units_offered(skill: &SkillDef, catalog: &Catalog) -> u32 {
 }
 
 /// Unique ids, references that exist, every activity in at least one
-/// skill, 3 to 6 levels rising from 1, a `can` line of 1 to 100
+/// skill, 3 to 8 levels rising from 1, a `can` line of 1 to 100
 /// characters, and a last level the catalog can reach (writing excepted).
 pub fn validate(skills: &[SkillDef], catalog: &Catalog) -> Result<(), String> {
     let mut ids = BTreeSet::new();
@@ -243,9 +243,9 @@ mod tests {
             (
                 |s| {
                     let l = s[0].levels[0].clone();
-                    s[0].levels.extend([l.clone(), l]);
+                    s[0].levels.push(l);
                 },
-                "skills: rust: has 7 levels",
+                "skills: rust: has 9 levels",
             ),
             (
                 |s| s[0].levels[1].at = s[0].levels[0].at,
@@ -312,5 +312,150 @@ mod tests {
             });
         }
         assert_eq!(units_offered(&hardware, &catalog), before + 1);
+    }
+
+    /// The parts and singles added with the full courses, in catalog order.
+    const NEW_PARTS: [&str; 41] = [
+        "js-guide-1",
+        "js-guide-2",
+        "js-guide-3",
+        "js-guide-4",
+        "js-guide-5",
+        "js-guide-6",
+        "python-dns-resolver",
+        "ps-sqli-2",
+        "ps-auth",
+        "ps-files",
+        "ps-access",
+        "ps-server",
+        "ps-modern",
+        "ps-xss",
+        "ps-client",
+        "flask-tutorial-1",
+        "flask-tutorial-2",
+        "flask-tutorial-3",
+        "flask-tutorial-4",
+        "react-2",
+        "react-3",
+        "react-4",
+        "react-5",
+        "aoc-2015",
+        "bandit-2",
+        "bandit-3",
+        "bandit-4",
+        "bandit-5",
+        "bandit-6",
+        "bandit-7",
+        "picoctf-2",
+        "picoctf-3",
+        "picoctf-4",
+        "picoctf-5",
+        "picoctf-6",
+        "lgb-2",
+        "lgb-3",
+        "lgb-4",
+        "omg-2",
+        "omg-3",
+        "oss-maintainer-guides",
+    ];
+    #[test]
+    fn every_new_part_feeds_a_skill() {
+        let (skills, catalog) = fixture();
+        let ids: Vec<&str> = catalog
+            .activities
+            .iter()
+            .map(|a| a.id.as_str())
+            .filter(|id| NEW_PARTS.contains(id))
+            .collect();
+        assert_eq!(ids, NEW_PARTS, "missing or out of order");
+        for id in NEW_PARTS {
+            let a = catalog.get(id).unwrap();
+            let feeds: Vec<&str> = skills
+                .iter()
+                .filter(|s| mapped(s, &catalog).iter().any(|m| m.id == a.id))
+                .map(|s| s.id.as_str())
+                .collect();
+            assert!(!feeds.is_empty(), "{id} feeds no skill");
+        }
+        let python = skills.iter().find(|s| s.id == "python").unwrap();
+        let js = skills.iter().find(|s| s.id == "javascript").unwrap();
+        for n in 1..=4 {
+            assert!(python.activities.contains(&format!("flask-tutorial-{n}")));
+        }
+        for n in 2..=5 {
+            assert!(js.activities.contains(&format!("react-{n}")));
+        }
+    }
+    /// Each new level and the part it is reached by (design 6.7).
+    const ANCHORS: [(&str, usize, &str); 19] = [
+        ("rust", 4, "rust-book-ch6"),
+        ("rust", 5, "rust-book-ch9"),
+        ("rust", 6, "rust-book-ch12"),
+        ("rust", 7, "rust-book-ch16"),
+        ("rust", 8, "rust-book-ch21"),
+        ("python", 6, "flask-tutorial-2"),
+        ("python", 7, "flask-tutorial-4"),
+        ("python", 8, "aoc-2015"),
+        ("javascript", 6, "js-guide-6"),
+        ("javascript", 7, "react-3"),
+        ("javascript", 8, "react-5"),
+        ("networking", 6, "python-dns-resolver"),
+        ("security", 6, "ps-modern"),
+        ("security", 7, "ps-client"),
+        ("security", 8, "picoctf-6"),
+        ("linux", 6, "bandit-7"),
+        ("git", 7, "lgb-4"),
+        ("git", 8, "omg-3"),
+        ("opensource", 7, "oss-maintainer-guides"),
+    ];
+    fn units(a: &Activity) -> u32 {
+        let bonus = a
+            .extras
+            .iter()
+            .filter(|x| x.kind == ExtraKind::Bonus)
+            .count();
+        (a.steps.len() + bonus) as u32
+    }
+    #[test]
+    fn new_levels_sit_at_their_anchor() {
+        let (skills, catalog) = fixture();
+        let book = &catalog.course("the-rust-book").unwrap().parts;
+        for (skill, level, anchor) in ANCHORS {
+            let s = skills.iter().find(|s| s.id == skill).unwrap();
+            let want = if skill == "rust" {
+                // The Rust Book is the spine: its parts up to the anchor.
+                let end = book.iter().position(|p| p == anchor).unwrap();
+                book[..=end]
+                    .iter()
+                    .map(|p| units(catalog.get(p).unwrap()))
+                    .sum()
+            } else {
+                // The top level before this work, plus the skill's new
+                // activities in catalog order up to the anchor.
+                let first_new = ANCHORS
+                    .iter()
+                    .find(|(id, _, _)| *id == skill)
+                    .map(|(_, l, _)| *l)
+                    .unwrap();
+                let base = s.levels[first_new - 2].at;
+                let new: Vec<&Activity> = mapped(s, &catalog)
+                    .into_iter()
+                    .filter(|a| NEW_PARTS.contains(&a.id.as_str()))
+                    .collect();
+                let end = new.iter().position(|a| a.id == anchor).unwrap();
+                base + new[..=end].iter().map(|a| units(a)).sum::<u32>()
+            };
+            assert_eq!(s.levels[level - 1].at, want, "{skill} level {level}");
+        }
+        for s in &skills {
+            let last = ANCHORS
+                .iter()
+                .filter(|(id, _, _)| *id == s.id)
+                .map(|(_, l, _)| *l)
+                .max();
+            if let Some(l) = last {
+                assert_eq!(s.levels.len(), l, "{} has levels past its anchors", s.id);
+            }
+        }
     }
 }

@@ -4,7 +4,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 import { MOTIVATION_DEFAULTS, type Learning, type Motivation } from "../api";
 import type { MotivationCtx } from "../motivation/badge";
 import { calendarDate, eveningBody, planFor } from "../motivation/evening";
-import { courseIndex, journalOf, progressView, session, skillCatalog } from "./fixtures";
+import { afterChapter3, courseCatalog, courseIndex, journalOf, progressView, session, skillCatalog } from "./fixtures";
 
 // Monday 16 March 2026, local time.
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 2, day, hour, minute).getTime();
@@ -29,6 +29,12 @@ function ctxOf(now: number, m: Partial<Motivation> = {}, over: Partial<Motivatio
 const dates = (n: number, from: string) => Array.from({ length: n }, (_, i) => `2026-03-${String(Number(from.slice(8)) + i).padStart(2, "0")}`);
 
 describe("the evening prompt plan", () => {
+  it("names the next chapter right after one is finished, and the badge dates still come", () => {
+    const l: Learning = { version: 1, pages: {}, activities: { ch3: { current_step: 4, done_steps: [1, 2, 3, 4], visited_steps: [], last_url: null, updated: 9 } } };
+    const ctx = ctxOf(at(16, 18), { badge_closed: true, dock_badge: true }, { catalog: courseCatalog, view: afterChapter3(), learning: l });
+    expect(eveningBody(ctx)).toBe("Tonight: start chapter 4 of The Rust Book \u00b7 about 10 min");
+    expect(planFor(ctx, false).badge.dates).toHaveLength(7);
+  });
   it("has the next 7 dates at the learner's time, today included before the time", () => {
     const plan = planFor(ctxOf(at(16, 18, 0), { evening_time: "19:30" }), false);
     expect(plan.evening.time).toBe("19:30");

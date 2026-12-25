@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(() => Promise.reject(new Error("no backend"))) }));
 import type { ActivityState, CourseManifest, Learning } from "../api";
-import { estimateMinutes, minutesPerStep, minutesText, opensTitle, resumeStep, tonightPick } from "../motivation/tonight";
-import { catalog, journalOf, lessonActivities, lessonIndex, progressView, session } from "./fixtures";
+import { estimateMinutes, minutesPerStep, minutesText, opensTitle, pickButtonText, resumeStep, tonightPick } from "../motivation/tonight";
+import { afterChapter3, catalog, courseCatalog, journalOf, lessonActivities, lessonIndex, midCourse, progressView, session } from "./fixtures";
 
 const state = (more: Partial<ActivityState>): ActivityState => ({ current_step: 0, done_steps: [], visited_steps: [], last_url: null, updated: 1, ...more });
 const learningOf = (activities: Record<string, ActivityState>, pages: Learning["pages"] = {}): Learning => ({ version: 1, pages, activities });
@@ -14,7 +14,7 @@ describe("which activity", () => {
   it("is the set-up unfinished activity changed last", () => {
     const view = progressView({ completed: [], setup_done: { bandit: "/x", "aoc-archive": "/x" } });
     const l = learningOf({ bandit: state({ updated: 9 }), "aoc-archive": state({ updated: 3 }) });
-    expect(tonightPick(catalog, view, l)).toEqual({ activity: catalog.activities.find((a) => a.id === "bandit"), setUp: true });
+    expect(tonightPick(catalog, view, l)).toEqual({ activity: catalog.activities.find((a) => a.id === "bandit"), kind: "resume", setUp: true });
   });
   it("skips a set-up activity that is locked, such as a chapter whose folder is already set up", () => {
     const view = progressView({ completed: [], setup_done: { bandit: "/x", "aoc-archive": "/x" } });
@@ -30,6 +30,37 @@ describe("which activity", () => {
   });
 });
 
+describe("which activity, with courses", () => {
+  const withSingle = (v: ReturnType<typeof midCourse>) => ({ ...v, progress: { ...v.progress, setup_done: { ...v.progress.setup_done, "net-1": "/x" } } });
+  it("resumes a course's current part, and the newer of it and a single", () => {
+    const l = learningOf({ ch3: state({ current_step: 2, updated: 5 }), "net-1": state({ updated: 3 }) });
+    const pick = tonightPick(courseCatalog, withSingle(midCourse()), l)!;
+    expect([pick.activity.id, pick.kind, pick.setUp]).toEqual(["ch3", "resume", true]);
+    expect(pickButtonText(pick, resumeStep(pick.activity, l.activities.ch3), courseCatalog, l)).toBe("Continue step 2");
+    const newer = learningOf({ ch3: state({ updated: 5 }), "net-1": state({ updated: 9 }) });
+    expect(tonightPick(courseCatalog, withSingle(midCourse()), newer)?.activity.id).toBe("net-1");
+  });
+  it("after a chapter is finished, starts the next one ahead of an older single", () => {
+    // Chapter 4 has no learning state: it counts the course's latest change (chapter 3's).
+    const l = learningOf({ ch3: state({ done_steps: [1, 2, 3, 4], updated: 50 }), "net-1": state({ updated: 10 }) });
+    const pick = tonightPick(courseCatalog, withSingle(afterChapter3()), l)!;
+    expect([pick.activity.id, pick.kind, pick.setUp]).toEqual(["ch4", "next-part", false]);
+    expect(pickButtonText(pick, resumeStep(pick.activity, undefined), courseCatalog, l)).toBe("Start chapter 4");
+  });
+  it('says "Start chapter 4" for a part set up quietly but never opened', () => {
+    const v = afterChapter3();
+    const set = { ...v, progress: { ...v.progress, setup_done: { ...v.progress.setup_done, ch4: "/x" } } };
+    const l = learningOf({ ch3: state({ updated: 50 }) });
+    const pick = tonightPick(courseCatalog, set, l)!;
+    expect([pick.activity.id, pick.kind]).toEqual(["ch4", "resume"]);
+    expect(pickButtonText(pick, resumeStep(pick.activity, undefined), courseCatalog, l)).toBe("Start chapter 4");
+  });
+  it("a course nobody started comes from Try next through its part 1", () => {
+    const pick = tonightPick(courseCatalog, { ...afterChapter3(), progress: { ...afterChapter3().progress, completed: ["ch1", "ch2", "ch3", "ch4", "ch5"] } }, learningOf({}))!;
+    expect(pick.kind).toBe("new");
+    expect(pick.activity.id).toBe("js1");
+  });
+});
 describe("which step", () => {
   it("is the stored step while it is not done", () => {
     expect(resumeStep(rustBook, state({ current_step: 4, done_steps: [1, 2] }))).toEqual({ step: 4, finish: false });

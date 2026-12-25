@@ -11,7 +11,7 @@ import { resetJournalForTests } from "../journal";
 import { resetLearningForTests } from "../learning";
 import { recordsSetIn, renderMonth } from "../views/month";
 import { BUILT_EMPTY, excerptLines, RECORDS_EMPTY, renderProgress } from "../views/progress";
-import { courseIndex, journalOf, progressView, session, skillCatalog } from "./fixtures";
+import { courseCatalog, courseIndex, courseProgressView, journalOf, progressView, session, skillCatalog } from "./fixtures";
 
 let root: HTMLElement;
 let journal: Journal;
@@ -272,6 +272,42 @@ describe("a month summary", () => {
   });
 });
 
+describe("with courses", () => {
+  const withSkills = { ...courseCatalog, skills: [{ id: "rust", title: "Rust", tracks: ["coding/Rust", "coding/Networking"], activities: [], writing: false, levels: [{ at: 2, can: "Build and run a Cargo project" }, { at: 50, can: "Build a small app" }] }] };
+  const withCatalog = () => {
+    const base = invoke.getMockImplementation()!;
+    invoke.mockImplementation(async (cmd: string, args?: Record<string, unknown>) => (cmd === "get_catalog" ? withSkills : base(cmd, args)));
+  };
+  it("a skill lists each course that feeds it, linking to its page, then the singles", async () => {
+    withCatalog();
+    view = courseProgressView({ completed: ["ch1", "ch2"], setup_done: { ch1: "/x" } });
+    learningData = { version: 1, pages: {}, activities: { ch1: { current_step: 4, done_steps: [1, 2, 3, 4], visited_steps: [], last_url: null, updated: 1 } } };
+    await renderProgress(root);
+    const row = root.querySelector<HTMLElement>(".progress-skill")!;
+    row.querySelector<HTMLButtonElement>(".progress-skill-summary")!.click();
+    const items = [...row.querySelectorAll(".skill-activities li")];
+    expect(items.map((l) => [l.firstElementChild!.textContent, l.lastElementChild!.textContent])).toEqual([
+      ["The Rust Book", "2 of 5 chapters finished"],
+      ["Rustlings", "0 of 2 parts finished"],
+      ["Fetch a web page with a socket", "Not started"],
+      ["A chat room", "Not started"],
+      ["A DNS lookup by hand", "Not started"],
+    ]);
+    expect(items[0].querySelector("a")!.getAttribute("href")).toBe("#/coding/the-rust-book");
+  });
+  it("a month's finished part shows its course set; a single next to a course only its section", async () => {
+    withCatalog();
+    view = courseProgressView({ completed: ["ch1", "ch2", "ch3", "node-web-server", "net-1"] });
+    journal = journalOf({ sessions: [session({ start: at(5, 4), end: at(5, 4, 21), active_min: 60, steps: { ch3: 2 }, finished: ["ch3", "node-web-server", "net-1"] })] });
+    await renderMonth(root, "2026-05");
+    expect([...root.querySelectorAll(".month-finished li")].map((l) => l.lastElementChild!.textContent)).toEqual([
+      "Coding \u00b7 The Rust Book: 3 of 5 chapters finished",
+      "Coding",
+      "Coding \u00b7 Networking: 1 of 3 finished",
+    ]);
+    await flush();
+  });
+});
 describe("Built previews of notes", () => {
   it("drop markdown markers, join wrapped items and never put an ellipsis after a stop", () => {
     const md = "## Challenge: a practice photo\n- **Clues I can see**: cars drive on the right,\n  a church tower.\n- *Answer*: the square, see [the map](https://example.com/).\n";

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Catalog, CheckResult } from "../api";
-import { catalog, courseIndex, coursePages, progressView } from "./fixtures";
+import type { Catalog, CheckResult, ProgressView } from "../api";
+import { afterChapter3, catalog, courseCatalog, courseIndex, coursePages, courseProgressView, progressView } from "./fixtures";
 
 const invoke = vi.hoisted(() => vi.fn());
 interface LinkStub {
@@ -1229,5 +1229,103 @@ describe("step checks", () => {
     expect(tab().querySelector(".check-ai .check-error")?.textContent).toBe(SIGNED_OUT);
     // The check itself still works.
     expect(root.querySelector<HTMLButtonElement>(".step-card .card-check")!.disabled).toBe(false);
+  });
+});
+describe("a course part's workbench", () => {
+  /** A backend for courseCatalog; `setup` answers run_setup and `spawn` pty_spawn. */
+  function courseBackend(o: { cat?: Catalog; view: () => ProgressView; setup?: (args: Record<string, unknown>) => Promise<ProgressView>; spawn?: (cwd: string) => number }) {
+    invoke.mockImplementation(async (cmd: string, args?: Record<string, unknown>) => {
+      switch (cmd) {
+        case "get_catalog":
+          return o.cat ?? courseCatalog;
+        case "get_progress":
+          return o.view();
+        case "run_setup":
+          return o.setup!(args!);
+        case "get_setup_plan":
+          return { activity_id: String(args?.id), folder, steps: [{ kind: "require_tool", tool: "cargo", description: "cargo", check: [], argv: [], needed: true, note: "Install Rust first." }] };
+        case "ws_list_dir":
+          return [];
+        case "ws_read_file":
+          throw new Error("No such file");
+        case "pty_spawn":
+          return o.spawn ? o.spawn(String(args?.cwd)) : 9;
+        case "pty_write":
+        case "pty_resize":
+        case "pty_kill":
+          return undefined;
+        default:
+          return course(cmd, args);
+      }
+    });
+  }
+  const setUpCh4 = (v: ProgressView): ProgressView => ({ ...v, progress: { ...v.progress, setup_done: { ...v.progress.setup_done, ch4: folder } } });
+  it("sets up a part quietly, then opens it with the course back link and its number", async () => {
+    let view = afterChapter3();
+    let finish!: () => void;
+    courseBackend({
+      view: () => view,
+      setup: () =>
+        new Promise((resolve) => {
+          finish = () => {
+            view = setUpCh4(view);
+            resolve(view);
+          };
+        }),
+    });
+    const done = renderWorkbench(root, "ch4");
+    await flush();
+    const message = root.querySelector(".wb-message")!;
+    expect(message.querySelector(".wb-setting-up")?.textContent).toBe("Setting up chapter 4\u2026");
+    expect(message.querySelector(".wb-back")?.getAttribute("href")).toBe("#/coding/the-rust-book");
+    expect(calls("run_setup")[0][1]).toMatchObject({ id: "ch4", quiet: true });
+    expect(root.querySelector(".setup-dialog")).toBeNull();
+    finish();
+    await done;
+    await flush();
+    expect(root.querySelector(".workbench")).not.toBeNull();
+    expect(root.querySelector(".titlebar .wb-back")?.textContent).toBe("The Rust Book");
+    expect(root.querySelector(".titlebar .wb-back")?.getAttribute("href")).toBe("#/coding/the-rust-book");
+    expect(root.querySelector(".titlebar .wb-part")?.textContent).toBe("Chapter 4 of 5");
+    expect(calls("run_setup")).toHaveLength(1);
+  });
+  it("falls back to the setup dialog with the reason when quiet setup fails", async () => {
+    courseBackend({ view: afterChapter3, setup: () => Promise.reject(new Error("Quiet setup: cargo is not installed")) });
+    await renderWorkbench(root, "ch4");
+    await flush();
+    const dialog = root.querySelector(".setup-dialog")!;
+    expect(dialog.querySelector(".setup-note")?.textContent).toBe("Quiet setup: cargo is not installed");
+    expect(dialog.querySelector(".back")?.textContent).toBe("The Rust Book");
+    expect(dialog.querySelector(".back")?.getAttribute("href")).toBe("#/coding/the-rust-book");
+    expect(calls("run_setup")).toHaveLength(1);
+  });
+  it("part 1 never sets up quietly", async () => {
+    courseBackend({ view: () => courseProgressView(), setup: () => Promise.reject(new Error("not called")) });
+    await renderWorkbench(root, "ch1");
+    await flush();
+    expect(root.querySelector(".setup-dialog")).not.toBeNull();
+    expect(calls("run_setup")).toHaveLength(0);
+  });
+  it("starts the terminal in project_dir, and in the activity folder with a line when it is missing", async () => {
+    const cat: Catalog = { ...courseCatalog, activities: courseCatalog.activities.map((a) => (a.id === "ch4" ? { ...a, project_dir: "minigrep" } : a)) };
+    courseBackend({ cat, view: () => setUpCh4(afterChapter3()) });
+    await renderWorkbench(root, "ch4");
+    await flush();
+    expect(calls("pty_spawn")[0][1]).toMatchObject({ cwd: "activities/rust-book/minigrep" });
+    disposeWorkbench();
+    invoke.mockReset();
+    terms.length = 0;
+    courseBackend({
+      cat,
+      view: () => setUpCh4(afterChapter3()),
+      spawn: (cwd) => {
+        if (cwd.endsWith("/minigrep")) throw new Error("not a folder");
+        return 9;
+      },
+    });
+    await renderWorkbench(root, "ch4");
+    await flush();
+    expect(calls("pty_spawn").map((c) => (c[1] as { cwd: string }).cwd)).toEqual(["activities/rust-book/minigrep", "activities/rust-book"]);
+    expect(terms[0].written.join("")).toContain("minigrep/ is missing, so this terminal starts in the activity folder.");
   });
 });

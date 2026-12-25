@@ -27,7 +27,7 @@ describe("resolveCourseUrl", () => {
   });
   it("matches every catalog URL in resolve-catalog.json", () => {
     const all = cases("resolve-catalog.json");
-    expect(all).toHaveLength(187);
+    expect(all).toHaveLength(399);
     for (const c of all) expect(resolved(c.url), c.url).toEqual(c.expect);
   });
 });

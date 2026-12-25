@@ -3,10 +3,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Catalog, Learning, ProgressView } from "../api";
-import { inSentence, isNear, milestoneText, nextMilestone, opensOnFinish, setText, trackProgress } from "../motivation/milestone";
+import { inSentence, isNear, milestoneText, nextMilestone, opensOnFinish, setLine, setOf, setText, trackProgress } from "../motivation/milestone";
 import type { UnitsCtx } from "../motivation/skills";
 import { newlyUnlocked } from "../workbench/lesson";
-import { journalOf, progressView, skillCatalog } from "./fixtures";
+import { afterChapter3, courseCatalog, courseProgressView, journalOf, midCourse, progressView, skillCatalog } from "./fixtures";
 
 // vitest runs from the project root.
 const ROOT = process.cwd();
@@ -82,11 +82,11 @@ describe("the nearest milestone", () => {
   });
   it('is "Last one in" a track when the rest of it is finished', () => {
     const m = nextMilestone(activity("repair-02-find"), skillCatalog, ctx({ "repair-02-find": [1] }, ["repair-01-safety"]))!;
-    expect([m.kind, m.steps]).toEqual(["track", 2]);
+    expect([m.kind, m.steps]).toEqual(["set", 2]);
     expect(milestoneText(m)).toBe("Last one in Start here");
     expect(milestoneText(m, { opens: activity("wireguard-by-hand") })).toBe("Last one in Start here, then Set up WireGuard yourself opens");
     // A track of one is just finishing it.
-    expect(nextMilestone(activity("rust-book"), skillCatalog, ctx({}))!.kind).not.toBe("track");
+    expect(nextMilestone(activity("rust-book"), skillCatalog, ctx({}))!.kind).not.toBe("set");
   });
   it("always exists for an unfinished activity, and is shown on Tonight only when 3 steps or fewer away", () => {
     const far = nextMilestone(activity("rust-book"), skillCatalog, ctx({}, [], { rust: 3 }))!;
@@ -105,5 +105,40 @@ describe("set completion", () => {
     expect(setText(start)).toBe("1 of 2 finished");
     expect(setText({ ...start, finished: 2 })).toBe("all 2 finished");
     expect(setText(sets.get("coding/Rust")!)).toBe("0 of 1 finished");
+  });
+});
+describe("sets with courses", () => {
+  const part = (id: string) => courseCatalog.activities.find((a) => a.id === id)!;
+  it("a part's set is its course, a single on a course-free track its track, a single next to a course none", () => {
+    const view = midCourse();
+    const book = setOf(part("ch3"), courseCatalog, view)!;
+    expect(book).toEqual({ kind: "course", label: "The Rust Book", finished: 2, total: 5, unit: "chapter" });
+    expect(setLine(book)).toBe("The Rust Book: 2 of 5 chapters finished");
+    expect(setLine({ ...book, finished: 5 })).toBe("The Rust Book: all 5 chapters finished");
+    const ai = setOf(part("ai-1"), courseCatalog, view)!;
+    expect([ai.kind, ai.finished, ai.total]).toEqual(["track", 0, 2]);
+    expect(setLine(ai)).toBe("AI from scratch: 0 of 2 finished");
+    expect(setOf(part("node-web-server"), courseCatalog, view)).toBeNull();
+  });
+  it("trackProgress has no entry for a track that holds a course", () => {
+    const sets = trackProgress(courseCatalog, midCourse());
+    expect(sets.has("coding/Rust")).toBe(false);
+    expect(sets.has("coding/JavaScript")).toBe(false);
+    expect(sets.get("coding/Networking")?.total).toBe(3);
+  });
+  it('finishing the last part reads "Last one in The Rust Book"; a single next to a course never gets it', () => {
+    const view = courseProgressView({ completed: ["ch1", "ch2", "ch3", "ch4"] });
+    const c: UnitsCtx = { learning: learningOf({}), view, journal: journalOf() };
+    const m = nextMilestone(part("ch5"), courseCatalog, c)!;
+    expect([m.kind, m.set]).toEqual(["set", "The Rust Book"]);
+    expect(milestoneText(m)).toBe("Last one in The Rust Book");
+    const js = { ...c, view: courseProgressView({ completed: ["js1", "js2"] }) };
+    expect(nextMilestone(part("node-web-server"), courseCatalog, js)!.kind).toBe("finish");
+  });
+  it("opensOnFinish puts the next chapter first when a chapter finishes", () => {
+    const view = midCourse();
+    // 20 more points also open Rustlings (40), which comes later in the list.
+    expect(opensOnFinish(part("ch3"), courseCatalog, view).map((a) => a.id)).toEqual(["ch4", "rl1"]);
+    expect(afterChapter3().unlocked).toContain("ch4");
   });
 });

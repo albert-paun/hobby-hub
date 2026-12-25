@@ -487,6 +487,7 @@ mod tests {
             expect,
             hint: "Look at chapter 3.5.".into(),
             label: None,
+            dir: None,
         }
     }
 

@@ -37,12 +37,22 @@ const SIMPLE: RouteName[] = [
   "welcome",
 ];
 
+/** The section pages; a second segment is a course id (#/coding/the-rust-book). */
+export const SECTION_ROUTES: RouteName[] = ["coding", "puzzles", "homelab", "nand2tetris", "geolocation", "repair", "opensource"];
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   const [first, second] = parts;
   if (first === "workbench" && second) return { name: "workbench", param: decodeURIComponent(second) };
   // A month summary: #/progress/2026-11; anything else is the Progress page.
   if (first === "progress" && second && isMonthKey(second)) return { name: "progress", param: second };
+  const section = SECTION_ROUTES.find((r) => r === first);
+  if (section && second) {
+    try {
+      return { name: section, param: decodeURIComponent(second) };
+    } catch {
+      return { name: section };
+    }
+  }
   const simple = SIMPLE.find((r) => r === first);
   return { name: simple ?? "home" };
 }

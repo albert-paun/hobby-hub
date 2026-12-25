@@ -6,7 +6,7 @@ import { MOTIVATION_DEFAULTS, PROGRESS_EVENT, type Journal, type Learning, type 
 import { journal, resetJournalForTests } from "../journal";
 import { resetLearningForTests } from "../learning";
 import { dockBadge, startBadge, untilDayStart } from "../motivation/badge";
-import { courseIndex, journalOf, progressView, session, skillCatalog } from "./fixtures";
+import { afterChapter3, courseCatalog, courseIndex, journalOf, progressView, session, skillCatalog } from "./fixtures";
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 2, day, hour, minute).getTime();
 const HOUR = 3_600_000;
@@ -36,6 +36,10 @@ describe("the badge rule", () => {
     // 01:30 still belongs to Monday evening.
     expect(dockBadge(ctxOf(at(17, 1, 30), {}, j))).toBe(false);
     expect(dockBadge(ctxOf(at(17, 4), {}, j))).toBe(true);
+  });
+  it("still shows right after a chapter is finished, when the next one is not set up yet", () => {
+    const l: Learning = { version: 1, pages: {}, activities: { ch3: { current_step: 4, done_steps: [1, 2, 3, 4], visited_steps: [], last_url: null, updated: 9 } } };
+    expect(dockBadge({ ...ctxOf(at(16, 18)), catalog: courseCatalog, view: afterChapter3(), learning: l })).toBe(true);
   });
   it("is off with the switch off or nothing set up", () => {
     expect(dockBadge(ctxOf(at(16, 18), { dock_badge: false }))).toBe(false);

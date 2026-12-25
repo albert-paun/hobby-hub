@@ -3971,3 +3971,232 @@ a.goodreads:hover {
   padding: 4px 8px;
   color-scheme: dark;
 }
+/* ==== Courses: section filter, course cards, course pages ==== */
+.section-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.filter-search {
+  width: 280px;
+  max-width: 100%;
+}
+.filter-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  font-size: 13px;
+}
+.filter-summary p {
+  margin: 0;
+}
+.card.course h3 a {
+  color: var(--text);
+  text-decoration: none;
+}
+.card.course h3 a:hover {
+  text-decoration: underline;
+}
+.card.locked.course h3 a {
+  color: var(--muted);
+}
+.course-match {
+  font-size: 13px;
+}
+.course-match a {
+  color: var(--muted);
+}
+/* Now and Next: a fixed 40 px label column, then one line each. */
+.course-row,
+.course-now-block {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: baseline;
+}
+.course-row-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.course-row-body {
+  min-width: 0;
+}
+.course-row-body p + p {
+  margin-top: 2px;
+}
+.course-now,
+.course-step,
+.course-next {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.course-now {
+  font-weight: 600;
+}
+/* The card's Now title takes up to two lines, so "where am I" is read whole. */
+.card .course-now {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+}
+.course-step,
+.course-next {
+  font-size: 13px;
+}
+.course-next .icon {
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: var(--muted);
+}
+.course-progress-label .icon {
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: var(--good);
+}
+.keep-going {
+  font-size: 14px;
+}
+.keep-going .link-btn .icon,
+.completion-keep-going .link-btn .icon,
+.course-continue .link-btn .icon,
+.course-source .icon {
+  margin-left: 4px;
+  vertical-align: -1px;
+}
+.course-page {
+  max-width: 760px;
+}
+.course-page > .course-progress {
+  margin: 16px 0;
+}
+.course-meta {
+  margin: -12px 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.course-blurb {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+.course-now-block {
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.course-now-block p {
+  margin: 0;
+}
+.course-now-block .card-actions {
+  margin-top: 10px;
+}
+.course-now-block .lock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.course-parts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.course-parts li + li {
+  border-top: 1px solid var(--border);
+}
+.course-part {
+  display: grid;
+  grid-template-columns: 20px 28px minmax(0, 1fr) auto 120px;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+button.course-part:hover {
+  background-color: var(--surface-2);
+}
+.course-part.is-locked {
+  color: var(--muted);
+}
+.course-part.is-current .course-part-title {
+  font-weight: 600;
+}
+.course-part-icon {
+  align-self: center;
+  display: inline-flex;
+  color: var(--muted);
+}
+.course-part.is-done .course-part-icon {
+  color: var(--good);
+}
+.course-part-n {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.course-part-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.course-part-build,
+.course-part-pairs,
+.course-part-time,
+.course-part-state {
+  font-size: 13px;
+}
+.course-part-time {
+  white-space: nowrap;
+}
+.course-part-state {
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+.course-continue {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.course-continue li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+.skill-course a {
+  color: var(--text);
+}
+/* Under the workbench title: "Chapter 4 of 21". */
+.wb-title-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+.wb-part {
+  font-size: 12px;
+}
+.setup-note {
+  margin: 0 0 16px;
+  color: var(--muted);
+}

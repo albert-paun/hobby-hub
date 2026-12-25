@@ -1,34 +1,38 @@
 // Visible finish lines: the nearest milestone of an activity, what finishing
-// it opens, and how far each track (set) is. Pure.
-import type { Activity, Catalog, ProgressView, SkillDef } from "../api";
+// it opens, and how far each set (a course, or a track with no course) is. Pure.
+import type { Activity, Catalog, PartName, ProgressView, SkillDef } from "../api";
+import { courseOf, partsOf } from "../courses";
 import { doneSteps, skillLevel, skillUnits, skillsFed, unitsLeft, type UnitsCtx } from "./skills";
 
 /** Tonight and the step card show a milestone only this close. */
 export const NEAR_STEPS = 3;
 
 export interface Milestone {
-  /** finish: the activity; skill: the next level of a skill it feeds; track: the last one in its track. */
-  kind: "finish" | "skill" | "track";
+  /** finish: the activity; skill: the next level of a skill it feeds; set: the last one in its set (setOf). */
+  kind: "finish" | "skill" | "set";
   /** Steps left. */
   steps: number;
   activity: Activity;
   skill?: SkillDef;
   /** The level the skill milestone reaches. */
   level?: number;
+  /** The set's label, for a set milestone: "The Rust Book", or the track. */
+  set?: string;
 }
 
 /**
- * The nearest of: finishing the activity (or, when it is the track's last
- * unfinished one, finishing the track), and the next level of each skill
- * it feeds. Measured in steps; ties go to that order. Null once finished.
+ * The nearest of: finishing the activity (or, when it is the last
+ * unfinished one of its set, finishing the set), and the next level of each
+ * skill it feeds. Measured in steps; ties go to that order. Null once finished.
  */
 export function nextMilestone(a: Activity, catalog: Catalog, c: UnitsCtx): Milestone | null {
   const completed = c.view.progress.completed;
   if (completed.includes(a.id)) return null;
   const left = Math.max(1, a.steps.length - doneSteps(a, c.learning));
-  const others = catalog.activities.filter((b) => b.section === a.section && b.track === a.track && b.id !== a.id);
-  const lastInTrack = others.length > 0 && others.every((b) => completed.includes(b.id));
-  let best: Milestone = { kind: lastInTrack ? "track" : "finish", steps: left, activity: a };
+  const set = setOf(a, catalog, c.view);
+  // The others in the set are all finished, and this one is not.
+  const lastInSet = !!set && set.total > 1 && set.finished === set.total - 1;
+  let best: Milestone = lastInSet ? { kind: "set", steps: left, activity: a, set: set.label } : { kind: "finish", steps: left, activity: a };
   for (const skill of skillsFed(a, catalog)) {
     const units = skillUnits(skill, catalog, c);
     const level = skillLevel(skill, units, c.journal);
@@ -55,7 +59,7 @@ export function inSentence(title: string): string {
  */
 export function milestoneText(m: Milestone, opts: { inCard?: boolean; opens?: Activity | null } = {}): string {
   if (m.kind === "skill") return `${steps(m.steps)} to ${m.skill!.title} level ${m.level}`;
-  const base = m.kind === "track" ? `Last one in ${m.activity.track}` : opts.inCard ? `${steps(m.steps)} to finish` : `${steps(m.steps)} to finish ${inSentence(m.activity.title)}`;
+  const base = m.kind === "set" ? `Last one in ${m.set ?? m.activity.track}` : opts.inCard ? `${steps(m.steps)} to finish` : `${steps(m.steps)} to finish ${inSentence(m.activity.title)}`;
   return opts.opens ? `${base}, then ${inSentence(opts.opens.title)} opens` : base;
 }
 
@@ -75,11 +79,21 @@ export interface TrackProgress {
   total: number;
 }
 export const trackKey = (a: Pick<Activity, "section" | "track">) => `${a.section}/${a.track}`;
-/** Finished of total per track ("<section>/<track>"), in catalog order. */
+/** "<section>/<track>" of every track that holds a course. */
+function courseTracks(catalog: Catalog): Set<string> {
+  return new Set((catalog.courses ?? []).map(trackKey));
+}
+/**
+ * Finished of total per track ("<section>/<track>"), in catalog order, for
+ * tracks that hold no course: there every activity is a single. A track
+ * with a course has no entry; the course is the set there.
+ */
 export function trackProgress(catalog: Catalog, view: ProgressView): Map<string, TrackProgress> {
   const out = new Map<string, TrackProgress>();
+  const skip = courseTracks(catalog);
   for (const a of catalog.activities) {
     const key = trackKey(a);
+    if (skip.has(key)) continue;
     const t = out.get(key) ?? { section: a.section, track: a.track, finished: 0, total: 0 };
     t.total += 1;
     if (view.progress.completed.includes(a.id)) t.finished += 1;
@@ -97,4 +111,37 @@ export function setText(t: TrackProgress): string {
  */
 export function trackSetText(track: string, t: TrackProgress): string {
   return track.includes(":") ? `${track} \u00b7 ${setText(t)}` : `${track}: ${setText(t)}`;
+}
+/** The set an activity belongs to: its course, or its track when the track holds no course. */
+export interface SetProgress {
+  kind: "course" | "track";
+  /** The course title, or the track name. */
+  label: string;
+  finished: number;
+  total: number;
+  /** A course's part name ("chapter"); null for a track. */
+  unit: PartName | null;
+}
+/**
+ * A part's set is its course; a single on a track with no course has its
+ * track; a single on a track that also holds a course has none (null).
+ */
+export function setOf(a: Activity, catalog: Catalog, view: ProgressView): SetProgress | null {
+  const course = courseOf(a, catalog);
+  if (course) {
+    const parts = partsOf(course, catalog);
+    const finished = parts.filter((p) => view.progress.completed.includes(p.id)).length;
+    return { kind: "course", label: course.title, finished, total: parts.length, unit: course.part_name };
+  }
+  const t = trackProgress(catalog, view).get(trackKey(a));
+  return t ? { kind: "track", label: a.track, finished: t.finished, total: t.total, unit: null } : null;
+}
+/**
+ * "The Rust Book: 4 of 21 chapters finished" ("all 21 chapters" once every
+ * part is); a track set reads as trackSetText.
+ */
+export function setLine(s: SetProgress): string {
+  if (s.kind === "track") return trackSetText(s.label, { section: "", track: s.label, finished: s.finished, total: s.total });
+  const units = `${s.total} ${s.unit}s`;
+  return s.finished === s.total ? `${s.label}: all ${units} finished` : `${s.label}: ${s.finished} of ${units} finished`;
 }

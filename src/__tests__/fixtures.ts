@@ -515,3 +515,145 @@ export const skillCatalog: Catalog = {
       : { ...a, built: { title: a.title, kind: "other", summary: `What ${a.title} makes.` } },
   ),
 };
+// ---- Courses: a 5-chapter course, a locked course, a course next to a single, and singles ----
+const courseStep = (text: string): GuideStep => ({ text, command: null, new_terminal: false });
+const courseActivity = (id: string, section: Activity["section"], track: string, title: string, more: Partial<Activity> = {}): Activity => ({
+  id,
+  section,
+  track,
+  title,
+  blurb: `${title}, in one sentence.`,
+  links: [],
+  points: 20,
+  unlock_points: 0,
+  template: null,
+  setup: [{ kind: "scaffold" }],
+  level: "beginner",
+  time: "1 evening",
+  run_command: "cargo run",
+  open_file: "src/main.rs",
+  steps: [courseStep("Read the page."), courseStep("Type the listing."), courseStep("Run it."), courseStep("Finished: it runs.")],
+  ...more,
+});
+const chapter = (n: number, short: string, more: Partial<Activity> = {}): Activity =>
+  courseActivity(`ch${n}`, "coding", "Rust", `The Rust Book, chapter ${n}: ${short}`, {
+    short_title: short,
+    folder: "rust-book",
+    template: "rust-hello",
+    setup: [{ kind: "require_tool", tool: "cargo", check: ["cargo", "--version"] }, { kind: "scaffold" }],
+    after: n > 1 ? `ch${n - 1}` : undefined,
+    ...more,
+  });
+export const courseCatalog: Catalog = {
+  sections: [
+    { id: "coding", title: "Coding", blurb: "Small programming projects." },
+    { id: "homelab", title: "Homelab", blurb: "Your home server, by hand." },
+    { id: "nand2tetris", title: "Nand2Tetris", blurb: "A computer from NAND gates." },
+  ],
+  courses: [
+    {
+      id: "the-rust-book",
+      section: "coding",
+      track: "Rust",
+      title: "The Rust Book",
+      blurb: "The official Rust book, typed and run here chapter by chapter.",
+      part_name: "chapter",
+      number_from: 1,
+      by: "The Rust community",
+      source: { label: "doc.rust-lang.org", url: "https://doc.rust-lang.org/book/" },
+      parts: ["ch1", "ch2", "ch3", "ch4", "ch5"],
+      keep_going: [
+        { label: "Rust by Example", url: "https://example.com/rust-by-example" },
+        { label: "Rustlings", course: "rustlings-exercises", text: "Small exercises." },
+      ],
+    },
+    {
+      id: "rustlings-exercises",
+      section: "coding",
+      track: "Rust",
+      title: "Rustlings",
+      blurb: "Small exercises that fix broken Rust.",
+      part_name: "part",
+      number_from: 1,
+      parts: ["rl1", "rl2"],
+    },
+    {
+      id: "javascript-with-node",
+      section: "coding",
+      track: "JavaScript",
+      title: "JavaScript with Node",
+      blurb: "The language, run with Node.",
+      part_name: "part",
+      number_from: 1,
+      parts: ["js1", "js2"],
+    },
+    {
+      id: "part-1",
+      section: "nand2tetris",
+      track: "Projects",
+      title: "Part I: Hardware",
+      title_in_parts: "Nand2Tetris",
+      blurb: "Build the hardware.",
+      part_name: "project",
+      number_from: 1,
+      parts: ["p1", "p2"],
+    },
+    {
+      id: "part-2",
+      section: "nand2tetris",
+      track: "Projects",
+      title: "Part II: Software",
+      title_in_parts: "Nand2Tetris",
+      blurb: "Write the software.",
+      part_name: "project",
+      number_from: 6,
+      parts: ["p6", "p7"],
+    },
+  ],
+  activities: [
+    chapter(1, "Getting Started"),
+    chapter(2, "Programming a Guessing Game", { built: { title: "Guessing game", kind: "program", summary: "A guessing game" } }),
+    chapter(3, "Common Programming Concepts"),
+    chapter(4, "Understanding Ownership", { built: { title: "Ownership", kind: "program", summary: "Strings that move and borrow" } }),
+    chapter(5, "Using Structs to Structure Related Data", { time: "2 evenings" }),
+    courseActivity("rl1", "coding", "Rust", "Rustlings, part 1: Intro", {
+      short_title: "Intro",
+      unlock_points: 40,
+      built: { title: "Rustlings intro", kind: "program", summary: "The first exercises, fixed" },
+    }),
+    courseActivity("rl2", "coding", "Rust", "Rustlings, part 2: Ownership drills", { short_title: "Ownership drills", after: "rl1", pairs_with: ["ch4", "ch5"] }),
+    courseActivity("js1", "coding", "JavaScript", "JavaScript with Node, part 1: Basics", { short_title: "Basics" }),
+    courseActivity("js2", "coding", "JavaScript", "JavaScript with Node, part 2: Functions", { short_title: "Functions", after: "js1" }),
+    courseActivity("node-web-server", "coding", "JavaScript", "A small web server", {
+      keep_going: [{ label: "Node's HTTP docs", url: "https://example.com/node-http" }],
+    }),
+    courseActivity("ai-1", "coding", "AI from scratch", "Call a model from Python", { unlock_points: 250 }),
+    courseActivity("ai-2", "coding", "AI from scratch", "Let the model call your functions"),
+    courseActivity("net-1", "coding", "Networking", "Fetch a web page with a socket"),
+    courseActivity("net-2", "coding", "Networking", "A chat room"),
+    courseActivity("net-3", "coding", "Networking", "A DNS lookup by hand"),
+    courseActivity("web-1", "coding", "Web frameworks", "A Flask app"),
+    courseActivity("web-2", "coding", "Web frameworks", "A React page"),
+    courseActivity("h-1", "homelab", "Network", "Pi-hole by hand"),
+    courseActivity("h-2", "homelab", "Network", "WireGuard by hand"),
+    courseActivity("h-3", "homelab", "Services", "Self-host a service"),
+    courseActivity("p1", "nand2tetris", "Projects", "Nand2Tetris, project 1: Boolean logic", { short_title: "Boolean logic" }),
+    courseActivity("p2", "nand2tetris", "Projects", "Nand2Tetris, project 2: Boolean arithmetic", { short_title: "Boolean arithmetic", after: "p1" }),
+    courseActivity("p6", "nand2tetris", "Projects", "Nand2Tetris, project 6: An assembler", { short_title: "An assembler", after: "p2" }),
+    courseActivity("p7", "nand2tetris", "Projects", "Nand2Tetris, project 7: The VM", { short_title: "The VM", after: "p6" }),
+  ],
+};
+/** progress_get's answer for courseCatalog, with the same unlock rule as progress::is_unlocked. */
+export function courseProgressView(overrides: Partial<ProgressView["progress"]> = {}, points = 30): ProgressView {
+  const progress = { ...progressView().progress, completed: [], ...overrides };
+  return {
+    progress,
+    points,
+    unlocked: courseCatalog.activities.filter((a) => a.unlock_points <= points && (!a.after || progress.completed.includes(a.after))).map((a) => a.id),
+  };
+}
+const RUST_BOOK = "/home/me/HobbyHub/activities/rust-book";
+/** The learner mid-course: chapters 1 and 2 finished, chapter 3 set up at step 2. */
+export const midCourse = (): ProgressView => courseProgressView({ completed: ["ch1", "ch2"], setup_done: { ch1: RUST_BOOK, ch2: RUST_BOOK, ch3: RUST_BOOK } });
+/** Chapter 3 just finished: chapter 4 is open and not set up yet. */
+export const afterChapter3 = (): ProgressView => courseProgressView({ completed: ["ch1", "ch2", "ch3"], setup_done: { ch1: RUST_BOOK, ch2: RUST_BOOK, ch3: RUST_BOOK } });

@@ -28,7 +28,9 @@ import {
   type ProgressView,
   type WebPaneEvent,
 } from "../api";
+import { continueButton } from "../components/activityCard";
 import { segmentBar } from "../components/progressBar";
+import { courseOf, partsOf } from "../courses";
 import { courseUrl, resolveCourseUrl } from "../courseUrls";
 import { journal as realJournal } from "../journal";
 import { navigate } from "../router";
@@ -36,7 +38,7 @@ import { courseProgress, learning as realLearning, pageKey, rangeResume, stepPag
 import { eveningDate, goalFor, isWorking, weekEvenings, weekKey } from "../motivation/calendar";
 import { now as clockNow } from "../motivation/clock";
 import { rescheduleSoon } from "../motivation/evening";
-import { isNear, milestoneText, nextMilestone, opensOnFinish, trackProgress, trackKey, trackSetText } from "../motivation/milestone";
+import { isNear, milestoneText, nextMilestone, opensOnFinish, setLine, setOf } from "../motivation/milestone";
 import { setWebViewVisible } from "../motivation/session";
 import { extraKey, levelAt, skillLevel, skillUnits, skillsFed, distanceText, type UnitsCtx } from "../motivation/skills";
 import { maybeReveal } from "../motivation/surprise";
@@ -1397,7 +1399,8 @@ export function createLesson(o: LessonOptions): Lesson {
   };
   function drawCompletion(c: Completion): void {
     const gained = c.after.points - c.before.points;
-    const opened = newlyUnlocked(c.before, c.after, c.catalog);
+    // The part this one opens comes first (opensOnFinish's order), then catalog order.
+    const opened = newlyUnlocked(c.before, c.after, c.catalog).sort((x, y) => Number(y.after === activity.id) - Number(x.after === activity.id));
     const p = courseProgress(activity, learning.get(), index);
     const did = [plural(p.stepsDone, "step"), p.pagesTotal > 0 ? plural(p.pagesRead, "page") : null].filter(Boolean).join(", ");
     const close = () => {
@@ -1410,7 +1413,11 @@ export function createLesson(o: LessonOptions): Lesson {
     card.classList.add("completion-shown");
     card.setAttribute("aria-label", "Finished");
     const skill = completionSkill(c);
-    const track = activity.track ? trackProgress(c.catalog, c.after).get(trackKey(activity)) : undefined;
+    const set = setOf(activity, c.catalog, c.after);
+    const course = courseOf(activity, c.catalog);
+    const parts = course ? partsOf(course, c.catalog) : [];
+    // A course's last part carries the course's links; a single its own.
+    const links = course ? (parts[parts.length - 1]?.id === activity.id ? (course.keep_going ?? []) : []) : (activity.keep_going ?? []);
     card.replaceChildren(
       h(
         "div",
@@ -1418,7 +1425,7 @@ export function createLesson(o: LessonOptions): Lesson {
         h("p", { class: "completion-title" }, check(14), `Finished: ${activity.title}`, gained > 0 ? ` \u00b7 +${gained} points (${c.after.points} total)` : null),
         builtLine(),
         skill ? h("p", { class: "completion-skill" }, skill) : null,
-        track && track.total > 1 ? h("p", { class: "completion-set" }, trackSetText(activity.track, track)) : null,
+        set && set.total > 1 ? h("p", { class: "completion-set" }, setLine(set)) : null,
         opened.length > 0
           ? h(
               "div",
@@ -1444,11 +1451,23 @@ export function createLesson(o: LessonOptions): Lesson {
               moreOpen(opened.slice(COMPLETION_PREVIEWS), c),
             )
           : null,
+        links.length
+          ? h(
+              "p",
+              { class: "completion-keep-going" },
+              "Keep going: ",
+              links.flatMap((link, i) => [i > 0 ? " \u00b7 " : null, continueButton(link, c.catalog)]),
+            )
+          : null,
         h("p", { class: "completion-did" }, `What you did: ${did}`),
         h(
           "div",
           { class: "card-actions" },
-          h("button", { class: "btn btn-quiet completion-back", onclick: () => navigate(activity.section) }, `Back to ${c.sectionTitle}`),
+          h(
+            "button",
+            { class: "btn btn-quiet completion-back", onclick: () => (course ? navigate(course.section, course.id) : navigate(activity.section)) },
+            `Back to ${course?.title ?? c.sectionTitle}`,
+          ),
           h("button", { class: "btn btn-quiet completion-close", onclick: close }, "Close"),
         ),
       ),

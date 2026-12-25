@@ -1,8 +1,8 @@
-import { api, LEVEL_LABELS, type Activity, type Catalog, type ProgressView } from "../api";
+import { api, LEVEL_LABELS, type Activity, type Catalog, type ContinueLink, type ProgressView } from "../api";
 import type { CourseProgress } from "../learning";
 import { navigate } from "../router";
 import { errorText, h, type Child } from "../ui/dom";
-import { check, lock } from "../ui/icons";
+import { check, externalLink, lock } from "../ui/icons";
 import { fillBar } from "./progressBar";
 
 /** "Beginner · 1-2 evenings · +30 points", each part kept on one line. */
@@ -49,7 +49,7 @@ export function courseBar(p: CourseProgress | undefined, done: boolean, setUp = 
   return h("div", { class: "course-progress" }, fillBar(fraction, label), h("p", { class: "course-progress-label" }, label));
 }
 /** " · 5 to go" on a card locked by points: how far the next threshold is. */
-function toGo(activity: Activity, view: ProgressView): string {
+export function toGo(activity: Activity, view: ProgressView): string {
   if (activity.after && !view.progress.completed.includes(activity.after)) return "";
   const left = activity.unlock_points - view.points;
   return left > 0 ? ` \u00b7 ${left} to go` : "";
@@ -64,7 +64,14 @@ export function activityCard(activity: Activity, view: ProgressView, catalog: Ca
   const done = view.progress.completed.includes(activity.id);
   const isSetUp = activity.id in view.progress.setup_done;
   const bar = unlocked && (done || progress) ? courseBar(progress, done, isSetUp) : null;
-  const header = [h("h3", {}, activity.title), h("p", { class: "meta" }, metaLine(activity)), bar, h("p", { class: "blurb" }, activity.blurb)];
+  // Once started, the bar and the next step say more than the blurb.
+  const notStarted = !done && !isSetUp && !progress;
+  const header = [
+    h("h3", {}, activity.title),
+    h("p", { class: "meta" }, metaLine(activity)),
+    bar,
+    !unlocked || notStarted ? h("p", { class: "blurb" }, activity.blurb) : null,
+  ];
   if (!unlocked) {
     return h(
       "article",
@@ -100,7 +107,27 @@ export function activityCard(activity: Activity, view: ProgressView, catalog: Ca
     "article",
     { class: `card activity${done ? " is-done" : ""}`, "data-id": activity.id },
     header,
+    done && activity.keep_going?.length ? keepGoingLine(activity.keep_going[0], catalog) : null,
     h("div", { class: "card-actions" }, openButton, doneButton),
     status,
   );
+}
+/** Opens a continuation: a course in Hobby Hub on its page, a web link in the browser. */
+export function openContinue(link: ContinueLink, catalog: Catalog): void {
+  const course = link.course ? catalog.courses?.find((c) => c.id === link.course) : undefined;
+  if (course) navigate(course.section, course.id);
+  else if (link.url) void api.openLink(link.url);
+}
+/** A continuation as a link button; a web link carries the "opens in your browser" title and icon. */
+export function continueButton(link: ContinueLink, catalog: Catalog): HTMLElement {
+  return h(
+    "button",
+    { class: "link-btn", title: link.url && !link.course ? `${link.url} opens in your browser` : null, onclick: () => openContinue(link, catalog) },
+    link.label,
+    link.url && !link.course ? externalLink(12) : null,
+  );
+}
+/** "Keep going: Rust by Example", the first continuation, on a finished card. */
+export function keepGoingLine(link: ContinueLink, catalog: Catalog): HTMLElement {
+  return h("p", { class: "keep-going" }, "Keep going: ", continueButton(link, catalog));
 }

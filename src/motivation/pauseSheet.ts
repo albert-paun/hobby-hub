@@ -47,7 +47,9 @@ export function shouldAskToPause(ctx: PauseCtx): boolean {
   if (!ctx.motivation.pause_prompt || !ctx.saved) return false;
   const s = openSession(ctx.journal, ctx.now);
   if (!s || !isWorking(s)) return false;
-  if (!tonightPick(ctx.catalog, ctx.view, ctx.learning)?.setUp) return false;
+  const pick = tonightPick(ctx.catalog, ctx.view, ctx.learning);
+  // A course's next part counts too: right after a chapter is finished the pick is the next one, not set up yet.
+  if (!pick || pick.kind === "new") return false;
   return !answered(ctx.journal, s);
 }
 /** Opens `step` of `activity`: in the open workbench when it is that one, else through the workbench route. */

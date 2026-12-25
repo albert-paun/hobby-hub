@@ -12,7 +12,7 @@ import { MOTIVATION_DEFAULTS, type ActivityState, type Journal, type Learning, t
 import { resetJournalForTests } from "../journal";
 import { resetLearningForTests } from "../learning";
 import { renderHome } from "../views/home";
-import { courseIndex, journalOf, progressView, session, skillCatalog } from "./fixtures";
+import { afterChapter3, courseCatalog, courseIndex, journalOf, midCourse, progressView, session, skillCatalog } from "./fixtures";
 
 let root: HTMLElement;
 let journal: Journal;
@@ -269,5 +269,53 @@ describe("the Tonight card", () => {
     await renderHome(root);
     expect(root.querySelector(".tonight-go")!.textContent).toBe("Continue step 4");
     expect(root.querySelector(".tonight-week .week-label")!.textContent).toBe("This week");
+  });
+});
+describe("Home with courses", () => {
+  const withCourses = () => {
+    const base = invoke.getMockImplementation()!;
+    invoke.mockImplementation(async (cmd: string, args?: Record<string, unknown>) => (cmd === "get_catalog" ? courseCatalog : base(cmd, args)));
+  };
+  const withSingle = (v: ProgressView): ProgressView => ({ ...v, progress: { ...v.progress, setup_done: { ...v.progress.setup_done, "net-1": "/x" } } });
+  const ids = (sel: string) => [...root.querySelectorAll<HTMLElement>(sel)].map((el) => el.dataset.course ?? el.dataset.id);
+  it("Tonight resumes the current chapter; Try next shows a course as the course, never a later part", async () => {
+    vi.setSystemTime(at(6, 4, 20));
+    withCourses();
+    view = withSingle(midCourse());
+    stored = { version: 1, pages: {}, activities: { ch3: state({ current_step: 2, done_steps: [1], updated: 9 }), "net-1": state({ updated: 3 }) } };
+    await renderHome(root);
+    expect(root.querySelector(".tonight-title")?.textContent).toBe("The Rust Book, chapter 3: Common Programming Concepts");
+    expect(root.querySelector(".tonight-go")?.textContent).toBe("Continue step 2");
+    expect(ids(".continue-list li")).toEqual(["net-1"]);
+    const course = root.querySelector<HTMLElement>('.try-next [data-course="javascript-with-node"]')!;
+    expect(course.querySelector("h3")?.textContent).toBe("JavaScript with Node");
+    expect(course.querySelector(".meta")?.textContent).toBe("Beginner \u00b7 2 parts");
+    expect(course.dataset.id).toBe("js1");
+    expect(ids(".try-next .card").some((id) => /^ch|^js2$|^rl2$/.test(id ?? ""))).toBe(false);
+  });
+  it("after a chapter is finished, Tonight starts the next one ahead of an older single", async () => {
+    vi.setSystemTime(at(6, 4, 20));
+    withCourses();
+    view = withSingle(afterChapter3());
+    stored = { version: 1, pages: {}, activities: { ch3: state({ done_steps: [1, 2, 3, 4], updated: 50 }), "net-1": state({ updated: 10 }) } };
+    await renderHome(root);
+    expect(root.querySelector(".tonight-title")?.textContent).toBe("The Rust Book, chapter 4: Understanding Ownership");
+    expect(root.querySelector(".tonight-go")?.textContent).toBe("Start chapter 4");
+    root.querySelector<HTMLButtonElement>(".tonight-go")!.click();
+    await vi.waitFor(() => expect(window.location.hash).toBe("#/workbench/ch4"));
+  });
+  it("a chapter not set up yet has a Continue row with an empty bar and its first step; Recently unlocked leaves it out", async () => {
+    vi.setSystemTime(at(6, 4, 20));
+    withCourses();
+    view = withSingle(afterChapter3());
+    stored = { version: 1, pages: {}, activities: { ch3: state({ done_steps: [1, 2, 3, 4], updated: 5 }), "net-1": state({ updated: 99 }) } };
+    await renderHome(root);
+    expect(root.querySelector(".tonight-title")?.textContent).toBe("Fetch a web page with a socket");
+    const row = root.querySelector<HTMLElement>('.continue-list li[data-id="ch4"]')!;
+    expect(row.querySelector(".continue-title")?.textContent).toBe("The Rust Book, chapter 4: Understanding Ownership");
+    expect(row.querySelector(".continue-next")?.textContent).toBe("4 steps \u00b7 1 evening \u00b7 Next: Read the page.");
+    expect(row.querySelector(".fill-bar")?.getAttribute("aria-valuenow")).toBe("0");
+    expect(ids(".recently-unlocked .card")).not.toContain("ch4");
+    expect(root.querySelectorAll('[data-id="ch4"]')).toHaveLength(1);
   });
 });

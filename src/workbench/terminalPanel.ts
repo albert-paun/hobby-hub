@@ -2,7 +2,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
-import { api } from "../api";
+import { api, type PtyEvent } from "../api";
 import { register } from "../editCommands";
 import { errorText, h } from "../ui/dom";
 import { createFindBar, xtermBackend, type FindBar } from "../ui/findBar";
@@ -14,6 +14,8 @@ const MAX_SHARE = 0.7;
 
 interface Tab {
   name: string;
+  /** The workspace folder its shell started in. */
+  cwd: string;
   term: Terminal;
   fit: FitAddon;
   /** Resolves to the PTY id, or null when the shell could not start. */
@@ -67,14 +69,22 @@ export interface TerminalPanel {
   dispose(): void;
 }
 
-/** Bottom panel with terminal tabs, each a login shell in `folder`. */
+/**
+ * Bottom panel with terminal tabs, each a login shell in `folder`. With
+ * `fallback` (the activity folder, when `folder` is a project folder inside
+ * it), a shell that cannot start in `folder` starts in `fallback` and says so.
+ */
 export function createTerminalPanel(
   folder: string,
   host: HTMLElement,
   onVisibility: (visible: boolean) => void,
   links?: FileLinkTarget,
+  fallback?: string,
 ): TerminalPanel {
   const tabs: Tab[] = [];
+  /** The folder `links.folderAbs` is on disk: the activity folder. */
+  const base = fallback ?? folder;
+  const absOf = (cwd: string, abs: string) => (cwd === base ? abs : `${abs.replace(/\/+$/, "")}${cwd.slice(base.length)}`);
   /** The last selected terminal: the one Run, Kill and fitting use. */
   let activeTerminal: Tab | null = null;
   /** What the panel shows: a terminal, the fixed tab, or nothing yet. */
@@ -178,7 +188,7 @@ export function createTerminalPanel(
         provideLinks(y, callback) {
           const text = term.buffer.active.getLine(y - 1)?.translateToString(true) ?? "";
           const found = findFileRefs(text).flatMap((ref) => {
-            const path = resolveRef(ref.path, folder, links.folderAbs);
+            const path = resolveRef(ref.path, tab.cwd, absOf(tab.cwd, links.folderAbs));
             if (!path) return [];
             return [
               {
@@ -196,6 +206,7 @@ export function createTerminalPanel(
     const name = `Terminal ${counter}`;
     const tab: Tab = {
       name,
+      cwd: folder,
       term,
       fit,
       pty: Promise.resolve(null),
@@ -229,14 +240,22 @@ export function createTerminalPanel(
     term.onData((data) => {
       if (tab.ptyId !== null) void api.ptyWrite(tab.ptyId, data).catch(() => {});
     });
+    const onEvent = (e: PtyEvent) => {
+      if (e.kind === "data") term.write(e.data);
+      else {
+        tab.exited = true;
+        tab.ptyId = null;
+        term.write(`\r\n[shell exited${e.code === null ? "" : ` with ${e.code}`}]\r\n`);
+      }
+    };
     tab.pty = api
-      .ptySpawn(folder, term.cols, term.rows, (e) => {
-        if (e.kind === "data") term.write(e.data);
-        else {
-          tab.exited = true;
-          tab.ptyId = null;
-          term.write(`\r\n[shell exited${e.code === null ? "" : ` with ${e.code}`}]\r\n`);
-        }
+      .ptySpawn(folder, term.cols, term.rows, onEvent)
+      .catch((e) => {
+        if (!fallback) throw e;
+        // The project folder is missing (deleted, or setup never made it): start in the activity folder.
+        tab.cwd = fallback;
+        term.write(`\x1b[2m${folder.slice(fallback.length + 1)}/ is missing, so this terminal starts in the activity folder.\x1b[0m\r\n`);
+        return api.ptySpawn(fallback, term.cols, term.rows, onEvent);
       })
       .then((id) => {
         if (disposed || !tabs.includes(tab)) {

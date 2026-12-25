@@ -29,9 +29,14 @@ fn finder_path() -> String {
 fn setup_activity(catalog: &Catalog, ws: &Workspace, path: &str, id: &str) -> PathBuf {
     let activity = catalog.get(id).unwrap();
     let log = std::sync::Mutex::new(Vec::new());
-    let result = setup::run(activity, ws, path, &ChildRegistry::default(), &|e| {
-        log.lock().unwrap().push(e)
-    });
+    let result = setup::run(
+        activity,
+        ws,
+        path,
+        &ChildRegistry::default(),
+        &|e| log.lock().unwrap().push(e),
+        true,
+    );
     let log = log.into_inner().unwrap();
     let folder = result.unwrap_or_else(|e| panic!("{id} setup failed: {e}\n{log:?}"));
     assert!(
@@ -157,6 +162,49 @@ fn rust_checks_fail_with_expected_and_actual_then_pass() {
     a.passes(1);
 }
 
+#[test]
+fn chapter_4_runs_in_its_own_binary_next_to_the_playground() {
+    let catalog = catalog::load().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let ws = Workspace::new(dir.path());
+    let path = finder_path();
+    setup_activity(&catalog, &ws, &path, "rust-book");
+    // Chapter 4's scaffold adds src/bin/ch04.rs to chapter 1's folder.
+    let folder = setup_activity(&catalog, &ws, &path, "rust-book-ch4");
+    assert!(folder.join("src/bin/ch04.rs").is_file());
+    let ch4 = catalog.get("rust-book-ch4").unwrap();
+    let check = ch4.steps[0].check.clone().unwrap();
+    // The same folder resolution as run_check.
+    let target = hobby_hub_lib::commands::check_target(&ws, ch4, &check, folder.clone())
+        .unwrap_or_else(|r| panic!("{r:?}"));
+    assert_eq!(target, folder);
+    let a = Activity {
+        catalog: &catalog,
+        id: "rust-book-ch4",
+        folder: target,
+        path: &path,
+    };
+    a.fails(1);
+    a.write(
+        "src/bin/ch04.rs",
+        "fn main() {\n    let mut s = String::from(\"hello\");\n    s.push_str(\", world!\");\n    println!(\"{s}\");\n}\n",
+    );
+    a.passes(1);
+    // Step 2 expects the use after the move to stop the build.
+    a.fails(2);
+    a.write(
+        "src/bin/ch04.rs",
+        "fn main() {\n    let s1 = String::from(\"hello\");\n    let s2 = s1;\n    println!(\"{s1}, world!\");\n}\n",
+    );
+    a.passes(2);
+    a.fails(1);
+    // Chapter 1's check still builds only the playground.
+    let ch1 = Activity {
+        id: "rust-book",
+        ..a
+    };
+    ch1.passes(2);
+}
 const HAR_SOLVED: &str = r#"import json
 import sys
 from urllib.parse import urlsplit

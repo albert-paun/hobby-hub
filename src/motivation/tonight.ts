@@ -10,6 +10,7 @@ import { resolveCourseUrl } from "../courseUrls";
 import { navigate } from "../router";
 import { clear, errorText, h } from "../ui/dom";
 import { check, x } from "../ui/icons";
+import { partOf, partShort } from "../courses";
 import { continueList, continueOrder, cutText, tryNextList } from "../views/home";
 import { dayLabel, eveningDate, goalFor, monthKey, monthName, previousMonth, weekDots, weekEvenings, weekKey, weekLabel } from "./calendar";
 import { openEveningSetting } from "./links";
@@ -24,15 +25,51 @@ export const DEFAULT_STEP_MIN = 10;
 
 export interface TonightPick {
   activity: Activity;
-  /** False for an activity from Try next: the card starts it. */
+  /**
+   * resume: set up, carry on; next-part: the current part of a started
+   * course, not set up yet (the workbench sets it up quietly); new: from Try next.
+   */
+  kind: "resume" | "next-part" | "new";
+  /** kind === "resume". */
   setUp: boolean;
 }
-/** The newest set-up unfinished activity, else the first of Try next, else none. */
+/**
+ * The newest of: each course in progress's current part (when unlocked) and
+ * every set-up unfinished single; else the first of Try next; else none.
+ * Newest by the activity's learning `updated`, or for a current part with no
+ * learning state yet, its course's, so a chapter that just opened carries on
+ * from the one just finished.
+ */
 export function tonightPick(catalog: Catalog, view: ProgressView, l: Learning): TonightPick | null {
-  const going = continueOrder(continueList(catalog, view), l)[0];
-  if (going) return { activity: going, setUp: true };
-  const next = tryNextList(catalog, view)[0];
-  return next ? { activity: next, setUp: false } : null;
+  const going = continueOrder(continueList(catalog, view, l), l, catalog, view)[0];
+  if (going) {
+    const setUp = going.id in view.progress.setup_done;
+    return { activity: going, kind: setUp ? "resume" : "next-part", setUp };
+  }
+  const next = tryNextList(catalog, view, l)[0];
+  return next ? { activity: next, kind: "new", setUp: false } : null;
+}
+/** "start chapter 4 of The Rust Book", or null for a single. */
+export function startPartText(a: Activity, catalog: Catalog): string | null {
+  const p = partOf(a, catalog);
+  const short = partShort(a, catalog);
+  return p && short ? `start ${short} of ${p.course.title}` : null;
+}
+/** "Start chapter 4" for a part never opened, else null (a single, or a part with learning state). */
+function startPart(a: Activity, catalog: Catalog, l: Learning): string | null {
+  const short = partShort(a, catalog);
+  return short && !l.activities[a.id] ? `Start ${short}` : null;
+}
+/**
+ * Tonight's button: resume "Continue step 2" (or "Finish …"), but "Start
+ * chapter 4" for a part with no learning state yet; next-part "Start
+ * chapter 4"; new "Start {title}".
+ */
+export function pickButtonText(pick: TonightPick, at: ResumeAt, catalog: Catalog, l: Learning): string {
+  const a = pick.activity;
+  if (pick.kind === "new") return `Start ${inSentence(a.title)}`;
+  if (pick.kind === "next-part") return `Start ${partShort(a, catalog) ?? inSentence(a.title)}`;
+  return startPart(a, catalog, l) ?? (at.finish ? `Finish ${inSentence(a.title)}` : `Continue step ${at.step}`);
 }
 export interface ResumeAt {
   /** 1-based. */
@@ -313,7 +350,7 @@ export function tonightCard(ctx: TonightCtx): HTMLElement | null {
       const label = `${plural(total, "step", "steps")} \u00b7 ${minutes}`;
       rows.push(h("div", { class: "tonight-row tonight-progress" }, h("p", { class: "tonight-bar-label", title: label }, label)));
     }
-    const buttonText = !pick.setUp ? `Start ${inSentence(a.title)}` : at.finish ? `Finish ${inSentence(a.title)}` : `Continue step ${at.step}`;
+    const buttonText = pickButtonText(pick, at, c.catalog, c.learning);
     const tip = pick.setUp ? opensTitle(pageTitle(a, at.step, c.learning, c.index), state?.editor) : null;
     const go = h("button", { class: "btn btn-primary tonight-go", title: tip }, buttonText);
     go.addEventListener("click", async () => {

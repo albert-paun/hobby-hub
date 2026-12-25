@@ -288,13 +288,16 @@ fn run_streamed(
 }
 
 /// Set the activity up. Returns the folder on success; on failure a
-/// `Failed` event has been sent and the error names the step.
+/// `Failed` event has been sent and the error names the step. With
+/// `allow_install` false a missing tool fails with its note and nothing is
+/// installed.
 pub fn run(
     activity: &Activity,
     ws: &Workspace,
     path: &str,
     children: &ChildRegistry,
     on_event: &(dyn Fn(SetupEvent) + Sync),
+    allow_install: bool,
 ) -> Result<PathBuf, String> {
     let folder = ws.activity_dir(activity.folder_name())?;
     let fail = |step: String, stderr_tail: String| {
@@ -319,7 +322,7 @@ pub fn run(
                 });
                 continue;
             }
-            let Some(install) = install else {
+            let Some(install) = install.as_ref().filter(|_| allow_install) else {
                 let note = install_note
                     .clone()
                     .unwrap_or_else(|| format!("{tool} is not installed"));
@@ -425,6 +428,11 @@ mod tests {
             steps: Vec::new(),
             built: None,
             extras: Vec::new(),
+            short_title: None,
+            project_dir: None,
+            pairs_with: Vec::new(),
+            keep_going: Vec::new(),
+            course: None,
         }
     }
 
@@ -544,7 +552,15 @@ mod tests {
             None,
         );
         let (events, sink) = collect();
-        let err = run(&a, &ws, &base_path(), &ChildRegistry::default(), &sink).unwrap_err();
+        let err = run(
+            &a,
+            &ws,
+            &base_path(),
+            &ChildRegistry::default(),
+            &sink,
+            true,
+        )
+        .unwrap_err();
         assert!(err.contains("sudo"), "{err}");
         assert!(matches!(
             events.lock().unwrap().last(),
@@ -596,7 +612,15 @@ mod tests {
         let mut a = a;
         a.setup.remove(0);
         let (events, sink) = collect();
-        run(&a, &ws, &base_path(), &ChildRegistry::default(), &sink).unwrap();
+        run(
+            &a,
+            &ws,
+            &base_path(),
+            &ChildRegistry::default(),
+            &sink,
+            true,
+        )
+        .unwrap();
         assert!(matches!(
             events.lock().unwrap().last(),
             Some(SetupEvent::Done { .. })
@@ -619,7 +643,15 @@ mod tests {
             None,
         );
         let (events, sink) = collect();
-        assert!(run(&a, &ws, &base_path(), &ChildRegistry::default(), &sink).is_err());
+        assert!(run(
+            &a,
+            &ws,
+            &base_path(),
+            &ChildRegistry::default(),
+            &sink,
+            true
+        )
+        .is_err());
         assert_eq!(
             events.lock().unwrap().last(),
             Some(&SetupEvent::Failed {
@@ -629,6 +661,36 @@ mod tests {
         );
     }
 
+    #[test]
+    fn without_install_a_missing_tool_fails_and_installs_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let ws = Workspace::new(dir.path());
+        let marker = dir.path().join("installed");
+        let a = activity(
+            vec![
+                SetupStep::RequireTool {
+                    tool: "nope".into(),
+                    check: sv(&["hobby-hub-no-such-tool"]),
+                    install: Some(sv(&["touch", &marker.to_string_lossy()])),
+                    install_note: Some("Install nope from nope.dev".into()),
+                },
+                SetupStep::Scaffold,
+            ],
+            Some("notes"),
+        );
+        let (events, sink) = collect();
+        let children = ChildRegistry::default();
+        let err = run(&a, &ws, &base_path(), &children, &sink, false).unwrap_err();
+        assert_eq!(err, "nope is missing: Install nope from nope.dev");
+        assert!(!marker.exists());
+        assert!(!dir.path().join("activities").exists());
+        let events = events.lock().unwrap();
+        assert!(!events.iter().any(|e| matches!(e, SetupEvent::Step { .. })));
+        // With install allowed, the same setup runs it.
+        let (_, sink) = collect();
+        run(&a, &ws, &base_path(), &children, &sink, true).unwrap();
+        assert!(marker.exists());
+    }
     #[test]
     fn run_streams_output_and_stops_at_first_failure() {
         let dir = tempfile::tempdir().unwrap();
@@ -655,7 +717,7 @@ mod tests {
         );
         let (events, sink) = collect();
         let children = ChildRegistry::default();
-        assert!(run(&a, &ws, &base_path(), &children, &sink).is_err());
+        assert!(run(&a, &ws, &base_path(), &children, &sink, true).is_err());
         let events = events.lock().unwrap();
         assert!(events.contains(&SetupEvent::Log { line: "one".into() }));
         assert!(events.contains(&SetupEvent::Log { line: "two".into() }));

@@ -39,12 +39,15 @@ function matches(step: PlannedStep, description: string): boolean {
 
 /**
  * The setup screen. When only starter files are needed it sets up at once;
- * otherwise it lists every step and waits for "Set up and open".
+ * otherwise it lists every step and waits for "Set up and open". `backHref`
+ * replaces the section link (a part goes back to its course); `note` shows
+ * above the plan.
  */
 export async function setupDialog(
   activity: Activity,
   onDone: (view: ProgressView) => void,
   sectionTitle: string = activity.section,
+  opts: { backHref?: string; note?: string | null } = {},
 ): Promise<HTMLElement> {
   const plan = await api.getSetupPlan(activity.id);
   const auto = plan.steps.filter((s) => s.needed).every((s) => s.kind === "scaffold");
@@ -141,9 +144,11 @@ export async function setupDialog(
   return h(
     "section",
     { class: "setup-dialog" },
-    h("a", { class: "back", href: href(activity.section) }, arrowLeft(), sectionTitle),
+    h("a", { class: "back", href: opts.backHref ?? href(activity.section) }, arrowLeft(), sectionTitle),
     h("h1", {}, activity.title),
     h("p", { class: "meta" }, metaLine(activity)),
+    // Why the quiet setup did not run, when it was tried.
+    opts.note ? h("p", { class: "setup-note", role: "status" }, opts.note) : null,
     planEl,
     failure,
     button,

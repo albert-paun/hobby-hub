@@ -82,13 +82,13 @@ The sidebar lists Home, Progress, Coding, Puzzles, Homelab, Nand2Tetris, Geoloca
 
 Finishing an activity earns points, and points only unlock more activities. There are no streaks, deadlines or lives, and nothing expires; the only reminder is the evening prompt, which is off until you switch it on.
 
-- **Coding**: small builds in Rust, JavaScript, networking in Python, PortSwigger SQL injection labs, an AI chat loop, Tauri, Flask, React, Rustlings and more. Each card says whether it starts from scratch or uses some Python or SQL.
-- **Puzzles**: Advent of Code in Python, OverTheWire Bandit, picoCTF.
+- **Coding**: whole courses that run to the end of their source: the Rust Book, Rustlings and Rust by Example, MDN's JavaScript Guide with Node, Implement DNS in a weekend, PortSwigger's Web Security Academy (every server-side and client-side topic), Flask's tutorial and Learn React. Next to them are single projects: a web server, sockets, mitmproxy, an AI chat loop and Tauri apps. Each card says whether it starts from scratch or uses some Python or SQL.
+- **Puzzles**: all of Advent of Code 2015 in Python, every OverTheWire Bandit level, and five picoCTF puzzles in each of its six categories.
 - **Homelab**: if you have a home server (a Raspberry Pi or an old laptop), understand and redo parts of it by hand: Pi-hole, WireGuard, network mapping, one self-hosted service and scanning your own server, with a lab notebook and a terminal for ssh.
 - **Nand2Tetris**: the 12 projects of the free Nand to Tetris course, from logic gates to a computer, an assembler, a VM translator, a game in Jack, a compiler and an OS. Projects 1-5 run in the course's online IDE. Projects 6-12 are written here (Python, and Jack for 9 and 12) and tested with the course's own tools, which need Java; setup downloads the course's desktop software (a zip under 1 MB on Google Drive) and checks its SHA-256 before unpacking it.
 - **Geolocation**: working out where and when a photo or video was taken, using only published challenges and guides (Bellingcat, Sofia Santos's OSINT exercises, GeoHints, SunCalc, OpenStreetMap search). A Rules box says never to use it on real people.
 - **Electronics repair**: fixing devices people give away for free, with iFixit's guides. The only purchase is a cheap precision screwdriver set. A Safety box covers mains devices, capacitors and lithium batteries, and `safety.md` is the checklist before each repair.
-- **Open source**: learning git by hand, a practice contribution, then real ones. See below.
+- **Open source**: learning git, all of Learn Git Branching and Oh My Git!, a practice contribution, then real ones and every Open Source Guide. See below.
 - **Understand my code**: a chat with Claude about a folder, a file, pasted code or a git URL, in teaching mode.
 - **Writing**: an essay editor that saves markdown.
 - **Reading**: non-fiction above 4.0 on Goodreads, graded readers for the languages you are learning, and "More suggestions" from Claude.
@@ -97,9 +97,9 @@ Finishing an activity earns points, and points only unlock more activities. Ther
 
 The path starts with "How contributing to open source works" (the words and steps from fork to pull request). A Before you contribute box lists the rules to follow, says not to open AI-written pull requests, and reminds you to check your employer's open source policy, if you have a job, before posting on a real project.
 
-- **Git by hand**: Learn Git Branching and Oh My Git! in the browser, then six situations typed by hand in a real repository: commits, a branch, a merge, a merge conflict, a rebase and keeping a fork in sync. `python3 check.py` prints PASS or FAIL for each check with a hint, and ends with `Solved.`.
+- **Git**: all 36 levels of Learn Git Branching in the browser and all twelve chapters of Oh My Git!, then Git by hand, six situations typed by hand in a real repository: commits, a branch, a merge, a merge conflict, a rebase and keeping a fork in sync. `python3 check.py` prints PASS or FAIL for each check with a hint, and ends with `Solved.`.
 - **Practice contribution**: one whole contribution to tinyquery, a small Python and SQL tool with a real bug, all on your Mac. A Project view stands in for GitHub (fork, issues, pull request, checks), and every git command is one you type. Maya Chen, the maintainer, is Claude with read-only tools: she reviews the fix, the test and the CONTRIBUTING rules and never writes code for you. After her first review she merges a change to the same query, so you resolve a real conflict.
-- **After the course**: GitHub's free Skills courses and an egghead video course, a first real pull request to First Contributions, bug reports with Firefox Nightly and Discord Canary, a Fedora VM (VMware Fusion or UTM) for Test Days, triage of SQLFluff and Firefox bugs, and a first real fix in SQLFluff or a docs fix in a Python library you use.
+- **After the course**: GitHub's free Skills courses and an egghead video course, a first real pull request to First Contributions, bug reports with Firefox Nightly and Discord Canary, a Fedora VM (VMware Fusion or UTM) for Test Days, triage of SQLFluff and Firefox bugs, a first real fix in SQLFluff or a docs fix in a Python library you use, and the twelve Open Source Guides written for maintainers.
 
 ### Workbench
 
@@ -130,13 +130,20 @@ Each of these rests on a finding about motivation:
 
 Courses are data, so a new one needs no code change:
 
-1. Add the activity to `src-tauri/catalog/activities.json` with 5 to 8 steps.
+1. Add the activity to `src-tauri/catalog/activities.json` with 4 to 8 steps.
 2. Give a step a `read` URL for the page it is about, and a `check` where its result can be tested.
 3. Optionally bundle the course text: add the source to `SOURCES` in `scripts/fetch-course-content.py`, pinned to a commit, and run it. It writes `src-tauri/content/<id>/`, and links to those pages then open in the reader.
 4. For bundled text, list the activity's `reading` ranges (`source`, `from`, `to` pages); a step that covers several pages can add `read_to`.
 5. In step texts, write "below" for the step's own page, and "from Docs" only for another link of the activity.
 
-`cargo test` checks the catalog: every range, read page and "below" or "from Docs" has to match something real. The Lesson, progress, checks and copy buttons then work as they do for the existing courses.
+A course with several parts is declared in the file's `courses` list, so its section page shows one card for it:
+
+1. Give it an `id` that is not an activity id, its `section` and `track`, a `title`, a one-sentence `blurb`, and `part_name` (`chapter`, `part` or `project`). Add `by` and `source` when the source has an author.
+2. List its activities in order in `parts`. They sit next to each other in the activities list, in that order, and each one after the first has `after` set to the part before it and `unlock_points` 0.
+3. Title each part "{course title}, {part_name} {n}: {short title}" and give it that `short_title`. Every part ends with a step that starts "Finished:" and names the part that opens next, and later parts may have 3 steps.
+4. Add `keep_going` links (at most 5) to the course, or to a single activity with no end, for what to do after it: a `url`, or a `course` id for another course in Hobby Hub.
+
+`cargo test` checks the catalog: every range, read page and "below" or "from Docs" has to match something real, and every course's parts, titles and links have to follow the rules above. The Lesson, progress, checks and copy buttons then work as they do for the existing courses.
 
 ## Motivation
 
@@ -284,12 +291,14 @@ Shown as the live page or opened in your browser; nothing is copied.
 | [Nand to Tetris](https://www.nand2tetris.org/) and its [online IDE](https://nand2tetris.github.io/web-ide/) (Noam Nisan and Shimon Schocken) | CC BY-NC-SA 3.0 |
 | [iFixit](https://www.ifixit.com/) guides and Answers | CC BY-NC-SA 3.0 |
 | [GitHub Skills](https://skills.github.com/) | MIT |
-| [Learn Git Branching](https://learngitbranching.js.org/) | MIT |
+| [Learn Git Branching](https://learngitbranching.js.org/) by Peter Cottle and contributors | MIT |
+| [Pro Git](https://git-scm.com/book/en/v2) by Scott Chacon and Ben Straub | CC BY-NC-SA 3.0 |
 | [Oh My Git!](https://ohmygit.org/) | Blue Oak Model License 1.0.0 |
 | [First Contributions](https://github.com/firstcontributions/first-contributions) | MIT |
 | [PortSwigger Web Security Academy](https://portswigger.net/web-security) | Proprietary, free to use |
 | [Advent of Code](https://adventofcode.com/) by Eric Wastl | Free to use, not to copy |
 | [picoCTF](https://picoctf.org/) | Proprietary, free to use |
+| [OverTheWire Leviathan](https://overthewire.org/wargames/leviathan/) and [Natas](https://overthewire.org/wargames/natas/) | Free to play |
 | [Implement DNS in a weekend](https://implement-dns.wizardzines.com/) by Julia Evans | No open licence; free to read |
 | [Bellingcat](https://www.bellingcat.com/) guides, [toolkit](https://bellingcat.gitbook.io/toolkit), [Challenge site](https://challenge.bellingcat.com/) and [OpenStreetMap Search](https://osm-search.bellingcat.com/) | No open licence; free to use |
 | [Sofia Santos's OSINT exercises](https://gralhix.com/) | No open licence; free to use |
@@ -299,8 +308,9 @@ Shown as the live page or opened in your browser; nothing is copied.
 | [The Restart Project](https://therestartproject.org/), [Freecycle](https://www.freecycle.org/), [Olio](https://olioapp.com/) | Free to use |
 | [Google Maps](https://www.google.com/maps) and [Google Earth](https://earth.google.com/web/) | Google's terms of service; free to use |
 | [rustup](https://rustup.rs/) and [Adoptium Temurin](https://adoptium.net/) (installed by you when an activity needs them, not shipped) | MIT or Apache-2.0; GPL-2.0 with the Classpath Exception |
-| [MDN Web Docs](https://developer.mozilla.org/) | CC BY-SA 2.5 (prose), CC0 or MIT (code) |
-| [react.dev](https://react.dev/), [Tauri docs](https://v2.tauri.app/), [Flask docs](https://flask.palletsprojects.com/), [Vite](https://vite.dev/), [mitmproxy docs](https://docs.mitmproxy.org/) | CC BY 4.0, MIT, BSD-3-Clause, MIT, MIT |
+| [MDN Web Docs](https://developer.mozilla.org/), including the [JavaScript Guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide) | CC BY-SA 2.5 (prose), CC0 or MIT (code) |
+| [react.dev](https://react.dev/) with the [Learn React](https://react.dev/learn) chapters, [Tauri docs](https://v2.tauri.app/), [Flask docs](https://flask.palletsprojects.com/) with the [Flask tutorial](https://flask.palletsprojects.com/en/stable/tutorial/), [Vite](https://vite.dev/), [mitmproxy docs](https://docs.mitmproxy.org/) | CC BY 4.0, MIT, BSD-3-Clause, MIT, MIT |
+| [Rust Atomics and Locks](https://marabos.nl/atomics/) by Mara Bos | Free to read online |
 | [Pi-hole docs](https://docs.pi-hole.net/), [OWASP WSTG](https://owasp.org/www-project-web-security-testing-guide/), [Docker docs](https://docs.docker.com/) | CC BY-SA 4.0, CC BY-SA 4.0, Apache-2.0 |
 | [WireGuard](https://www.wireguard.com/), [Caddy](https://caddyserver.com/), [Nmap](https://nmap.org/), [systemd](https://www.freedesktop.org/wiki/Software/systemd/), [awesome-selfhosted](https://github.com/awesome-selfhosted/awesome-selfhosted) | Reference pages |
 | [Python](https://docs.python.org/3/), [Node.js](https://nodejs.org/), [RFC Editor](https://www.rfc-editor.org/), [Chrome DevTools](https://developer.chrome.com/docs/devtools), [OpenAI](https://platform.openai.com/docs) and [Anthropic](https://docs.anthropic.com/) API docs, [the HAR 1.2 spec](http://www.softwareishard.com/blog/har-12-spec/) | Reference pages |

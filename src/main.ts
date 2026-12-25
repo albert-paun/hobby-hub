@@ -16,6 +16,7 @@ import { href, onRouteChange, parseRoute, type Route, type RouteName } from "./r
 import { clear, errorText, h } from "./ui/dom";
 import { armSound } from "./ui/sound";
 import { renderCoding } from "./views/coding";
+import { renderCourse } from "./views/course";
 import { renderHome } from "./views/home";
 import { renderHomelab } from "./views/homelab";
 import { renderMonth } from "./views/month";
@@ -49,15 +50,17 @@ export async function renderRoute(main: HTMLElement, route: Route): Promise<void
     case "progress":
       return route.param ? renderMonth(main, route.param) : renderProgress(main);
     case "coding":
-      return renderCoding(main);
     case "puzzles":
-      return renderPuzzles(main);
     case "homelab":
-      return renderHomelab(main);
     case "nand2tetris":
     case "geolocation":
     case "repair":
     case "opensource":
+      // #/coding/the-rust-book: a course page in its section.
+      if (route.param) return renderCourse(main, route.name, route.param);
+      if (route.name === "coding") return renderCoding(main);
+      if (route.name === "puzzles") return renderPuzzles(main);
+      if (route.name === "homelab") return renderHomelab(main);
       return renderSection(main, route.name);
     case "understand":
       return renderUnderstand(main);

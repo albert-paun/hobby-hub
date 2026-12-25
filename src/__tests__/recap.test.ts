@@ -43,6 +43,13 @@ describe("the win", () => {
     expect(recapOf(ctx({ journal: { sessions: [last({ pages: ["a", "b"] })] } })).win).toBe("2 pages read");
     expect(recapOf(ctx({ journal: { sessions: [last({ active_min: 12 })] } })).win).toBe("12 min of work");
   });
+  it("is not Finished for an activity whose done mark was taken back", () => {
+    const undone = last({ finished: ["rust-book"], pages: ["a", "b"] });
+    const r = recapOf(ctx({ journal: { sessions: [undone] }, completed: [] }));
+    expect(r.win).toBe("2 pages read");
+    expect(recapLine(r)).not.toContain("Finished");
+    expect(recapOf(ctx({ journal: { sessions: [undone] }, completed: ["rust-book"] })).win).toBe("Finished: The Rust Book, chapters 1-3");
+  });
   it("is a weekly goal met this session, unless Weekly rhythm is off", () => {
     const monday = session({ start: at(2), end: at(2, 21), checks: 1 });
     const today = last({ pages: ["a", "b"] });

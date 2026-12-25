@@ -6,7 +6,7 @@ import { journal } from "../journal";
 import { learning } from "../learning";
 import { durationText, eveningDate, evenings, goalFor, monthKey, monthTitle, weekKey } from "../motivation/calendar";
 import { now } from "../motivation/clock";
-import { trackKey, trackProgress, trackSetText } from "../motivation/milestone";
+import { setLine, setOf } from "../motivation/milestone";
 import { builtIn, monthStats, sessionsIn } from "../motivation/months";
 import { fallenKinds, records, recordText, type RecordKind } from "../motivation/records";
 import { distanceText, levelAt, levelFraction, skillsBefore, skillsNow, skillsOf, type UnitsCtx } from "../motivation/skills";
@@ -115,7 +115,6 @@ export async function renderMonth(root: HTMLElement, key: string): Promise<void>
   const finishedIds = [...new Set(sessionsIn(j.sessions, key).flatMap((s) => s.finished))];
   const finished = finishedIds.map((id) => catalog.activities.find((a) => a.id === id)).filter((a): a is Activity => !!a);
   if (finished.length) {
-    const sets = trackProgress(catalog, view);
     const sectionOf = (a: Activity) => catalog.sections.find((x) => x.id === a.section)?.title ?? a.section;
     sections.push(
       h(
@@ -125,7 +124,11 @@ export async function renderMonth(root: HTMLElement, key: string): Promise<void>
         h(
           "ul",
           { class: "month-finished" },
-          finished.map((a) => h("li", {}, h("span", {}, a.title), h("span", { class: "muted" }, `${sectionOf(a)} \u00b7 ${trackSetText(a.track, sets.get(trackKey(a))!)}`))),
+          finished.map((a) => {
+            // "Coding · The Rust Book: 4 of 21 chapters finished"; only the section for a single with no set.
+            const set = setOf(a, catalog, view);
+            return h("li", {}, h("span", {}, a.title), h("span", { class: "muted" }, set ? `${sectionOf(a)} \u00b7 ${setLine(set)}` : sectionOf(a)));
+          }),
         ),
       ),
     );

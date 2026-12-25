@@ -29,9 +29,14 @@ fn finder_path() -> String {
 fn setup_activity(catalog: &Catalog, ws: &Workspace, path: &str, id: &str) {
     let activity = catalog.get(id).unwrap();
     let log = std::sync::Mutex::new(Vec::new());
-    let result = setup::run(activity, ws, path, &ChildRegistry::default(), &|e| {
-        log.lock().unwrap().push(e)
-    });
+    let result = setup::run(
+        activity,
+        ws,
+        path,
+        &ChildRegistry::default(),
+        &|e| log.lock().unwrap().push(e),
+        true,
+    );
     let log = log.into_inner().unwrap();
     let folder = result.unwrap_or_else(|e| panic!("{id} setup failed: {e}\n{log:?}"));
     assert_eq!(folder, ws.activity_dir(id).unwrap());

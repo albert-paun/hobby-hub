@@ -603,6 +603,8 @@ describe("helpers", () => {
     expect(parseRoute("#/reading")).toEqual({ name: "reading" });
     expect(parseRoute("#/opensource")).toEqual({ name: "opensource" });
     expect(parseRoute("#/workbench/rust-book")).toEqual({ name: "workbench", param: "rust-book" });
+    // A course page sits in its section.
+    expect(parseRoute("#/coding/the-rust-book")).toEqual({ name: "coding", param: "the-rust-book" });
     expect(parseRoute("#/nope")).toEqual({ name: "home" });
     expect(parseRoute("#/progress")).toEqual({ name: "progress" });
     expect(parseRoute("#/progress/2026-11")).toEqual({ name: "progress", param: "2026-11" });

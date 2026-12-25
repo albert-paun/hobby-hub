@@ -48,10 +48,13 @@ conditions on this repository.
 | GitHub Skills (Introduction to GitHub, Resolve merge conflicts, Review pull requests) | MIT | The course runs in the learner's own copy on GitHub; the steps appear as they go. |
 | Learn Git Branching | MIT | Interactive. |
 | First Contributions | MIT | Done on GitHub. |
-| react.dev, Tauri docs, Flask docs | CC BY 4.0, MIT, BSD-3-Clause | Reference pages built from MDX with live sandboxes, Astro components and Sphinx; not step-by-step text. |
+| react.dev (Learn React and its four chapters), Tauri docs, Flask docs (the quickstart and the tutorial) | CC BY 4.0, MIT, BSD-3-Clause | Pages built from MDX with live sandboxes, Astro components and Sphinx; the Learn React challenges run in their sandboxes. |
 | mitmproxy docs, Vite guide | MIT, MIT (GitHub licence API for mitmproxy/mitmproxy and vitejs/vite) | Reference pages. |
 | Pi-hole docs, OWASP WSTG, Docker docs | CC BY-SA 4.0, CC BY-SA 4.0, Apache-2.0 | Reference pages. |
-| MDN | Prose CC BY-SA 2.5; code examples CC0 (added on or after 20 August 2010) or MIT (before); confirmed from mdn/content `LICENSE.md` | Reference pages. |
+| MDN, including every chapter of the JavaScript Guide | Prose CC BY-SA 2.5; code examples CC0 (added on or after 20 August 2010) or MIT (before); confirmed from mdn/content `LICENSE.md` | Reference pages; the guide is read live, so it stays current. |
+| OverTheWire Leviathan and Natas | No licence found for the level pages of these games | Continuation links after Bandit; the games are played over SSH and in the browser. |
+| Pro Git, by Scott Chacon and Ben Straub | CC BY-NC-SA 3.0 | Continuation link after Learn Git Branching. The non-commercial terms are not compatible with redistribution under AGPL-3.0. |
+| Rust Atomics and Locks, by Mara Bos | All rights reserved; free to read online | Continuation link after the Rust Book. |
 | PortSwigger Web Security Academy | Proprietary, all rights reserved (no open licence; the terms URL returned 404) | Not allowed to copy; labs need a login. |
 | Advent of Code | "Free to use, not free to copy" (about page) | Not allowed to copy. Sign in with GitHub in the pane; Google blocks sign-in in embedded views. |
 | Bellingcat articles, toolkit and Challenge site | No open licence found | Not allowed to copy. `www.bellingcat.com` may not load on some school or work networks. |

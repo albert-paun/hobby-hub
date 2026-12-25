@@ -237,6 +237,10 @@ pub struct StepCheck {
     pub hint: String,
     #[serde(default)]
     pub label: Option<String>,
+    /// The sub-folder of the activity folder the check runs in; else the
+    /// activity's `project_dir`, else the activity folder.
+    #[serde(default)]
+    pub dir: Option<String>,
 }
 
 /// What the output of a check must show. Every part that is set must hold.
@@ -363,11 +367,94 @@ pub struct Activity {
     pub built: Option<BuiltSpec>,
     #[serde(default)]
     pub extras: Vec<ExtraDef>,
+    /// The part's title inside its course ("Understanding Ownership");
+    /// required on course parts, never on singles.
+    #[serde(default)]
+    pub short_title: Option<String>,
+    /// The sub-folder the terminal and checks start in, such as `minigrep`.
+    #[serde(default)]
+    pub project_dir: Option<String>,
+    /// Display only: activities this one goes with.
+    #[serde(default)]
+    pub pairs_with: Vec<String>,
+    /// Where to go after an open-ended single.
+    #[serde(default)]
+    pub keep_going: Vec<ContinueLink>,
+    /// The course this activity is a part of, filled in at `load`.
+    #[serde(default, skip_deserializing)]
+    pub course: Option<String>,
+}
+
+/// What a course calls its parts: "Chapter 4 of 21", "3 of 9 parts".
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PartName {
+    Chapter,
+    Part,
+    Project,
+}
+impl PartName {
+    /// The word as part titles write it.
+    pub fn word(self) -> &'static str {
+        match self {
+            PartName::Chapter => "chapter",
+            PartName::Part => "part",
+            PartName::Project => "project",
+        }
+    }
+}
+
+/// A place to go next: a web page (`url`) or a course in the app (`course`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ContinueLink {
+    pub label: String,
+    /// https, opens in the browser.
+    #[serde(default)]
+    pub url: Option<String>,
+    /// A course id, opens its page.
+    #[serde(default)]
+    pub course: Option<String>,
+    /// One line under the label on the course page.
+    #[serde(default)]
+    pub text: Option<String>,
+}
+
+fn one() -> u32 {
+    1
+}
+
+/// An ordered list of activities of one section and track, each unlocked by
+/// finishing the one before. `parts` is the only place membership and order
+/// are written.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CourseDef {
+    pub id: String,
+    pub section: Section,
+    pub track: String,
+    pub title: String,
+    pub blurb: String,
+    pub part_name: PartName,
+    /// The number of the first part. Nand2Tetris Part II starts at 6,
+    /// because the projects are numbered 1 to 12 across both courses.
+    #[serde(default = "one")]
+    pub number_from: u32,
+    /// The course name inside part titles when it differs from `title`.
+    #[serde(default)]
+    pub title_in_parts: Option<String>,
+    #[serde(default)]
+    pub by: Option<String>,
+    #[serde(default)]
+    pub source: Option<Link>,
+    pub parts: Vec<String>,
+    #[serde(default)]
+    pub keep_going: Vec<ContinueLink>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Catalog {
     pub sections: Vec<SectionInfo>,
+    #[serde(default)]
+    pub courses: Vec<CourseDef>,
     pub activities: Vec<Activity>,
     /// From skills.json, joined at `load`.
     #[serde(default)]
@@ -384,6 +471,9 @@ impl Catalog {
     pub fn get(&self, id: &str) -> Option<&Activity> {
         self.activities.iter().find(|a| a.id == id)
     }
+    pub fn course(&self, id: &str) -> Option<&CourseDef> {
+        self.courses.iter().find(|c| c.id == id)
+    }
 }
 
 /// Parse the embedded catalog, check its invariants, fill in each
@@ -392,6 +482,7 @@ pub fn load() -> Result<Catalog, String> {
     let mut catalog: Catalog =
         serde_json::from_str(CATALOG_JSON).map_err(|e| format!("activities.json: {e}"))?;
     validate(&catalog)?;
+    fill_courses(&mut catalog);
     fill_defaults(&mut catalog);
     let skills = skills::load()?;
     skills::validate(&skills, &catalog)?;
@@ -421,6 +512,17 @@ impl Section {
             Section::Homelab => BuiltKind::Setup,
             Section::Puzzles => BuiltKind::Notes,
             Section::Opensource => BuiltKind::Other,
+        }
+    }
+}
+
+/// Each course part gets its course id.
+fn fill_courses(catalog: &mut Catalog) {
+    for c in &catalog.courses {
+        for a in &mut catalog.activities {
+            if c.parts.contains(&a.id) {
+                a.course = Some(c.id.clone());
+            }
         }
     }
 }
@@ -474,6 +576,157 @@ const MAX_CAPTURE_FILES: usize = 20;
 const MAX_HEADING: usize = 60;
 const MAX_EXTRA_TITLE: usize = 60;
 const MAX_EXTRA_TEXT: usize = 300;
+const MAX_SHORT_TITLE: usize = 80;
+const MAX_KEEP_GOING: usize = 5;
+const MAX_LINK_LABEL: usize = 60;
+const MAX_LINK_TEXT: usize = 160;
+const MAX_PAIRS: usize = 3;
+const MAX_COURSE_TITLE: usize = 60;
+const MAX_COURSE_BLURB: usize = 200;
+const MAX_BY: usize = 120;
+const MIN_PARTS: usize = 2;
+const MAX_PARTS: usize = 30;
+const MAX_NUMBER_FROM: u32 = 99;
+/// The address that makes a server answer on every network.
+const ANY_HOST: &str = "0.0.0.0";
+
+/// 1 to `max` characters, not only spaces.
+fn length_ok(text: &str, max: usize) -> bool {
+    !text.trim().is_empty() && text.chars().count() <= max
+}
+
+/// True when a command would make a server answer beyond this computer:
+/// it names 0.0.0.0, or runs waitress-serve without --host=127.0.0.1.
+fn binds_widely(command: &str) -> bool {
+    command.contains(ANY_HOST)
+        || (command.contains("waitress-serve") && !command.contains("--host=127.0.0.1"))
+}
+
+/// Why a `keep_going` list is unusable, if it is. `own` is the course the
+/// links belong to (or the activity's course), which they must not name.
+fn keep_going_problem(
+    links: &[ContinueLink],
+    own: Option<&str>,
+    courses: &BTreeSet<&str>,
+) -> Option<String> {
+    if links.len() > MAX_KEEP_GOING {
+        return Some(format!("keep_going has more than {MAX_KEEP_GOING} links"));
+    }
+    for l in links {
+        if !length_ok(&l.label, MAX_LINK_LABEL) {
+            return Some(format!(
+                "keep_going label must be 1 to {MAX_LINK_LABEL} characters"
+            ));
+        }
+        let e = format!("keep_going {:?}", l.label);
+        if l.text
+            .as_deref()
+            .is_some_and(|t| t.chars().count() > MAX_LINK_TEXT)
+        {
+            return Some(format!(
+                "{e} text is longer than {MAX_LINK_TEXT} characters"
+            ));
+        }
+        match (l.url.as_deref(), l.course.as_deref()) {
+            (Some(url), None) if !url.starts_with("https://") => {
+                return Some(format!("{e} url must be https"))
+            }
+            (None, Some(c)) if Some(c) == own => {
+                return Some(format!("{e} must not name its own course"))
+            }
+            (None, Some(c)) if !courses.contains(c) => {
+                return Some(format!("{e} names unknown course {c:?}"))
+            }
+            (Some(_), None) | (None, Some(_)) => {}
+            _ => return Some(format!("{e} needs exactly one of url and course")),
+        }
+    }
+    None
+}
+
+/// Why a course is unusable, if it is: its own fields, and its parts in
+/// one section and track, next to each other in catalog order, each after
+/// the one before.
+fn course_problem(c: &CourseDef, catalog: &Catalog, courses: &BTreeSet<&str>) -> Option<String> {
+    if !length_ok(&c.title, MAX_COURSE_TITLE) {
+        return Some(format!("title must be 1 to {MAX_COURSE_TITLE} characters"));
+    }
+    if !length_ok(&c.blurb, MAX_COURSE_BLURB) {
+        return Some(format!("blurb must be 1 to {MAX_COURSE_BLURB} characters"));
+    }
+    if c.by.as_deref().is_some_and(|b| !length_ok(b, MAX_BY)) {
+        return Some(format!("by must be 1 to {MAX_BY} characters"));
+    }
+    if c.source
+        .as_ref()
+        .is_some_and(|l| !l.url.starts_with("https://"))
+    {
+        return Some("source url must be https".into());
+    }
+    if !(1..=MAX_NUMBER_FROM).contains(&c.number_from) {
+        return Some(format!("number_from must be 1 to {MAX_NUMBER_FROM}"));
+    }
+    if c.title_in_parts
+        .as_deref()
+        .is_some_and(|t| !length_ok(t, MAX_COURSE_TITLE))
+    {
+        return Some(format!(
+            "title_in_parts must be 1 to {MAX_COURSE_TITLE} characters"
+        ));
+    }
+    if let Some(problem) = keep_going_problem(&c.keep_going, Some(&c.id), courses) {
+        return Some(problem);
+    }
+    if !(MIN_PARTS..=MAX_PARTS).contains(&c.parts.len()) {
+        return Some(format!(
+            "has {} parts, needs {MIN_PARTS} to {MAX_PARTS}",
+            c.parts.len()
+        ));
+    }
+    let mut prev: Option<(usize, &Activity)> = None;
+    for id in &c.parts {
+        let Some(pos) = catalog.activities.iter().position(|a| &a.id == id) else {
+            return Some(format!("part {id:?} is not an activity"));
+        };
+        let a = &catalog.activities[pos];
+        if a.section != c.section || a.track != c.track {
+            return Some(format!("{id} is not in the course's section and track"));
+        }
+        match prev {
+            None => {
+                if a.after
+                    .as_deref()
+                    .is_some_and(|after| c.parts.iter().any(|p| p == after))
+                {
+                    return Some(format!(
+                        "{id} is part 1, so its after must be outside the course"
+                    ));
+                }
+            }
+            Some((prev_pos, p)) => {
+                if pos < prev_pos {
+                    return Some(format!("{id} comes before {} in the catalog", p.id));
+                }
+                if pos != prev_pos + 1 {
+                    return Some(format!(
+                        "{} and {id} are not next to each other in the catalog",
+                        p.id
+                    ));
+                }
+                if a.after.as_deref() != Some(p.id.as_str()) {
+                    return Some(format!("{id} must come after {}", p.id));
+                }
+                if a.unlock_points != 0 {
+                    return Some(format!(
+                        "{id} is not part 1, so its unlock_points must be 0"
+                    ));
+                }
+            }
+        }
+        prev = Some((pos, a));
+    }
+    None
+}
 
 /// A relative path inside the activity folder: plain parts only, no `..`,
 /// no leading `/`, at most 200 characters.
@@ -672,7 +925,73 @@ pub fn validate(catalog: &Catalog) -> Result<(), String> {
             return Err(format!("duplicate activity id {}", a.id));
         }
     }
+    let mut course_ids = BTreeSet::new();
+    // Part id -> its course.
+    let mut member: std::collections::BTreeMap<&str, &str> = Default::default();
+    for c in &catalog.courses {
+        if !crate::paths::is_id(&c.id) {
+            return Err(format!("course {:?}: id is not a plain name", c.id));
+        }
+        if ids.contains(c.id.as_str()) {
+            return Err(format!("course {}: id is also an activity id", c.id));
+        }
+        if !course_ids.insert(c.id.as_str()) {
+            return Err(format!("duplicate course id {}", c.id));
+        }
+        for p in &c.parts {
+            if let Some(other) = member.insert(p.as_str(), c.id.as_str()) {
+                return Err(format!("course {}: {p} is already in course {other}", c.id));
+            }
+        }
+    }
+    for c in &catalog.courses {
+        if let Some(problem) = course_problem(c, catalog, &course_ids) {
+            return Err(format!("course {}: {problem}", c.id));
+        }
+    }
     for a in &catalog.activities {
+        let course = member.get(a.id.as_str()).copied();
+        match (course, a.short_title.as_deref()) {
+            (Some(_), None) => return Err(format!("{}: a course part needs a short_title", a.id)),
+            (None, Some(_)) => {
+                return Err(format!("{}: short_title is only for course parts", a.id))
+            }
+            (Some(_), Some(t)) if !length_ok(t, MAX_SHORT_TITLE) => {
+                return Err(format!(
+                    "{}: short_title must be 1 to {MAX_SHORT_TITLE} characters",
+                    a.id
+                ))
+            }
+            _ => {}
+        }
+        if a.pairs_with.len() > MAX_PAIRS {
+            return Err(format!(
+                "{}: pairs_with has more than {MAX_PAIRS} activities",
+                a.id
+            ));
+        }
+        if let Some(p) = a
+            .pairs_with
+            .iter()
+            .find(|p| **p == a.id || !ids.contains(p.as_str()))
+        {
+            return Err(format!(
+                "{}: pairs_with {p:?} is not another activity",
+                a.id
+            ));
+        }
+        if let Some(problem) = keep_going_problem(&a.keep_going, course, &course_ids) {
+            return Err(format!("{}: {problem}", a.id));
+        }
+        if a.project_dir
+            .as_deref()
+            .is_some_and(|d| !relative_path_ok(d))
+        {
+            return Err(format!("{}: project_dir is not a relative path", a.id));
+        }
+        if a.run_command.as_deref().is_some_and(binds_widely) {
+            return Err(format!("{}: run_command must bind to 127.0.0.1", a.id));
+        }
         if let Some(after) = a.after.as_deref() {
             if after == a.id || !ids.contains(after) {
                 return Err(format!("{}: after names unknown activity {after:?}", a.id));
@@ -722,6 +1041,25 @@ pub fn validate(catalog: &Catalog) -> Result<(), String> {
             }
             if step.command.as_deref().is_some_and(mentions_sudo) {
                 return Err(format!("{}: step {n} must never use sudo", a.id));
+            }
+            // Homelab steps set up a home server, which answers on the
+            // home network (and Pi-hole answers 0.0.0.0 for a blocked name).
+            if a.section != Section::Homelab && step.text.contains(ANY_HOST) {
+                return Err(format!("{}: step {n} text names {ANY_HOST}", a.id));
+            }
+            if step.command.as_deref().is_some_and(binds_widely) {
+                return Err(format!("{}: step {n} command must bind to 127.0.0.1", a.id));
+            }
+            if let Some(c) = &step.check {
+                if binds_widely(&c.argv.join(" ")) {
+                    return Err(format!("{}: step {n} check must bind to 127.0.0.1", a.id));
+                }
+                if c.dir.as_deref().is_some_and(|d| !relative_path_ok(d)) {
+                    return Err(format!(
+                        "{}: step {n} check dir is not a relative path",
+                        a.id
+                    ));
+                }
             }
             if let Some(problem) = step.check.as_ref().and_then(check_problem) {
                 return Err(format!("{}: step {n} check {problem}", a.id));
@@ -847,6 +1185,11 @@ mod tests {
             steps: (1..=3).map(|i| step(&format!("Step {i}"))).collect(),
             built: None,
             extras: Vec::new(),
+            short_title: None,
+            project_dir: None,
+            pairs_with: Vec::new(),
+            keep_going: Vec::new(),
+            course: None,
         }
     }
     fn step(text: &str) -> GuideStep {
@@ -872,11 +1215,13 @@ mod tests {
             },
             hint: "Read the compiler error.".into(),
             label: None,
+            dir: None,
         }
     }
     fn only(a: Activity) -> Catalog {
         Catalog {
             sections: Vec::new(),
+            courses: Vec::new(),
             skills: Vec::new(),
             activities: vec![a],
         }
@@ -1030,7 +1375,12 @@ mod tests {
             vec![
                 "oss-start",
                 "git-learn-branching",
+                "lgb-2",
+                "lgb-3",
+                "lgb-4",
                 "git-oh-my-git",
+                "omg-2",
+                "omg-3",
                 "git-commits",
                 "git-branch",
                 "git-merge",
@@ -1058,6 +1408,7 @@ mod tests {
                 "code-docs-alternative",
                 "code-next-issues",
                 "code-packaging",
+                "oss-maintainer-guides",
             ]
         );
         let mut tracks: Vec<&str> = Vec::new();
@@ -1070,7 +1421,7 @@ mod tests {
             tracks,
             vec![
                 "Start here",
-                "Git by hand",
+                "Git",
                 "Practice contribution",
                 "GitHub practice",
                 "Bug reports",
@@ -1252,6 +1603,33 @@ mod tests {
         assert_eq!(checked("rust-book"), vec![2]);
         assert_eq!(checked("rust-guessing-game"), vec![1, 5, 7]);
         assert_eq!(checked("rust-book-ch3"), vec![1, 2, 4]);
+        // Chapters 1 and 3 name their binary: from chapter 4 on, the
+        // playground also holds src/bin/chNN.rs.
+        for id in ["rust-book", "rust-book-ch3"] {
+            let a = catalog.get(id).unwrap();
+            assert_eq!(a.run_command.as_deref(), Some("cargo run --bin playground"));
+            for s in a.steps.iter().filter_map(|s| s.check.as_ref()) {
+                assert_eq!(
+                    s.argv,
+                    ["cargo", "run", "--quiet", "--bin", "playground"],
+                    "{id}"
+                );
+            }
+        }
+        // Chapter 21's checks ask the learner's running server for a page.
+        let server = catalog.get("rust-book-ch21").unwrap();
+        for n in [2, 3, 4] {
+            let c = server.steps[n - 1].check.as_ref().unwrap();
+            assert_eq!(c.argv[0], "curl", "step {n}");
+            assert!(c
+                .label
+                .as_deref()
+                .unwrap()
+                .starts_with("Asks your running server for /"));
+            assert!(c
+                .hint
+                .starts_with("Press Run first and leave the server running"));
+        }
         assert_eq!(checked("python-har-reader"), vec![1, 3, 4, 5]);
         assert_eq!(checked("python-http-by-hand"), vec![7]);
         assert_eq!(checked("python-dns-lookup"), vec![7]);
@@ -1307,31 +1685,62 @@ mod tests {
     #[test]
     fn the_rust_book_runs_in_book_order() {
         let catalog = load().unwrap();
-        let ids = ["rust-book", "rust-guessing-game", "rust-book-ch3"];
-        let pos = |id: &str| catalog.activities.iter().position(|a| a.id == id).unwrap();
-        assert!(pos(ids[0]) < pos(ids[1]) && pos(ids[1]) < pos(ids[2]));
-        assert_eq!(catalog.get(ids[0]).unwrap().after, None);
-        assert_eq!(catalog.get(ids[1]).unwrap().after.as_deref(), Some(ids[0]));
-        assert_eq!(catalog.get(ids[2]).unwrap().after.as_deref(), Some(ids[1]));
-        assert_eq!(catalog.get(ids[2]).unwrap().folder_name(), "rust-book");
+        let book = catalog.course("the-rust-book").unwrap();
+        let ids: Vec<&str> = book.parts.iter().map(String::as_str).collect();
+        let want: Vec<String> = ["rust-book", "rust-guessing-game", "rust-book-ch3"]
+            .map(String::from)
+            .into_iter()
+            .chain((4..=21).map(|n| format!("rust-book-ch{n}")))
+            .collect();
+        assert_eq!(ids, want);
         let m = content::index()
             .iter()
             .find(|m| m.id == "rust-book")
             .unwrap();
         let at = |page: &str| toc_pos(m, page).unwrap();
-        // The reading ranges join up: every page from 1 to 3.5, none twice.
+        let pos = |id: &str| catalog.activities.iter().position(|a| a.id == id).unwrap();
+        for (k, id) in ids.iter().enumerate() {
+            let a = catalog.get(id).unwrap();
+            let n = k + 1;
+            if k > 0 {
+                assert!(pos(ids[k - 1]) < pos(id), "{id}");
+                assert_eq!(a.after.as_deref(), Some(ids[k - 1]), "{id}");
+            } else {
+                assert_eq!(a.after, None);
+            }
+            // Its short title is the chapter's title in the bundled contents.
+            let chapter = m
+                .toc
+                .iter()
+                .find(|e| e.number.as_deref() == Some(n.to_string().as_str()))
+                .unwrap();
+            assert_eq!(
+                a.short_title.as_deref(),
+                Some(chapter.title.as_str()),
+                "{id}"
+            );
+            // Chapter 2 keeps its own folder; every other chapter continues
+            // in chapter 1's.
+            let folder = if n == 2 {
+                "rust-guessing-game"
+            } else {
+                "rust-book"
+            };
+            assert_eq!(a.folder_name(), folder, "{id}");
+        }
+        // The reading ranges join up: every page from 1 to 21.3, none twice.
         let mut next = at("ch01-00-getting-started");
-        for id in ids {
+        for id in &ids {
             for r in &catalog.get(id).unwrap().reading {
                 assert_eq!(at(&r.from), next, "{id} starts at {}", r.from);
                 next = at(&r.to) + 1;
             }
         }
-        assert_eq!(next, at("ch03-05-control-flow") + 1);
+        assert_eq!(next, at("ch21-03-graceful-shutdown-and-cleanup") + 1);
         // Each step names the sections it reads: "1.3 Hello, Cargo!", or
         // on chapter 2, which has no numbered sections, the heading.
         let mut read_pages = Vec::new();
-        for id in ids {
+        for id in &ids {
             for (i, s) in catalog.get(id).unwrap().steps.iter().enumerate() {
                 let Some(read) = s.read.as_deref() else {
                     continue;
@@ -1366,6 +1775,118 @@ mod tests {
             read_pages.windows(2).all(|w| w[0] <= w[1]),
             "{read_pages:?}"
         );
+        // Appendices A to E and G are each the read of an extra; F, the
+        // list of translations, teaches nothing.
+        let extra_pages: BTreeSet<String> = ids
+            .iter()
+            .flat_map(|id| catalog.get(id).unwrap().extras.iter())
+            .filter_map(|x| x.read.as_deref().and_then(content::resolve))
+            .map(|(_, page)| page)
+            .collect();
+        for page in [
+            "appendix-01-keywords",
+            "appendix-02-operators",
+            "appendix-03-derivable-traits",
+            "appendix-04-useful-development-tools",
+            "appendix-05-editions",
+            "appendix-07-nightly-rust",
+        ] {
+            assert!(extra_pages.contains(page), "no extra reads {page}");
+        }
+    }
+
+    /// Rust Book checks whose strings are not in the bundled pages, each
+    /// with what prints them.
+    const OWN_OUTPUT: [(&str, usize); 8] = [
+        // The rust-hello starter's own greeting.
+        ("rust-book", 2),
+        // The same starter, in chapter 2's folder.
+        ("rust-guessing-game", 1),
+        // The learner's own program: the first ten square numbers.
+        ("rust-book-ch3", 4),
+        // calculate_length's println!; the page has only its format string.
+        ("rust-book-ch4", 3),
+        // The learner's own median and mode of the list the step gives.
+        ("rust-book-ch8", 4),
+        // Guess::new(200) panics; the page has only the format string.
+        ("rust-book-ch9", 5),
+        // The generic largest with its bound; the page has only the println!.
+        ("rust-book-ch10", 1),
+        // hello(&m) with MyBox; the page has only the format string.
+        ("rust-book-ch15", 2),
+    ];
+
+    #[test]
+    fn rust_book_check_strings_come_from_the_book() {
+        let catalog = load().unwrap();
+        let book = catalog.course("the-rust-book").unwrap();
+        let m = content::index()
+            .iter()
+            .find(|m| m.id == "rust-book")
+            .unwrap();
+        let chapter_of = |number: &str| number.split('.').next().unwrap().parse::<usize>().ok();
+        let mut own_used = Vec::new();
+        for (k, id) in book.parts.iter().enumerate() {
+            let n = k + 1;
+            // The pages of this chapter and every one before it.
+            let text: String = m
+                .toc
+                .iter()
+                .filter(|e| {
+                    e.number
+                        .as_deref()
+                        .and_then(chapter_of)
+                        .is_some_and(|c| c <= n)
+                })
+                .map(|e| content::page("rust-book", &e.page).unwrap())
+                .collect();
+            for (i, s) in catalog.get(id).unwrap().steps.iter().enumerate() {
+                let Some(c) = &s.check else { continue };
+                let e = &c.expect;
+                let strings: Vec<&String> = e
+                    .stdout_has
+                    .iter()
+                    .chain(&e.output_has)
+                    .chain(&e.stdout_any)
+                    .chain(e.stdout_lines.iter().flatten())
+                    .collect();
+                let missing: Vec<&&String> = strings
+                    .iter()
+                    .filter(|s| !text.contains(s.as_str()))
+                    .collect();
+                let own = OWN_OUTPUT.contains(&(id.as_str(), i + 1));
+                if own {
+                    assert!(!missing.is_empty(), "{id} step {}: not own output", i + 1);
+                    own_used.push((id.as_str(), i + 1));
+                } else {
+                    assert!(missing.is_empty(), "{id} step {}: {missing:?}", i + 1);
+                }
+            }
+        }
+        assert_eq!(own_used, OWN_OUTPUT);
+    }
+
+    #[test]
+    fn run_steps_that_create_have_skip_if_exists() {
+        let catalog = load().unwrap();
+        let mut seen = 0;
+        for a in &catalog.activities {
+            for s in &a.setup {
+                if let SetupStep::Run {
+                    argv,
+                    skip_if_exists,
+                    ..
+                } = s
+                {
+                    if argv.iter().any(|x| x == "cargo") && argv.iter().any(|x| x == "new") {
+                        let made = argv.iter().skip(2).find(|x| !x.starts_with('-'));
+                        assert_eq!(skip_if_exists.as_ref(), made, "{}: {argv:?}", a.id);
+                        seen += 1;
+                    }
+                }
+            }
+        }
+        assert!(seen >= 8, "{seen}");
     }
     #[test]
     fn practice_contribution_is_five_stages_with_the_project_view() {
@@ -1404,7 +1925,8 @@ mod tests {
             .collect();
         for (i, a) in projects.iter().enumerate() {
             assert!(
-                a.title.starts_with(&format!("Project {}:", i + 1)),
+                a.title
+                    .starts_with(&format!("Nand2Tetris, project {}:", i + 1)),
                 "{}",
                 a.title
             );
@@ -1466,6 +1988,7 @@ mod tests {
         d.after = Some("c".into());
         let chain = Catalog {
             sections: Vec::new(),
+            courses: Vec::new(),
             skills: Vec::new(),
             activities: vec![activity("a", 10, 0), b, c, d],
         };
@@ -1492,8 +2015,20 @@ mod tests {
     #[test]
     fn every_activity_has_steps_and_level() {
         let catalog = load().unwrap();
+        // Course parts after the first may be shorter (3 steps).
+        let later_part = |a: &Activity| {
+            a.course
+                .as_deref()
+                .and_then(|c| catalog.course(c))
+                .is_some_and(|c| c.parts[0] != a.id)
+        };
         for a in &catalog.activities {
-            assert!((4..=8).contains(&a.steps.len()), "{} steps", a.id);
+            let steps = if later_part(a) {
+                MIN_STEPS..=MAX_STEPS
+            } else {
+                4..=MAX_STEPS
+            };
+            assert!(steps.contains(&a.steps.len()), "{} steps", a.id);
             assert!(!a.time.is_empty(), "{} time", a.id);
             assert!(!a.blurb.is_empty(), "{} blurb", a.id);
         }
@@ -1564,6 +2099,7 @@ mod tests {
         });
         let c = Catalog {
             sections: Vec::new(),
+            courses: Vec::new(),
             skills: Vec::new(),
             activities: vec![sudo],
         };
@@ -1571,6 +2107,7 @@ mod tests {
 
         let c = Catalog {
             sections: Vec::new(),
+            courses: Vec::new(),
             skills: Vec::new(),
             activities: vec![activity("a", 10, 0), activity("a", 10, 0)],
         };
@@ -1578,6 +2115,7 @@ mod tests {
 
         let c = Catalog {
             sections: Vec::new(),
+            courses: Vec::new(),
             skills: Vec::new(),
             activities: vec![
                 activity("a", 10, 0),
@@ -1756,7 +2294,69 @@ mod tests {
                 "rust-book 1",
                 "rust-book-ch3 1",
                 "rust-book-ch3 3",
-                "bandit 1"
+                "rust-book-ch4 1",
+                "rust-book-ch5 1",
+                "rust-book-ch6 1",
+                "rust-book-ch7 1",
+                "rust-book-ch8 1",
+                "rust-book-ch9 1",
+                "rust-book-ch10 1",
+                "rust-book-ch11 1",
+                "rust-book-ch12 1",
+                "rust-book-ch13 1",
+                "rust-book-ch14 1",
+                "rust-book-ch14 4",
+                "rust-book-ch15 1",
+                "rust-book-ch16 1",
+                "rust-book-ch17 1",
+                "rust-book-ch17 5",
+                "rust-book-ch18 1",
+                "rust-book-ch19 1",
+                "rust-book-ch20 1",
+                "rust-book-ch21 1",
+                "rbe-1 1",
+                "rbe-1 2",
+                "rbe-1 3",
+                "rbe-1 6",
+                "rbe-1 7",
+                "rbe-2 1",
+                "rbe-2 2",
+                "rbe-2 3",
+                "rbe-3 1",
+                "rbe-3 2",
+                "rbe-3 3",
+                "rbe-3 4",
+                "rbe-3 5",
+                "rbe-3 6",
+                "rbe-4 1",
+                "rbe-4 3",
+                "rbe-4 4",
+                "rbe-4 5",
+                "rbe-5 1",
+                "rbe-5 2",
+                "rbe-5 3",
+                "rbe-5 4",
+                "rbe-5 5",
+                "rbe-5 6",
+                "rbe-6 1",
+                "rbe-6 2",
+                "rbe-6 3",
+                "rbe-6 4",
+                "rbe-7 1",
+                "rbe-7 2",
+                "rbe-7 3",
+                "rbe-7 4",
+                "rbe-7 5",
+                "rbe-7 6",
+                "bandit 1",
+                "bandit-2 1",
+                "bandit-3 1",
+                "bandit-4 1",
+                "bandit-5 1",
+                "bandit-6 1",
+                "bandit-7 1",
+                "oss-maintainer-guides 1",
+                "oss-maintainer-guides 3"
             ]
         );
         assert_eq!(
@@ -1765,6 +2365,169 @@ mod tests {
                 .as_deref(),
             Some("ch03-05-control-flow")
         );
+    }
+
+    /// Rustlings v6.5.0's exercise folders (`rustlings-macros/info.toml`),
+    /// with each quiz after the folder it follows.
+    const RUSTLINGS_PART_1: [&str; 5] =
+        ["00_intro", "01_variables", "02_functions", "03_if", "quiz1"];
+    const RUSTLINGS_LATER: [&str; 22] = [
+        "04_primitive_types",
+        "05_vecs",
+        "06_move_semantics",
+        "07_structs",
+        "08_enums",
+        "09_strings",
+        "10_modules",
+        "11_hashmaps",
+        "quiz2",
+        "12_options",
+        "13_error_handling",
+        "14_generics",
+        "15_traits",
+        "quiz3",
+        "16_lifetimes",
+        "17_tests",
+        "18_iterators",
+        "19_smart_pointers",
+        "20_threads",
+        "21_macros",
+        "22_clippy",
+        "23_conversions",
+    ];
+    #[test]
+    fn rustlings_covers_every_exercise_folder() {
+        let catalog = load().unwrap();
+        // Together the two lists are folders 00 to 23 in order, plus three quizzes.
+        let numbered: Vec<String> = RUSTLINGS_PART_1
+            .iter()
+            .chain(RUSTLINGS_LATER.iter())
+            .filter(|f| !f.starts_with("quiz"))
+            .map(|f| f[..2].to_string())
+            .collect();
+        let want: Vec<String> = (0..=23).map(|n| format!("{n:02}")).collect();
+        assert_eq!(numbered, want);
+        let course = catalog.course("rustlings-exercises").unwrap();
+        let ids: Vec<String> = std::iter::once("rustlings".to_string())
+            .chain((2..=9).map(|n| format!("rustlings-{n}")))
+            .collect();
+        assert_eq!(course.parts, ids);
+        // Part 1 keeps its six steps, which don't name its folders one by one.
+        let first = catalog.get("rustlings").unwrap();
+        assert_eq!(first.steps.len(), 6);
+        let finished = &first.steps[5].text;
+        assert!(finished.starts_with("Finished:") && finished.contains("quiz1"));
+        assert!(first.extras.iter().all(|x| x.id != "primitive-types"));
+        let all: Vec<&str> = RUSTLINGS_PART_1
+            .iter()
+            .chain(RUSTLINGS_LATER.iter())
+            .copied()
+            .collect();
+        let mut named = Vec::new();
+        let mut bins = Vec::new();
+        for id in &course.parts {
+            let a = catalog.get(id).unwrap();
+            assert_eq!(a.folder_name(), "rustlings", "{id}");
+            assert_eq!(a.project_dir.as_deref(), Some("rustlings"), "{id}");
+            assert_eq!(a.run_command.as_deref(), Some("rustlings"), "{id}");
+            assert!(
+                a.steps.last().unwrap().text.starts_with("Finished:"),
+                "{id}"
+            );
+            for s in &a.steps {
+                if let Some(c) = &s.check {
+                    assert_eq!(c.dir.as_deref(), Some("rustlings"), "{id}");
+                    // Never rustlings run: it moves the watch mode's exercise.
+                    assert_eq!(c.argv[0], "cargo", "{id}");
+                }
+            }
+            if id == "rustlings" {
+                continue;
+            }
+            assert!((MIN_STEPS..=MAX_STEPS).contains(&a.steps.len()), "{id}");
+            let (finished, folders) = a.steps.split_last().unwrap();
+            assert!(finished.check.is_none(), "{id}");
+            for s in folders {
+                let mut here: Vec<(usize, &str)> = all
+                    .iter()
+                    .filter_map(|f| s.text.find(f).map(|i| (i, *f)))
+                    .collect();
+                here.sort();
+                named.extend(here.into_iter().map(|(_, f)| f));
+                // Each folder step checks the last exercise it names.
+                let c = s.check.as_ref().unwrap();
+                let bin = c.argv.iter().position(|a| a == "--bin").unwrap() + 1;
+                assert!(s.text.contains(&c.argv[bin]), "{id}: {:?}", c.argv);
+                bins.push(c.argv[bin].as_str());
+            }
+        }
+        assert_eq!(named, RUSTLINGS_LATER);
+        // The last exercise of each step, by info.toml.
+        assert_eq!(
+            bins,
+            [
+                "primitive_types6",
+                "vecs2",
+                "move_semantics5",
+                "structs3",
+                "enums3",
+                "strings4",
+                "modules3",
+                "quiz2",
+                "options3",
+                "errors6",
+                "generics2",
+                "quiz3",
+                "lifetimes3",
+                "tests3",
+                "iterators5",
+                "cow1",
+                "threads3",
+                "macros4",
+                "clippy3",
+                "as_ref_mut",
+            ]
+        );
+    }
+    #[test]
+    fn rust_by_example_covers_every_chapter() {
+        let catalog = load().unwrap();
+        let course = catalog.course("rust-by-example").unwrap();
+        let ids: Vec<String> = (1..=7).map(|n| format!("rbe-{n}")).collect();
+        assert_eq!(course.parts, ids);
+        assert_eq!(
+            catalog.get("rbe-1").unwrap().after.as_deref(),
+            Some("rust-book-ch6")
+        );
+        let m = content::index()
+            .iter()
+            .find(|m| m.id == "rust-by-example")
+            .unwrap();
+        let mut next = 0;
+        for id in &course.parts {
+            let a = catalog.get(id).unwrap();
+            assert_eq!(a.folder_name(), "rust-by-example", "{id}");
+            assert_eq!(a.template.as_deref(), Some(id.as_str()), "{id}");
+            assert_eq!(a.open_file, Some(format!("src/bin/{id}.rs")), "{id}");
+            assert_eq!(a.run_command, Some(format!("cargo run --bin {id}")), "{id}");
+            assert_eq!(a.reading.len(), 1, "{id}");
+            let r = &a.reading[0];
+            assert_eq!(r.source, "rust-by-example", "{id}");
+            assert_eq!(toc_pos(m, &r.from), Some(next), "{id} starts after a gap");
+            let end = toc_pos(m, &r.to).unwrap();
+            // Every chapter in the range is named "{number} {title}" in a step.
+            for t in &m.toc[next..=end] {
+                if let (0, Some(n)) = (t.depth, &t.number) {
+                    let name = format!("{n} {}", t.title);
+                    assert!(
+                        a.steps.iter().any(|s| s.text.contains(&name)),
+                        "{id} does not name {name}"
+                    );
+                }
+            }
+            next = end + 1;
+        }
+        assert_eq!(next, m.toc.len());
     }
 
     /// Every step as (activity, 1-based number, step).
@@ -1924,6 +2687,10 @@ mod tests {
                 ("bugs-nightly", 4),
                 ("distro-vm", 3),
                 ("distro-test-day", 1),
+                ("oss-maintainer-guides", 2),
+                ("oss-maintainer-guides", 4),
+                ("oss-maintainer-guides", 5),
+                ("oss-maintainer-guides", 6),
             ]
         );
     }
@@ -2213,6 +2980,7 @@ mod tests {
         b.steps[0].built = Some(built(None, None));
         let mut c = Catalog {
             sections: Vec::new(),
+            courses: Vec::new(),
             skills: Vec::new(),
             activities: vec![a, b],
         };
@@ -2288,5 +3056,590 @@ mod tests {
         assert_eq!(b.title.as_deref(), Some("Mult and Fill"));
         let c = b.capture.unwrap();
         assert_eq!(c.files, ["Mult.asm", "Fill.asm"]);
+    }
+    /// The step counts of every activity at 03db785. Done marks are step
+    /// positions, so these never change.
+    const STEP_COUNTS: &str = include_str!("../../src/__tests__/fixtures/step-counts.json");
+
+    #[test]
+    fn existing_activities_keep_their_steps() {
+        let catalog = load().unwrap();
+        let counts: std::collections::BTreeMap<String, usize> =
+            serde_json::from_str(STEP_COUNTS).unwrap();
+        assert_eq!(counts.len(), 83);
+        for (id, n) in &counts {
+            let a = catalog
+                .get(id)
+                .unwrap_or_else(|| panic!("{id} is gone from the catalog"));
+            assert_eq!(a.steps.len(), *n, "{id}");
+        }
+    }
+
+    #[test]
+    fn course_part_titles_follow_the_pattern() {
+        let catalog = load().unwrap();
+        let ids: Vec<&str> = catalog.courses.iter().map(|c| c.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            [
+                "the-rust-book",
+                "rustlings-exercises",
+                "rust-by-example",
+                "javascript-with-node",
+                "dns-in-a-weekend",
+                "web-security-academy",
+                "flask",
+                "react",
+                "advent-of-code",
+                "overthewire-bandit",
+                "picoctf-practice",
+                "nand2tetris-part-1",
+                "nand2tetris-part-2",
+                "learn-git-branching",
+                "oh-my-git",
+                "git-by-hand",
+                "contribute-to-tinyquery",
+                "fedora-testing",
+            ]
+        );
+        for c in &catalog.courses {
+            let name = c.title_in_parts.as_deref().unwrap_or(&c.title);
+            for (k, id) in c.parts.iter().enumerate() {
+                let a = catalog.get(id).unwrap();
+                let n = c.number_from as usize + k;
+                let short = a.short_title.as_deref().unwrap();
+                assert_eq!(
+                    a.title,
+                    format!("{name}, {} {n}: {short}", c.part_name.word()),
+                    "{id}"
+                );
+                assert_eq!(a.course.as_deref(), Some(c.id.as_str()), "{id}");
+            }
+        }
+        let parts: BTreeSet<&str> = catalog
+            .courses
+            .iter()
+            .flat_map(|c| c.parts.iter().map(String::as_str))
+            .collect();
+        for a in &catalog.activities {
+            assert_eq!(
+                a.course.is_some(),
+                parts.contains(a.id.as_str()),
+                "{}",
+                a.id
+            );
+        }
+        // Retitled parts keep their old title on the Built shelf.
+        let built = |id: &str| catalog.get(id).unwrap().built.clone().unwrap().title;
+        assert_eq!(built("git-commits").as_deref(), Some("Commit by hand"));
+        assert_eq!(
+            built("distro-vm").as_deref(),
+            Some("A Fedora VM on this Mac")
+        );
+        assert_eq!(built("n2t-01-logic").as_deref(), Some("Project 1 chips"));
+        assert_eq!(
+            built("git-learn-branching").as_deref(),
+            Some("Learn Git Branching")
+        );
+        assert_eq!(
+            built("git-oh-my-git").as_deref(),
+            Some("Oh My Git! (a git card game)")
+        );
+    }
+
+    #[test]
+    fn bandit_covers_every_level() {
+        let catalog = load().unwrap();
+        let course = catalog.course("overthewire-bandit").unwrap();
+        let want: Vec<String> = std::iter::once("bandit".to_string())
+            .chain((2..=7).map(|n| format!("bandit-{n}")))
+            .collect();
+        assert_eq!(course.parts, want);
+        let m = content::index().iter().find(|m| m.id == "bandit").unwrap();
+        // The parts' reading ranges join up from the game's page to the
+        // last level page, with no gap and no page read twice.
+        let mut next = 0;
+        for id in &course.parts {
+            let a = catalog.get(id).unwrap();
+            assert_eq!(a.reading.len(), 1, "{id}");
+            let r = &a.reading[0];
+            assert_eq!(r.source, "bandit", "{id}");
+            let from = toc_pos(m, &r.from).unwrap();
+            let to = toc_pos(m, &r.to).unwrap();
+            assert_eq!(from, next, "{id} starts at {}", r.from);
+            next = to + 1;
+            // Each later part's run command logs in as the user its
+            // first level page starts from.
+            if id != "bandit" {
+                assert!(
+                    a.run_command.as_deref().unwrap().starts_with("ssh bandit"),
+                    "{id}"
+                );
+                assert!(
+                    a.steps.last().unwrap().text.starts_with("Finished:"),
+                    "{id}"
+                );
+            }
+        }
+        assert_eq!(m.toc[next - 1].page, "bandit34");
+        assert_eq!(next, m.toc.len());
+    }
+
+    /// The courses and open-ended singles that carry continuation links
+    /// (plan D5).
+    const KEEP_GOING_CARRIERS: [&str; 26] = [
+        "the-rust-book",
+        "rustlings-exercises",
+        "rust-by-example",
+        "javascript-with-node",
+        "node-web-server",
+        "python-http-by-hand",
+        "python-chat-room",
+        "web-security-academy",
+        "mitmproxy-own-traffic",
+        "python-tool-calling",
+        "tauri-second-app",
+        "flask",
+        "react",
+        "advent-of-code",
+        "overthewire-bandit",
+        "picoctf-practice",
+        "pihole-by-hand",
+        "wireguard-by-hand",
+        "selfhost-by-hand",
+        "network-segmentation",
+        "attack-own-services",
+        "nand2tetris-part-2",
+        "geo-07-challenges",
+        "repair-07-restart-party",
+        "learn-git-branching",
+        "gh-review",
+    ];
+
+    #[test]
+    fn every_open_course_has_keep_going() {
+        let catalog = load().unwrap();
+        let courses: BTreeSet<&str> = catalog.courses.iter().map(|c| c.id.as_str()).collect();
+        for id in KEEP_GOING_CARRIERS {
+            let links = match catalog.course(id) {
+                Some(c) => &c.keep_going,
+                None => {
+                    &catalog
+                        .get(id)
+                        .unwrap_or_else(|| panic!("no {id}"))
+                        .keep_going
+                }
+            };
+            assert!(!links.is_empty(), "{id} has no keep_going");
+            for l in links {
+                match (l.url.as_deref(), l.course.as_deref()) {
+                    (Some(url), None) => assert!(url.starts_with("https://"), "{id}: {url}"),
+                    (None, Some(c)) => assert!(courses.contains(c), "{id}: {c}"),
+                    _ => panic!("{id}: {:?} needs exactly one of url and course", l.label),
+                }
+            }
+        }
+        // Everything else has none.
+        for c in &catalog.courses {
+            if !KEEP_GOING_CARRIERS.contains(&c.id.as_str()) {
+                assert!(c.keep_going.is_empty(), "{}", c.id);
+            }
+        }
+        for a in &catalog.activities {
+            if !KEEP_GOING_CARRIERS.contains(&a.id.as_str()) {
+                assert!(a.keep_going.is_empty(), "{}", a.id);
+            }
+        }
+    }
+
+    /// Course "k" with parts a, b and c of track "t", then the single "s".
+    fn course_catalog() -> Catalog {
+        let mut parts: Vec<Activity> = ["a", "b", "c"]
+            .iter()
+            .map(|id| activity(id, 10, 0))
+            .collect();
+        parts[1].after = Some("a".into());
+        parts[2].after = Some("b".into());
+        for p in &mut parts {
+            p.short_title = Some(format!("Part {}", p.id));
+        }
+        parts.push(activity("s", 10, 0));
+        Catalog {
+            sections: Vec::new(),
+            courses: vec![course_def("k", &["a", "b", "c"])],
+            activities: parts,
+            skills: Vec::new(),
+        }
+    }
+    fn course_def(id: &str, parts: &[&str]) -> CourseDef {
+        CourseDef {
+            id: id.into(),
+            section: Section::Coding,
+            track: "t".into(),
+            title: "A course".into(),
+            blurb: "Three parts in order.".into(),
+            part_name: PartName::Part,
+            number_from: 1,
+            title_in_parts: None,
+            by: None,
+            source: None,
+            parts: parts.iter().map(|p| p.to_string()).collect(),
+            keep_going: Vec::new(),
+        }
+    }
+    fn link(label: &str, url: Option<&str>, course: Option<&str>) -> ContinueLink {
+        ContinueLink {
+            label: label.into(),
+            url: url.map(String::from),
+            course: course.map(String::from),
+            text: None,
+        }
+    }
+    /// The error for `course_catalog()` changed by `f`.
+    fn course_err(f: impl FnOnce(&mut Catalog)) -> String {
+        let mut c = course_catalog();
+        f(&mut c);
+        validate(&c).expect_err("should not validate")
+    }
+    fn act<'a>(c: &'a mut Catalog, id: &str) -> &'a mut Activity {
+        c.activities.iter_mut().find(|a| a.id == id).unwrap()
+    }
+    fn assert_err(err: String, want: &str) {
+        assert!(err.contains(want), "{err:?} does not contain {want:?}");
+    }
+
+    #[test]
+    fn a_course_validates_and_load_fills_each_part() {
+        let mut c = course_catalog();
+        assert_eq!(validate(&c), Ok(()));
+        fill_courses(&mut c);
+        let course: Vec<Option<&str>> = c.activities.iter().map(|a| a.course.as_deref()).collect();
+        assert_eq!(course, [Some("k"), Some("k"), Some("k"), None]);
+        // Courses are optional in the JSON, and number_from defaults to 1.
+        let parsed: Catalog = serde_json::from_str(r#"{"sections":[],"activities":[]}"#).unwrap();
+        assert!(parsed.courses.is_empty());
+        let def: CourseDef = serde_json::from_str(
+            r#"{"id":"k","section":"coding","track":"t","title":"K","blurb":"B","part_name":"chapter","parts":[]}"#,
+        )
+        .unwrap();
+        assert_eq!((def.number_from, def.part_name), (1, PartName::Chapter));
+        assert!(serde_json::from_str::<PartName>(r#""year""#).is_err());
+    }
+    #[test]
+    fn course_ids_are_plain_unique_and_not_activity_ids() {
+        assert_err(
+            course_err(|c| c.courses[0].id = "Bad Id".into()),
+            "course \"Bad Id\": id is not a plain name",
+        );
+        assert_err(
+            course_err(|c| c.courses[0].id = "s".into()),
+            "course s: id is also an activity id",
+        );
+        assert_err(
+            course_err(|c| c.courses.push(course_def("k", &["s"]))),
+            "duplicate course id k",
+        );
+    }
+    #[test]
+    fn an_activity_is_in_one_course_only() {
+        assert_err(
+            course_err(|c| c.courses.push(course_def("k2", &["c", "s"]))),
+            "course k2: c is already in course k",
+        );
+        assert_err(
+            course_err(|c| c.courses[0].parts.push("a".into())),
+            "course k: a is already in course k",
+        );
+        assert_err(
+            course_err(|c| c.courses[0].parts.push("nope".into())),
+            "course k: part \"nope\" is not an activity",
+        );
+    }
+    #[test]
+    fn course_parts_form_a_chain() {
+        assert_err(
+            course_err(|c| act(c, "c").after = Some("a".into())),
+            "course k: c must come after b",
+        );
+        assert_err(
+            course_err(|c| act(c, "c").after = None),
+            "course k: c must come after b",
+        );
+        assert_err(
+            course_err(|c| act(c, "a").after = Some("c".into())),
+            "course k: a is part 1, so its after must be outside the course",
+        );
+        // Part 1 may come after an activity outside the course.
+        let mut c = course_catalog();
+        act(&mut c, "a").after = Some("s".into());
+        assert_eq!(validate(&c), Ok(()));
+    }
+    #[test]
+    fn course_parts_are_next_to_each_other_in_catalog_order() {
+        assert_err(
+            course_err(|c| c.activities.swap(0, 1)),
+            "course k: b comes before a in the catalog",
+        );
+        assert_err(
+            course_err(|c| {
+                let s = c.activities.pop().unwrap();
+                c.activities.insert(1, s);
+            }),
+            "course k: a and b are not next to each other in the catalog",
+        );
+    }
+    #[test]
+    fn course_parts_share_its_section_and_track() {
+        assert_err(
+            course_err(|c| act(c, "b").track = "u".into()),
+            "course k: b is not in the course's section and track",
+        );
+        assert_err(
+            course_err(|c| act(c, "c").section = Section::Puzzles),
+            "course k: c is not in the course's section and track",
+        );
+    }
+    #[test]
+    fn later_parts_open_by_the_chain_only() {
+        assert_err(
+            course_err(|c| act(c, "b").unlock_points = 5),
+            "course k: b is not part 1, so its unlock_points must be 0",
+        );
+        let mut c = course_catalog();
+        act(&mut c, "a").unlock_points = 5;
+        act(&mut c, "s").points = 5;
+        assert_eq!(validate(&c), Ok(()));
+    }
+    #[test]
+    fn course_fields_have_limits() {
+        let cases = [
+            (
+                (|k: &mut CourseDef| k.title = " ".into()) as fn(&mut CourseDef),
+                "title must be 1 to 60",
+            ),
+            (
+                (|k: &mut CourseDef| k.title = "x".repeat(61)),
+                "title must be 1 to 60",
+            ),
+            (
+                (|k: &mut CourseDef| k.blurb = String::new()),
+                "blurb must be 1 to 200",
+            ),
+            (
+                (|k: &mut CourseDef| k.blurb = "x".repeat(201)),
+                "blurb must be 1 to 200",
+            ),
+            (
+                (|k: &mut CourseDef| k.by = Some("x".repeat(121))),
+                "by must be 1 to 120",
+            ),
+            (
+                (|k: &mut CourseDef| {
+                    k.source = Some(Link {
+                        label: "Book".into(),
+                        url: "http://example.com/".into(),
+                    })
+                }),
+                "source url must be https",
+            ),
+            (
+                (|k: &mut CourseDef| k.number_from = 0),
+                "number_from must be 1 to 99",
+            ),
+            (
+                (|k: &mut CourseDef| k.number_from = 100),
+                "number_from must be 1 to 99",
+            ),
+            (
+                (|k: &mut CourseDef| k.title_in_parts = Some(String::new())),
+                "title_in_parts must be 1 to 60",
+            ),
+            (
+                (|k: &mut CourseDef| k.title_in_parts = Some("x".repeat(61))),
+                "title_in_parts must be 1 to 60",
+            ),
+            (
+                (|k: &mut CourseDef| k.parts.truncate(1)),
+                "has 1 parts, needs 2 to 30",
+            ),
+        ];
+        for (f, want) in cases {
+            assert_err(
+                course_err(|c| f(&mut c.courses[0])),
+                &format!("course k: {want}"),
+            );
+        }
+        let mut c = course_catalog();
+        let k = &mut c.courses[0];
+        k.number_from = 99;
+        k.title_in_parts = Some("x".repeat(60));
+        k.by = Some("x".repeat(120));
+        k.source = Some(Link {
+            label: "Book".into(),
+            url: "https://example.com/".into(),
+        });
+        assert_eq!(validate(&c), Ok(()));
+        // 31 parts is too many.
+        let mut c = course_catalog();
+        c.activities.truncate(1);
+        for i in 1..31 {
+            let mut p = activity(&format!("p{i}"), 10, 0);
+            p.after = Some(c.activities[i - 1].id.clone());
+            p.short_title = Some("A part".into());
+            c.activities.push(p);
+        }
+        c.courses[0].parts = c.activities.iter().map(|a| a.id.clone()).collect();
+        assert_err(
+            validate(&c).unwrap_err(),
+            "course k: has 31 parts, needs 2 to 30",
+        );
+        c.courses[0].parts.pop();
+        c.activities.pop();
+        assert_eq!(validate(&c), Ok(()));
+    }
+    #[test]
+    fn short_titles_are_for_course_parts_only() {
+        assert_err(
+            course_err(|c| act(c, "b").short_title = None),
+            "b: a course part needs a short_title",
+        );
+        assert_err(
+            course_err(|c| act(c, "s").short_title = Some("Alone".into())),
+            "s: short_title is only for course parts",
+        );
+        assert_err(
+            course_err(|c| act(c, "c").short_title = Some("x".repeat(81))),
+            "c: short_title must be 1 to 80 characters",
+        );
+        let mut c = course_catalog();
+        act(&mut c, "c").short_title = Some("x".repeat(80));
+        assert_eq!(validate(&c), Ok(()));
+    }
+    #[test]
+    fn pairs_with_names_up_to_three_other_activities() {
+        let pairs = |ids: &[&str]| {
+            course_err(|c| act(c, "s").pairs_with = ids.iter().map(|i| i.to_string()).collect())
+        };
+        assert_err(pairs(&["s"]), "s: pairs_with \"s\" is not another activity");
+        assert_err(
+            pairs(&["nope"]),
+            "s: pairs_with \"nope\" is not another activity",
+        );
+        assert_err(
+            pairs(&["a", "b", "c", "a"]),
+            "s: pairs_with has more than 3 activities",
+        );
+        let mut c = course_catalog();
+        act(&mut c, "s").pairs_with = vec!["a".into(), "b".into(), "c".into()];
+        assert_eq!(validate(&c), Ok(()));
+    }
+    #[test]
+    fn keep_going_links_have_exactly_one_target() {
+        let on_single = |links: Vec<ContinueLink>| course_err(|c| act(c, "s").keep_going = links);
+        assert_err(
+            on_single(vec![link("Both", Some("https://example.com/"), Some("k"))]),
+            "s: keep_going \"Both\" needs exactly one of url and course",
+        );
+        assert_err(
+            on_single(vec![link("Neither", None, None)]),
+            "s: keep_going \"Neither\" needs exactly one of url and course",
+        );
+        assert_err(
+            on_single(vec![link("Plain", Some("http://example.com/"), None)]),
+            "s: keep_going \"Plain\" url must be https",
+        );
+        assert_err(
+            on_single(vec![link("Gone", None, Some("nope"))]),
+            "s: keep_going \"Gone\" names unknown course \"nope\"",
+        );
+        assert_err(
+            on_single(vec![link(" ", Some("https://example.com/"), None)]),
+            "s: keep_going label must be 1 to 60 characters",
+        );
+        let mut long = link("Long", Some("https://example.com/"), None);
+        long.text = Some("x".repeat(161));
+        assert_err(
+            on_single(vec![long]),
+            "s: keep_going \"Long\" text is longer than 160",
+        );
+        assert_err(
+            on_single(vec![link("One", Some("https://example.com/"), None); 6]),
+            "s: keep_going has more than 5 links",
+        );
+        // A course, or a part, never points at its own course.
+        assert_err(
+            course_err(|c| c.courses[0].keep_going = vec![link("Again", None, Some("k"))]),
+            "course k: keep_going \"Again\" must not name its own course",
+        );
+        assert_err(
+            course_err(|c| act(c, "c").keep_going = vec![link("Again", None, Some("k"))]),
+            "c: keep_going \"Again\" must not name its own course",
+        );
+        let mut c = course_catalog();
+        let mut text = link("Next", None, Some("k"));
+        text.text = Some("x".repeat(160));
+        act(&mut c, "s").keep_going = vec![text];
+        c.courses[0].keep_going = vec![link("One", Some("https://example.com/"), None); 5];
+        assert_eq!(validate(&c), Ok(()));
+    }
+    #[test]
+    fn check_and_project_folders_are_relative_paths() {
+        assert_err(
+            course_err(|c| act(c, "s").project_dir = Some("../other".into())),
+            "s: project_dir is not a relative path",
+        );
+        for dir in ["/etc", "a/../../b", ""] {
+            assert_err(
+                course_err(|c| {
+                    let mut check = good_check();
+                    check.dir = Some(dir.into());
+                    act(c, "s").steps[1].check = Some(check);
+                }),
+                "s: step 2 check dir is not a relative path",
+            );
+        }
+        let mut c = course_catalog();
+        act(&mut c, "s").project_dir = Some("minigrep".into());
+        let mut check = good_check();
+        check.dir = Some("adder/src".into());
+        act(&mut c, "s").steps[1].check = Some(check);
+        assert_eq!(validate(&c), Ok(()));
+    }
+    #[test]
+    fn servers_bind_to_this_computer_only() {
+        assert_err(
+            course_err(|c| act(c, "s").steps[0].text = "Open http://0.0.0.0:5001/.".into()),
+            "s: step 1 text names 0.0.0.0",
+        );
+        assert_err(
+            course_err(|c| {
+                act(c, "s").steps[1].command = Some("python3 -m http.server --bind 0.0.0.0".into())
+            }),
+            "s: step 2 command must bind to 127.0.0.1",
+        );
+        assert_err(
+            course_err(|c| {
+                act(c, "s").run_command = Some("waitress-serve --port=8080 flaskr:app".into())
+            }),
+            "s: run_command must bind to 127.0.0.1",
+        );
+        assert_err(
+            course_err(|c| {
+                let mut check = good_check();
+                check.argv = vec!["curl".into(), "http://0.0.0.0:8080/".into()];
+                act(c, "s").steps[2].check = Some(check);
+            }),
+            "s: step 3 check must bind to 127.0.0.1",
+        );
+        let mut c = course_catalog();
+        let s = act(&mut c, "s");
+        s.run_command = Some("waitress-serve --host=127.0.0.1 --port=8080 flaskr:app".into());
+        s.steps[1].command = Some("flask --app flaskr run --port 5001".into());
+        assert_eq!(validate(&c), Ok(()));
+        // A home server answers on the home network, and Pi-hole answers
+        // 0.0.0.0 for a blocked name.
+        act(&mut c, "s").section = Section::Homelab;
+        act(&mut c, "s").steps[0].text = "dig now returns 0.0.0.0.".into();
+        assert_eq!(validate(&c), Ok(()));
     }
 }

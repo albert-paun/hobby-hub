@@ -64,6 +64,8 @@ export interface StepCheck {
   hint: string;
   /** What is checked, in plain words. */
   label?: string | null;
+  /** Sub-folder of the activity folder it runs in; else the activity's project_dir. */
+  dir?: string | null;
 }
 export interface GuideStep {
   text: string;
@@ -165,6 +167,44 @@ export interface Activity {
   /** What finishing it makes; filled in from the section when not authored. */
   built?: BuiltSpec | null;
   extras?: ExtraDef[];
+  /** The part's title inside its course ("Understanding Ownership"); only on course parts. */
+  short_title?: string | null;
+  /** Sub-folder the terminal and checks start in, such as "minigrep". */
+  project_dir?: string | null;
+  /** Display only: activities this one goes with. */
+  pairs_with?: string[];
+  /** Where to go after an open-ended single. */
+  keep_going?: ContinueLink[];
+  /** The course id, filled in by Rust at load. src/courses.ts never reads it. */
+  course?: string | null;
+}
+/** catalog::PartName: what a course calls its parts. */
+export type PartName = "chapter" | "part" | "project";
+/** catalog::ContinueLink: a web page (url) or a course in the app (course). */
+export interface ContinueLink {
+  label: string;
+  url?: string | null;
+  course?: string | null;
+  /** One line under the label on the course page. */
+  text?: string | null;
+}
+/** catalog::CourseDef: activities of one section and track, each opened by finishing the one before. */
+export interface CourseDef {
+  id: string;
+  section: SectionId;
+  track: string;
+  title: string;
+  blurb: string;
+  part_name: PartName;
+  /** Number of the first part (Nand2Tetris Part II starts at 6). */
+  number_from: number;
+  /** The course name inside part titles when it differs from title. */
+  title_in_parts?: string | null;
+  by?: string | null;
+  source?: Link | null;
+  /** Activity ids, in order. */
+  parts: string[];
+  keep_going?: ContinueLink[];
 }
 /** catalog::ReadingRange: bundled pages `from` to `to` of `source`, in contents order. */
 export interface ReadingRange {
@@ -280,6 +320,8 @@ export interface WebPaneEvent {
 }
 export interface Catalog {
   sections: SectionInfo[];
+  /** Absent in test fixtures: every activity is then a single. */
+  courses?: CourseDef[];
   activities: Activity[];
   /** From skills.json. */
   skills?: SkillDef[];
@@ -761,10 +803,11 @@ export const api = {
   pickFolder: () => pick(true),
   pickFile: () => pick(false),
   getSetupPlan: (id: string) => invoke<SetupPlan>("get_setup_plan", { id }),
-  runSetup: async (id: string, onEvent: (e: SetupEvent) => void) => {
+  /** `quiet`: set a course part up without the dialog; Rust checks the rules and never installs. */
+  runSetup: async (id: string, onEvent: (e: SetupEvent) => void, quiet?: boolean) => {
     const channel = new Channel<SetupEvent>();
     channel.onmessage = onEvent;
-    return announce(await invoke<ProgressView>("run_setup", { id, onEvent: channel }));
+    return announce(await invoke<ProgressView>("run_setup", { id, onEvent: channel, quiet }));
   },
   ptySpawn: (cwd: string, cols: number, rows: number, onEvent: (e: PtyEvent) => void) => {
     const channel = new Channel<PtyEvent>();
