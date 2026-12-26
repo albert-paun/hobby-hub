@@ -1,0 +1,6 @@
+# The scikit-learn MOOC is written for scikit-learn 1.8, so this folder uses
+# 1.8 too; ~= allows 1.8 bug-fix releases only.
+scikit-learn~=1.8.0
+pandas>=2.2
+matplotlib>=3.10
+seaborn>=0.13

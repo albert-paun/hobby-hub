@@ -450,11 +450,26 @@ pub struct CourseDef {
     pub keep_going: Vec<ContinueLink>,
 }
 
+/// A numbered order of courses that fills one section track, shown on the
+/// section page with a blurb and a "Builds on" line.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PathDef {
+    pub id: String,
+    pub section: Section,
+    pub track: String,
+    pub blurb: String,
+    pub courses: Vec<String>,
+    /// Courses outside the path that it assumes, linked from the track.
+    #[serde(default)]
+    pub builds_on: Vec<String>,
+}
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Catalog {
     pub sections: Vec<SectionInfo>,
     #[serde(default)]
     pub courses: Vec<CourseDef>,
+    #[serde(default)]
+    pub paths: Vec<PathDef>,
     pub activities: Vec<Activity>,
     /// From skills.json, joined at `load`.
     #[serde(default)]
@@ -587,6 +602,9 @@ const MAX_BY: usize = 120;
 const MIN_PARTS: usize = 2;
 const MAX_PARTS: usize = 30;
 const MAX_NUMBER_FROM: u32 = 99;
+const MIN_PATH_COURSES: usize = 2;
+const MAX_PATH_COURSES: usize = 10;
+const MAX_BUILDS_ON: usize = 3;
 /// The address that makes a server answer on every network.
 const ANY_HOST: &str = "0.0.0.0";
 
@@ -728,6 +746,71 @@ fn course_problem(c: &CourseDef, catalog: &Catalog, courses: &BTreeSet<&str>) ->
     None
 }
 
+/// Why a path is unusable, if it is: its blurb, its courses (known, of its
+/// section and track, in catalog order, filling the track) and `builds_on`.
+/// Id rules shared with other paths are checked in `validate`.
+fn path_problem(p: &PathDef, catalog: &Catalog) -> Option<String> {
+    if !length_ok(&p.blurb, MAX_COURSE_BLURB) {
+        return Some(format!("blurb must be 1 to {MAX_COURSE_BLURB} characters"));
+    }
+    if !(MIN_PATH_COURSES..=MAX_PATH_COURSES).contains(&p.courses.len()) {
+        return Some(format!(
+            "has {} courses, needs {MIN_PATH_COURSES} to {MAX_PATH_COURSES}",
+            p.courses.len()
+        ));
+    }
+    // Catalog position of each course's first part, in path order.
+    let mut prev: Option<(usize, &str)> = None;
+    for id in &p.courses {
+        let Some(c) = catalog.course(id) else {
+            return Some(format!("course {id:?} is not a course"));
+        };
+        if c.section != p.section || c.track != p.track {
+            return Some(format!("{id} is not in the path's section and track"));
+        }
+        let pos = c
+            .parts
+            .first()
+            .and_then(|first| catalog.activities.iter().position(|a| &a.id == first))
+            .unwrap_or(usize::MAX);
+        if let Some((prev_pos, prev_id)) = prev {
+            if pos <= prev_pos {
+                return Some(format!("{id} comes before {prev_id} in the catalog"));
+            }
+        }
+        prev = Some((pos, id));
+    }
+    if let Some(a) = catalog.activities.iter().find(|a| {
+        a.section == p.section
+            && a.track == p.track
+            && !p.courses.iter().any(|id| {
+                catalog
+                    .course(id)
+                    .is_some_and(|c| c.parts.iter().any(|part| part == &a.id))
+            })
+    }) {
+        return Some(format!(
+            "{} is in the track but not in a course of the path",
+            a.id
+        ));
+    }
+    if p.builds_on.len() > MAX_BUILDS_ON {
+        return Some(format!("builds_on has more than {MAX_BUILDS_ON} courses"));
+    }
+    let mut seen = BTreeSet::new();
+    for id in &p.builds_on {
+        if catalog.course(id).is_none() {
+            return Some(format!("builds_on names unknown course {id:?}"));
+        }
+        if p.courses.contains(id) {
+            return Some(format!("builds_on names {id}, which is in the path"));
+        }
+        if !seen.insert(id.as_str()) {
+            return Some(format!("builds_on names {id} twice"));
+        }
+    }
+    None
+}
 /// A relative path inside the activity folder: plain parts only, no `..`,
 /// no leading `/`, at most 200 characters.
 fn relative_path_ok(path: &str) -> bool {
@@ -947,6 +1030,31 @@ pub fn validate(catalog: &Catalog) -> Result<(), String> {
     for c in &catalog.courses {
         if let Some(problem) = course_problem(c, catalog, &course_ids) {
             return Err(format!("course {}: {problem}", c.id));
+        }
+    }
+    let mut path_ids = BTreeSet::new();
+    let mut path_tracks = BTreeSet::new();
+    for p in &catalog.paths {
+        if !crate::paths::is_id(&p.id) {
+            return Err(format!("path {:?}: id is not a plain name", p.id));
+        }
+        if ids.contains(p.id.as_str()) || course_ids.contains(p.id.as_str()) {
+            return Err(format!(
+                "path {}: id is also an activity or course id",
+                p.id
+            ));
+        }
+        if !path_ids.insert(p.id.as_str()) {
+            return Err(format!("path {}: id is used by another path", p.id));
+        }
+        if !path_tracks.insert((p.section.id(), p.track.as_str())) {
+            return Err(format!(
+                "path {}: another path already fills track {:?}",
+                p.id, p.track
+            ));
+        }
+        if let Some(problem) = path_problem(p, catalog) {
+            return Err(format!("path {}: {problem}", p.id));
         }
     }
     for a in &catalog.activities {
@@ -1222,6 +1330,7 @@ mod tests {
         Catalog {
             sections: Vec::new(),
             courses: Vec::new(),
+            paths: Vec::new(),
             skills: Vec::new(),
             activities: vec![a],
         }
@@ -1989,6 +2098,7 @@ mod tests {
         let chain = Catalog {
             sections: Vec::new(),
             courses: Vec::new(),
+            paths: Vec::new(),
             skills: Vec::new(),
             activities: vec![activity("a", 10, 0), b, c, d],
         };
@@ -2100,6 +2210,7 @@ mod tests {
         let c = Catalog {
             sections: Vec::new(),
             courses: Vec::new(),
+            paths: Vec::new(),
             skills: Vec::new(),
             activities: vec![sudo],
         };
@@ -2108,6 +2219,7 @@ mod tests {
         let c = Catalog {
             sections: Vec::new(),
             courses: Vec::new(),
+            paths: Vec::new(),
             skills: Vec::new(),
             activities: vec![activity("a", 10, 0), activity("a", 10, 0)],
         };
@@ -2116,6 +2228,7 @@ mod tests {
         let c = Catalog {
             sections: Vec::new(),
             courses: Vec::new(),
+            paths: Vec::new(),
             skills: Vec::new(),
             activities: vec![
                 activity("a", 10, 0),
@@ -2348,6 +2461,9 @@ mod tests {
                 "rbe-7 4",
                 "rbe-7 5",
                 "rbe-7 6",
+                "rust-wasm 2",
+                "rust-wasm 3",
+                "rust-wasm-4 5",
                 "bandit 1",
                 "bandit-2 1",
                 "bandit-3 1",
@@ -2682,6 +2798,11 @@ mod tests {
         assert_eq!(
             seen,
             [
+                ("react-ts-5", 3),
+                ("rust-wasm-3", 2),
+                ("rust-wasm-4", 1),
+                ("rust-wasm-4", 3),
+                ("rust-wasm-5", 6),
                 ("repair-02-find", 1),
                 ("repair-06-laptop", 5),
                 ("bugs-nightly", 4),
@@ -2981,6 +3102,7 @@ mod tests {
         let mut c = Catalog {
             sections: Vec::new(),
             courses: Vec::new(),
+            paths: Vec::new(),
             skills: Vec::new(),
             activities: vec![a, b],
         };
@@ -3090,6 +3212,12 @@ mod tests {
                 "web-security-academy",
                 "flask",
                 "react",
+                "typescript",
+                "node-api-postgres",
+                "react-typescript",
+                "rust-and-wasm",
+                "scikit-learn",
+                "full-stack-capstone",
                 "advent-of-code",
                 "overthewire-bandit",
                 "picoctf-practice",
@@ -3187,7 +3315,7 @@ mod tests {
 
     /// The courses and open-ended singles that carry continuation links
     /// (plan D5).
-    const KEEP_GOING_CARRIERS: [&str; 26] = [
+    const KEEP_GOING_CARRIERS: [&str; 32] = [
         "the-rust-book",
         "rustlings-exercises",
         "rust-by-example",
@@ -3214,8 +3342,202 @@ mod tests {
         "repair-07-restart-party",
         "learn-git-branching",
         "gh-review",
+        "typescript",
+        "node-api-postgres",
+        "react-typescript",
+        "rust-and-wasm",
+        "scikit-learn",
+        "full-stack-capstone",
     ];
 
+    #[test]
+    fn full_stack_path_is_in_order() {
+        let catalog = load().unwrap();
+        let path = catalog.paths.iter().find(|p| p.id == "full-stack").unwrap();
+        assert_eq!(path.section, Section::Coding);
+        assert_eq!(path.track, "Full-stack path");
+        assert_eq!(
+            path.courses,
+            [
+                "typescript",
+                "node-api-postgres",
+                "react-typescript",
+                "rust-and-wasm",
+                "scikit-learn",
+                "full-stack-capstone"
+            ]
+        );
+        assert_eq!(
+            path.builds_on,
+            ["javascript-with-node", "react", "the-rust-book"]
+        );
+        // The track sits right after JavaScript on the Coding page.
+        let mut tracks: Vec<&str> = Vec::new();
+        for a in catalog
+            .activities
+            .iter()
+            .filter(|a| a.section == Section::Coding)
+        {
+            if !tracks.contains(&a.track.as_str()) {
+                tracks.push(&a.track);
+            }
+        }
+        let js = tracks.iter().position(|t| *t == "JavaScript").unwrap();
+        assert_eq!(tracks[js + 1], "Full-stack path", "{tracks:?}");
+        let first = |course: &str| {
+            catalog
+                .get(&catalog.course(course).unwrap().parts[0])
+                .unwrap()
+        };
+        assert_eq!(first("typescript").after.as_deref(), Some("js-guide-6"));
+        assert_eq!(first("node-api-postgres").after.as_deref(), Some("ts-7"));
+        assert_eq!(
+            first("react-typescript").after.as_deref(),
+            Some("node-api-6")
+        );
+        assert_eq!(
+            first("rust-and-wasm").after.as_deref(),
+            Some("rust-book-ch13")
+        );
+        assert_eq!(first("rust-and-wasm").unlock_points, 0);
+        // scikit-learn needs only Python, so it is open from the start.
+        assert_eq!(first("scikit-learn").after, None);
+        assert_eq!(first("scikit-learn").unlock_points, 0);
+        assert_eq!(
+            first("full-stack-capstone").after.as_deref(),
+            Some("rust-wasm-5")
+        );
+        assert_eq!(first("full-stack-capstone").unlock_points, 0);
+        let links_to = |from: &str, to: &str| {
+            catalog
+                .course(from)
+                .unwrap()
+                .keep_going
+                .iter()
+                .any(|l| l.course.as_deref() == Some(to))
+        };
+        assert!(links_to("javascript-with-node", "typescript"));
+        assert!(links_to("react", "react-typescript"));
+        assert!(links_to("node-api-postgres", "react-typescript"));
+        assert!(links_to("react-typescript", "rust-and-wasm"));
+        assert!(links_to("rust-and-wasm", "full-stack-capstone"));
+        assert!(links_to("scikit-learn", "full-stack-capstone"));
+        // The last part of the path asks for a link to the finished app.
+        let last = catalog.get("capstone-6").unwrap().built.clone().unwrap();
+        assert_eq!(last.title.as_deref(), Some("Spending tracker"));
+        assert_eq!(last.ask, Some(Ask::Link));
+        let report = catalog.get("sklearn-7").unwrap().built.clone().unwrap();
+        assert_eq!(report.kind, Some(BuiltKind::Report));
+        assert!(report.capture.unwrap().output);
+    }
+    #[test]
+    fn db_scripts_are_identical() {
+        // The capstone uses the Node API course's database script unchanged;
+        // only package.json's config.database names its databases.
+        let db = |t: &str| {
+            crate::setup::template_files(t)
+                .unwrap()
+                .into_iter()
+                .find(|(p, _)| p == std::path::Path::new("scripts/db.sh"))
+                .unwrap_or_else(|| panic!("{t} has no scripts/db.sh"))
+                .1
+        };
+        assert_eq!(db("node-api-weather"), db("capstone-spending"));
+        let config = |t: &str| {
+            let (_, json) = crate::setup::template_files(t)
+                .unwrap()
+                .into_iter()
+                .find(|(p, _)| p == std::path::Path::new("package.json"))
+                .unwrap();
+            let v: serde_json::Value = serde_json::from_slice(json).unwrap();
+            v["config"]["database"].as_str().unwrap().to_string()
+        };
+        assert_eq!(config("node-api-weather"), "weather");
+        assert_eq!(config("capstone-spending"), "spending");
+    }
+    #[test]
+    fn rust_wasm_book_reading_covers_every_page() {
+        let catalog = load().unwrap();
+        let course = catalog.course("rust-and-wasm").unwrap();
+        let m = content::index()
+            .iter()
+            .find(|m| m.id == "rust-wasm-book")
+            .unwrap();
+        let at = |page: &str| toc_pos(m, page).unwrap();
+        // The parts' reading ranges join up from the first page to the
+        // last, in book order, with no gap and no page read twice.
+        let mut next = 0;
+        for id in &course.parts {
+            for r in &catalog.get(id).unwrap().reading {
+                assert_eq!(r.source, "rust-wasm-book", "{id}");
+                assert_eq!(at(&r.from), next, "{id} starts at {}", r.from);
+                next = at(&r.to) + 1;
+            }
+        }
+        assert_eq!(next, m.toc.len());
+        // Every bundled page a step reads is inside its part's range.
+        for id in &course.parts {
+            let a = catalog.get(id).unwrap();
+            for s in &a.steps {
+                let Some((source, page)) = s.read.as_deref().and_then(content::resolve) else {
+                    continue;
+                };
+                assert_eq!(source, "rust-wasm-book", "{id}");
+                let p = at(&page);
+                assert!(
+                    a.reading.iter().any(|r| at(&r.from) <= p && p <= at(&r.to)),
+                    "{id} reads {page} outside its range"
+                );
+            }
+        }
+    }
+    #[test]
+    fn node_templates_use_the_public_registry_and_loopback() {
+        let catalog = load().unwrap();
+        let npmrc = crate::setup::template_files("react-vite-skeleton")
+            .unwrap()
+            .into_iter()
+            .find(|(p, _)| p == std::path::Path::new(".npmrc"))
+            .unwrap()
+            .1;
+        let templates: BTreeSet<&str> = catalog
+            .activities
+            .iter()
+            .filter_map(|a| a.template.as_deref())
+            .collect();
+        let mut node = 0;
+        for t in templates {
+            let files = crate::setup::template_files(t).unwrap();
+            let has = |name: &str| files.iter().any(|(p, _)| p == std::path::Path::new(name));
+            if has("package.json") {
+                node += 1;
+                let (_, rc) = files
+                    .iter()
+                    .find(|(p, _)| p == std::path::Path::new(".npmrc"))
+                    .unwrap_or_else(|| panic!("{t} has a package.json and no .npmrc"));
+                assert_eq!(*rc, npmrc, "{t}/.npmrc");
+            }
+            for (p, contents) in &files {
+                let name = p.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+                assert!(
+                    name != ".env" && !name.starts_with(".env."),
+                    "{t} ships {}",
+                    p.display()
+                );
+                let text = String::from_utf8_lossy(contents);
+                for bad in [
+                    ANY_HOST,
+                    "listen_addresses = '*'",
+                    "listen_addresses='*'",
+                    "--auth=trust",
+                    "--auth-local=trust",
+                ] {
+                    assert!(!text.contains(bad), "{t}/{} has {bad}", p.display());
+                }
+            }
+        }
+        assert!(node >= 4, "{node} node templates");
+    }
     #[test]
     fn every_open_course_has_keep_going() {
         let catalog = load().unwrap();
@@ -3267,6 +3589,7 @@ mod tests {
         Catalog {
             sections: Vec::new(),
             courses: vec![course_def("k", &["a", "b", "c"])],
+            paths: Vec::new(),
             activities: parts,
             skills: Vec::new(),
         }
@@ -3306,6 +3629,156 @@ mod tests {
     }
     fn assert_err(err: String, want: &str) {
         assert!(err.contains(want), "{err:?} does not contain {want:?}");
+    }
+
+    /// `course_catalog()` with the single moved out of track "t", a second
+    /// course "m" (d, e) in "t", a course "x" in track "u", and a path over
+    /// "k" and "m" that builds on "x".
+    fn path_catalog() -> Catalog {
+        let mut c = course_catalog();
+        act(&mut c, "s").track = "u".into();
+        let mut more: Vec<Activity> = ["d", "e", "x1", "x2"]
+            .iter()
+            .map(|id| activity(id, 10, 0))
+            .collect();
+        more[0].after = Some("c".into());
+        more[1].after = Some("d".into());
+        more[3].after = Some("x1".into());
+        for a in &mut more {
+            a.short_title = Some(format!("Part {}", a.id));
+        }
+        more[2].track = "u".into();
+        more[3].track = "u".into();
+        c.activities.extend(more);
+        c.courses.push(course_def("m", &["d", "e"]));
+        let mut x = course_def("x", &["x1", "x2"]);
+        x.track = "u".into();
+        c.courses.push(x);
+        c.paths.push(PathDef {
+            id: "p".into(),
+            section: Section::Coding,
+            track: "t".into(),
+            blurb: "Two courses in order.".into(),
+            courses: vec!["k".into(), "m".into()],
+            builds_on: vec!["x".into()],
+        });
+        c
+    }
+    /// The error for `path_catalog()` changed by `f`.
+    fn path_err(f: impl FnOnce(&mut Catalog)) -> String {
+        let mut c = path_catalog();
+        f(&mut c);
+        validate(&c).expect_err("should not validate")
+    }
+
+    #[test]
+    fn validate_rejects_bad_paths() {
+        assert_eq!(validate(&path_catalog()), Ok(()));
+        let strings = |ids: &[&str]| ids.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        // Id: plain, not an activity or course id, unique.
+        assert_err(
+            path_err(|c| c.paths[0].id = "Not plain".into()),
+            "path \"Not plain\": id is not a plain name",
+        );
+        assert_err(
+            path_err(|c| c.paths[0].id = "a".into()),
+            "path a: id is also an activity or course id",
+        );
+        assert_err(
+            path_err(|c| c.paths[0].id = "k".into()),
+            "path k: id is also an activity or course id",
+        );
+        assert_err(
+            path_err(|c| {
+                let mut other = c.paths[0].clone();
+                other.track = "u".into();
+                c.paths.push(other);
+            }),
+            "path p: id is used by another path",
+        );
+        // One path per section and track.
+        assert_err(
+            path_err(|c| {
+                let mut other = c.paths[0].clone();
+                other.id = "q".into();
+                c.paths.push(other);
+            }),
+            "path q: another path already fills track \"t\"",
+        );
+        // Blurb 1 to 200 characters.
+        assert_err(
+            path_err(|c| c.paths[0].blurb = " ".into()),
+            "path p: blurb must be 1 to 200 characters",
+        );
+        assert_err(
+            path_err(|c| c.paths[0].blurb = "x".repeat(201)),
+            "path p: blurb must be 1 to 200 characters",
+        );
+        // 2 to 10 courses.
+        assert_err(
+            path_err(|c| c.paths[0].courses = strings(&["k"])),
+            "path p: has 1 courses, needs 2 to 10",
+        );
+        assert_err(
+            path_err(|c| c.paths[0].courses = strings(&["k"; 11])),
+            "path p: has 11 courses, needs 2 to 10",
+        );
+        // Each a known course of the path's section and track.
+        assert_err(
+            path_err(|c| c.paths[0].courses = strings(&["k", "nope"])),
+            "path p: course \"nope\" is not a course",
+        );
+        assert_err(
+            path_err(|c| c.paths[0].courses = strings(&["k", "m", "x"])),
+            "path p: x is not in the path's section and track",
+        );
+        assert_err(
+            path_err(|c| c.paths[0].section = Section::Puzzles),
+            "path p: k is not in the path's section and track",
+        );
+        // In the catalog order of their first parts.
+        assert_err(
+            path_err(|c| c.paths[0].courses = strings(&["m", "k"])),
+            "path p: k comes before m in the catalog",
+        );
+        assert_err(
+            path_err(|c| c.paths[0].courses = strings(&["k", "m", "k"])),
+            "path p: k comes before m in the catalog",
+        );
+        // The track holds no single and no course outside the path.
+        assert_err(
+            path_err(|c| act(c, "s").track = "t".into()),
+            "path p: s is in the track but not in a course of the path",
+        );
+        assert_err(
+            path_err(|c| c.paths[0].courses = strings(&["k", "k"])),
+            "path p: k comes before k in the catalog",
+        );
+        assert_err(
+            path_err(|c| {
+                c.courses[2].track = "t".into();
+                act(c, "x1").track = "t".into();
+                act(c, "x2").track = "t".into();
+            }),
+            "path p: x1 is in the track but not in a course of the path",
+        );
+        // builds_on: at most 3 known courses outside the path, no repeats.
+        assert_err(
+            path_err(|c| c.paths[0].builds_on = strings(&["x"; 4])),
+            "path p: builds_on has more than 3 courses",
+        );
+        assert_err(
+            path_err(|c| c.paths[0].builds_on = strings(&["nope"])),
+            "path p: builds_on names unknown course \"nope\"",
+        );
+        assert_err(
+            path_err(|c| c.paths[0].builds_on = strings(&["k"])),
+            "path p: builds_on names k, which is in the path",
+        );
+        assert_err(
+            path_err(|c| c.paths[0].builds_on = strings(&["x", "x"])),
+            "path p: builds_on names x twice",
+        );
     }
 
     #[test]

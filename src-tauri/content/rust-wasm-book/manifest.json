@@ -1,0 +1,174 @@
+{
+  "id": "rust-wasm-book",
+  "title": "The Rust and WebAssembly Book",
+  "short_title": "Rust and WebAssembly",
+  "attribution": "the Rust and WebAssembly Working Group",
+  "licence": "MIT",
+  "licence_files": [
+    "LICENSE"
+  ],
+  "changes": "Converted to plain Markdown, large pictures left out. The Hobby Hub steps use Vite and wasm-pack build --target web where the book uses webpack and create-wasm-app, and wasm-pack test --node where it uses a headless browser.",
+  "repo": "https://github.com/rustwasm/book",
+  "commit": "fd0e80576e334ead48481e855312729430227648",
+  "base_url": "https://rustwasm.github.io/docs/book/",
+  "url_style": "html",
+  "index_page": "introduction",
+  "toc": [
+    {
+      "page": "introduction",
+      "title": "Introduction",
+      "depth": 0,
+      "number": "1"
+    },
+    {
+      "page": "why-rust-and-webassembly",
+      "title": "Why Rust and WebAssembly?",
+      "depth": 0,
+      "number": "2"
+    },
+    {
+      "page": "background-and-concepts",
+      "title": "Background And Concepts",
+      "depth": 0,
+      "number": "3"
+    },
+    {
+      "page": "what-is-webassembly",
+      "title": "What is WebAssembly?",
+      "depth": 1,
+      "number": "3.1"
+    },
+    {
+      "page": "game-of-life/introduction",
+      "title": "Tutorial",
+      "depth": 0,
+      "number": "4"
+    },
+    {
+      "page": "game-of-life/setup",
+      "title": "Setup",
+      "depth": 1,
+      "number": "4.1"
+    },
+    {
+      "page": "game-of-life/hello-world",
+      "title": "Hello, World!",
+      "depth": 1,
+      "number": "4.2"
+    },
+    {
+      "page": "game-of-life/rules",
+      "title": "Rules",
+      "depth": 1,
+      "number": "4.3"
+    },
+    {
+      "page": "game-of-life/implementing",
+      "title": "Implementing Life",
+      "depth": 1,
+      "number": "4.4"
+    },
+    {
+      "page": "game-of-life/testing",
+      "title": "Testing Life",
+      "depth": 1,
+      "number": "4.5"
+    },
+    {
+      "page": "game-of-life/debugging",
+      "title": "Debugging",
+      "depth": 1,
+      "number": "4.6"
+    },
+    {
+      "page": "game-of-life/interactivity",
+      "title": "Adding Interactivity",
+      "depth": 1,
+      "number": "4.7"
+    },
+    {
+      "page": "game-of-life/time-profiling",
+      "title": "Time Profiling",
+      "depth": 1,
+      "number": "4.8"
+    },
+    {
+      "page": "game-of-life/code-size",
+      "title": "Shrinking .wasm Size",
+      "depth": 1,
+      "number": "4.9"
+    },
+    {
+      "page": "game-of-life/publishing-to-npm",
+      "title": "Publishing to npm",
+      "depth": 1,
+      "number": "4.10"
+    },
+    {
+      "page": "reference/index",
+      "title": "Reference",
+      "depth": 0,
+      "number": "5"
+    },
+    {
+      "page": "reference/crates",
+      "title": "Crates You Should Know",
+      "depth": 1,
+      "number": "5.1"
+    },
+    {
+      "page": "reference/tools",
+      "title": "Tools You Should Know",
+      "depth": 1,
+      "number": "5.2"
+    },
+    {
+      "page": "reference/project-templates",
+      "title": "Project Templates",
+      "depth": 1,
+      "number": "5.3"
+    },
+    {
+      "page": "reference/debugging",
+      "title": "Debugging",
+      "depth": 1,
+      "number": "5.4"
+    },
+    {
+      "page": "reference/time-profiling",
+      "title": "Time Profiling",
+      "depth": 1,
+      "number": "5.5"
+    },
+    {
+      "page": "reference/code-size",
+      "title": "Shrinking .wasm Size",
+      "depth": 1,
+      "number": "5.6"
+    },
+    {
+      "page": "reference/js-ffi",
+      "title": "JavaScript Interoperation",
+      "depth": 1,
+      "number": "5.7"
+    },
+    {
+      "page": "reference/which-crates-work-with-wasm",
+      "title": "Which Crates Will Work Off-the-Shelf with WebAssembly?",
+      "depth": 1,
+      "number": "5.8"
+    },
+    {
+      "page": "reference/add-wasm-support-to-crate",
+      "title": "How to Add WebAssembly Support to a General-Purpose Crate",
+      "depth": 1,
+      "number": "5.9"
+    },
+    {
+      "page": "reference/deploying-to-production",
+      "title": "Deploying Rust and WebAssembly to Production",
+      "depth": 1,
+      "number": "5.10"
+    }
+  ]
+}

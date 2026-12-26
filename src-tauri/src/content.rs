@@ -203,11 +203,17 @@ mod tests {
     use std::collections::BTreeSet;
 
     #[test]
-    fn every_manifest_parses_with_the_four_sources() {
+    fn every_manifest_parses_with_the_five_sources() {
         let ids: Vec<&str> = index().iter().map(|m| m.id.as_str()).collect();
         assert_eq!(
             ids,
-            ["bandit", "opensource-guide", "rust-book", "rust-by-example"]
+            [
+                "bandit",
+                "opensource-guide",
+                "rust-book",
+                "rust-by-example",
+                "rust-wasm-book"
+            ]
         );
         for m in index() {
             assert!(m.base_url.starts_with("https://") && m.base_url.ends_with('/'));

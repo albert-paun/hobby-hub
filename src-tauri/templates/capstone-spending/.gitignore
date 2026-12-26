@@ -1,0 +1,13 @@
+node_modules/
+dist/
+target/
+.pgdata/
+.pgsock/
+.env
+.env.test
+.venv/
+__pycache__/
+web/src/importer/
+model/*.joblib
+model/labelled.csv
+data/large-*.csv

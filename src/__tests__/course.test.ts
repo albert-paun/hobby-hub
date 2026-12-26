@@ -3,14 +3,15 @@ const invoke = vi.hoisted(() => vi.fn());
 const openUrl = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl }));
-import { PROGRESS_EVENT, type ActivityState, type Learning, type ProgressView } from "../api";
+import { PROGRESS_EVENT, type ActivityState, type Catalog, type Learning, type ProgressView } from "../api";
 import { resetLearningForTests } from "../learning";
 import { parseRoute } from "../router";
 import { renderCourse } from "../views/course";
-import { afterChapter3, courseCatalog, courseProgressView, midCourse } from "./fixtures";
+import { afterChapter3, afterTypeScript, courseCatalog, courseProgressView, midCourse, pathCatalog } from "./fixtures";
 let root: HTMLElement;
 let view: ProgressView;
 let stored: Learning;
+let catalog: Catalog;
 const state = (more: Partial<ActivityState>): ActivityState => ({ current_step: 0, done_steps: [], visited_steps: [], last_url: null, updated: 1, ...more });
 beforeEach(() => {
   root = document.createElement("main");
@@ -18,12 +19,13 @@ beforeEach(() => {
   localStorage.clear();
   resetLearningForTests();
   view = midCourse();
+  catalog = courseCatalog;
   stored = { version: 1, pages: {}, activities: { ch3: state({ current_step: 2, done_steps: [1], updated: 5 }) } };
   invoke.mockReset();
   invoke.mockImplementation(async (cmd: string) => {
     switch (cmd) {
       case "get_catalog":
-        return courseCatalog;
+        return catalog;
       case "get_progress":
         return view;
       case "learning_get":
@@ -124,6 +126,21 @@ describe("the course page", () => {
     await renderCourse(root, "coding", "the-rust-book");
     window.dispatchEvent(new CustomEvent(PROGRESS_EVENT, { detail: afterChapter3() }));
     expect(root.querySelector(".course-progress-label")?.textContent).toBe("3 of 5 chapters finished");
+  });
+  it("a course in a path says which step it is, linking to the section", async () => {
+    catalog = pathCatalog;
+    view = afterTypeScript();
+    await renderCourse(root, "coding", "node-api");
+    const line = root.querySelector(".course-path")!;
+    expect(line.textContent).toBe("Full-stack path, step 2 of 3");
+    expect(line.querySelector("a")?.getAttribute("href")).toBe("#/coding");
+    // Right under the meta row.
+    expect(root.querySelector(".course-meta")?.nextElementSibling).toBe(line);
+  });
+  it("a course in no path has no path line", async () => {
+    catalog = pathCatalog;
+    await renderCourse(root, "coding", "the-rust-book");
+    expect(root.querySelector(".course-path")).toBeNull();
   });
   it("says so for an unknown course", async () => {
     await renderCourse(root, "coding", "no-such-course");

@@ -13,9 +13,11 @@ import {
   partOf,
   partShort,
   partsOf,
+  pathFor,
+  pathOf,
   type Entry,
 } from "../courses";
-import { catalog as fixtureCatalog } from "./fixtures";
+import { courseCatalog, catalog as fixtureCatalog, pathCatalog } from "./fixtures";
 
 const part = (id: string, short: string, more: Partial<Activity> = {}): Activity => ({
   id,
@@ -253,6 +255,25 @@ describe("courseEvenings", () => {
     expect(EVENINGS["a weekend or two"]).toBe(4.5);
   });
 });
+describe("pathFor and pathOf", () => {
+  const course = (id: string) => pathCatalog.courses!.find((c) => c.id === id)!;
+  const path = pathCatalog.paths![0];
+  it("find the path of a section track", () => {
+    expect(pathFor(pathCatalog, "coding", "Full-stack path")).toBe(path);
+    expect(pathFor(pathCatalog, "coding", "Rust")).toBeNull();
+    expect(pathFor(pathCatalog, "nand2tetris", "Full-stack path")).toBeNull();
+  });
+  it("number each course of the path from 1", () => {
+    expect(pathOf(course("typescript"), pathCatalog)).toEqual({ path, n: 1, total: 3 });
+    expect(pathOf(course("node-api"), pathCatalog)).toEqual({ path, n: 2, total: 3 });
+    expect(pathOf(course("react-typescript"), pathCatalog)).toEqual({ path, n: 3, total: 3 });
+    expect(pathOf(course("the-rust-book"), pathCatalog)).toBeNull();
+  });
+  it("are null for a catalog without paths", () => {
+    expect(pathFor(courseCatalog, "coding", "Rust")).toBeNull();
+    expect(pathOf(courseCatalog.courses![0], courseCatalog)).toBeNull();
+  });
+});
 describe("the shipped catalog", () => {
   // The raw file, with its courses as written (no derived Activity.course).
   const shipped = async () => (await import("../../src-tauri/catalog/activities.json")).default as unknown as Catalog;
@@ -276,9 +297,9 @@ describe("the shipped catalog", () => {
     expect(entryMatches(rust, "web server").part?.id).toBe("rust-book-ch21");
     expect(entries(catalog, "coding").filter((e) => entryMatches(e, "minigrep").match)).toEqual([rust]);
   });
-  it("lists 17 entries on Coding and 20 on Open source", async () => {
+  it("lists 23 entries on Coding and 20 on Open source", async () => {
     const catalog = await shipped();
-    expect(entries(catalog, "coding")).toHaveLength(17);
+    expect(entries(catalog, "coding")).toHaveLength(23);
     expect(entries(catalog, "opensource")).toHaveLength(20);
   });
 });

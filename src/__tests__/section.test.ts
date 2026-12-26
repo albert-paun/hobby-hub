@@ -6,7 +6,7 @@ vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl }));
 import type { ActivityState, Catalog, Learning, ProgressView } from "../api";
 import { resetLearningForTests } from "../learning";
 import { FILTER_MIN_ENTRIES, renderSection, resetFiltersForTests } from "../views/section";
-import { courseCatalog, courseIndex, courseProgressView, midCourse } from "./fixtures";
+import { afterTypeScript, courseCatalog, courseIndex, courseProgressView, midCourse, pathCatalog, pathProgressView } from "./fixtures";
 let root: HTMLElement;
 let catalog: Catalog;
 let view: ProgressView;
@@ -193,6 +193,63 @@ describe("the filter", () => {
     expect(root.querySelectorAll(".card")).toHaveLength(1);
   });
 });
+describe("a path track", () => {
+  const pathTrack = () => [...root.querySelectorAll<HTMLElement>(".track")].find((t) => t.querySelector("h2")?.textContent === "Full-stack path")!;
+  const steps = () => [...pathTrack().querySelectorAll<HTMLElement>(".card")].map((c) => [c.dataset.course, c.querySelector(".card > .path-step")?.textContent]);
+  beforeEach(() => {
+    catalog = pathCatalog;
+    view = afterTypeScript();
+  });
+  it("shows its heading, blurb, what it builds on, how many courses are finished, and each card's step", async () => {
+    await renderSection(root, "coding");
+    expect(headings()).toEqual(["Rust", "JavaScript", "Full-stack path", "AI from scratch", "Networking", "Web frameworks"]);
+    const track = pathTrack();
+    expect(track.querySelector(".path-blurb")?.textContent).toBe("From TypeScript to a typed API and a React front end.");
+    const buildsOn = track.querySelector(".path-builds-on")!;
+    expect(buildsOn.textContent).toBe("Builds on JavaScript with Node and The Rust Book.");
+    expect([...buildsOn.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["JavaScript with Node", "#/coding/javascript-with-node"],
+      ["The Rust Book", "#/coding/the-rust-book"],
+    ]);
+    expect(track.querySelector(".track-set")?.textContent).toBe("1 of 3 courses finished");
+    expect(track.querySelector(".fill-bar")).not.toBeNull();
+    expect(steps()).toEqual([
+      ["typescript", "Step 1 of 3"],
+      ["node-api", "Step 2 of 3"],
+      ["react-typescript", "Step 3 of 3"],
+    ]);
+    // The step line sits above the title.
+    expect(card("node-api").firstElementChild?.className).toBe("path-step");
+    // Tracks without a path are unchanged.
+    expect(card("the-rust-book").querySelector(".path-step")).toBeNull();
+    expect(root.querySelectorAll(".path-blurb, .path-builds-on")).toHaveLength(2);
+  });
+  it("hides the blurb and Builds on while filtering; cards keep their step", async () => {
+    await renderSection(root, "coding");
+    type("postgresql");
+    expect(headings()).toEqual(["Full-stack path"]);
+    expect(root.querySelector(".path-blurb")).toBeNull();
+    expect(root.querySelector(".path-builds-on")).toBeNull();
+    expect(pathTrack().querySelector(".track-set")?.textContent).toBe("1 of 3 courses finished");
+    expect(steps()).toEqual([["node-api", "Step 2 of 3"]]);
+    type("");
+    status("Finished");
+    expect(root.querySelector(".path-blurb")).toBeNull();
+    expect(steps()).toEqual([["typescript", "Step 1 of 3"]]);
+  });
+  it("counts no course finished at the start", async () => {
+    view = pathProgressView();
+    await renderSection(root, "coding");
+    expect(pathTrack().querySelector(".track-set")?.textContent).toBe("0 of 3 courses finished");
+  });
+  it("a section without paths has no path lines", async () => {
+    catalog = courseCatalog;
+    view = midCourse();
+    await renderSection(root, "coding");
+    expect(root.querySelectorAll(".path-step, .path-blurb, .path-builds-on")).toHaveLength(0);
+    expect(headings()).toEqual(["Rust", "JavaScript", "AI from scratch", "Networking", "Web frameworks"]);
+  });
+});
 describe("a section with one track", () => {
   it("shows no track heading, and its courses as cards", async () => {
     view = courseProgressView();
@@ -245,6 +302,27 @@ describe("the Coding page of the shipped catalog", () => {
     type("minigrep");
     expect([...root.querySelectorAll<HTMLElement>(".card")].map((c) => c.dataset.course ?? c.dataset.id)).toEqual(["the-rust-book"]);
     expect(card("the-rust-book").querySelector(".course-match")?.textContent).toBe("Matches Chapter 12: An I/O Project: Building a Command Line Program");
+  });
+  it("shows the Full-stack path after JavaScript, its six courses numbered in order", async () => {
+    await renderSection(root, "coding");
+    const all = headings();
+    expect(all[all.indexOf("JavaScript") + 1]).toBe("Full-stack path");
+    const track = [...root.querySelectorAll<HTMLElement>(".track")].find((t) => t.querySelector("h2")?.textContent === "Full-stack path")!;
+    const cards = [...track.querySelectorAll<HTMLElement>(".card")];
+    expect(cards.map((c) => [c.dataset.course, c.querySelector(".card > .path-step")?.textContent])).toEqual([
+      ["typescript", "Step 1 of 6"],
+      ["node-api-postgres", "Step 2 of 6"],
+      ["react-typescript", "Step 3 of 6"],
+      ["rust-and-wasm", "Step 4 of 6"],
+      ["scikit-learn", "Step 5 of 6"],
+      ["full-stack-capstone", "Step 6 of 6"],
+    ]);
+    expect(track.querySelector(".track-set")?.textContent).toBe("0 of 6 courses finished");
+    expect(card("typescript").querySelector(".lock")?.textContent).toContain("Unlocks when you finish JavaScript with Node, part 7");
+    // scikit-learn needs only Python, so it can be started now.
+    expect(card("scikit-learn").querySelector(".lock")).toBeNull();
+    expect(card("scikit-learn").querySelector(".course-go")?.textContent).toBe("Start");
+    expect(card("full-stack-capstone").querySelector(".lock")).not.toBeNull();
   });
   it("Finished with finished chapters but no finished course points to the course pages", async () => {
     await renderSection(root, "coding");

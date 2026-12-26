@@ -1,0 +1,2 @@
+# Save plots to files instead of opening windows: plt.savefig("plots/x.png").
+backend: Agg

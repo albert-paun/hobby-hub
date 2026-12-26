@@ -1,0 +1,42 @@
+# Runs npm run check on every push and pull request: the WebAssembly build,
+# both type checks, both test suites, cargo test and pytest.
+#
+# The database: no service container and no password. The runner image
+# already has PostgreSQL installed (not running); scripts/db.sh starts it the
+# same way as on your Mac, with no TCP port (listen_addresses=''), a socket
+# in .pgsock and peer authentication, and the job's machine is thrown away
+# when it ends.
+name: check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rust and wasm-pack
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-pack --locked
+      - name: PostgreSQL from the runner image
+        run: echo "$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -n 1)" >> "$GITHUB_PATH"
+      - run: npm ci
+      - name: The model's Python
+        run: |
+          python -m venv model/.venv
+          model/.venv/bin/pip install -r model/requirements.txt
+      - run: npm run db:setup
+      - run: python data/make-sample.py
+      - run: npm run check
+      - if: always()
+        run: npm run db:stop

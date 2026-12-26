@@ -206,6 +206,17 @@ export interface CourseDef {
   parts: string[];
   keep_going?: ContinueLink[];
 }
+/** catalog::PathDef: courses of one section track in a numbered order. */
+export interface PathDef {
+  id: string;
+  section: SectionId;
+  track: string;
+  blurb: string;
+  /** Course ids, in order. */
+  courses: string[];
+  /** Courses outside the path that it assumes. */
+  builds_on?: string[];
+}
 /** catalog::ReadingRange: bundled pages `from` to `to` of `source`, in contents order. */
 export interface ReadingRange {
   source: string;
@@ -322,6 +333,8 @@ export interface Catalog {
   sections: SectionInfo[];
   /** Absent in test fixtures: every activity is then a single. */
   courses?: CourseDef[];
+  /** Absent in test fixtures. */
+  paths?: PathDef[];
   activities: Activity[];
   /** From skills.json. */
   skills?: SkillDef[];

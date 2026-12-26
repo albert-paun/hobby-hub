@@ -82,7 +82,7 @@ The sidebar lists Home, Progress, Coding, Puzzles, Homelab, Nand2Tetris, Geoloca
 
 Finishing an activity earns points, and points only unlock more activities. There are no streaks, deadlines or lives, and nothing expires; the only reminder is the evening prompt, which is off until you switch it on.
 
-- **Coding**: whole courses that run to the end of their source: the Rust Book, Rustlings and Rust by Example, MDN's JavaScript Guide with Node, Implement DNS in a weekend, PortSwigger's Web Security Academy (every server-side and client-side topic), Flask's tutorial and Learn React. Next to them are single projects: a web server, sockets, mitmproxy, an AI chat loop and Tauri apps. Each card says whether it starts from scratch or uses some Python or SQL.
+- **Coding**: whole courses that run to the end of their source: the Rust Book, Rustlings and Rust by Example, MDN's JavaScript Guide with Node, Implement DNS in a weekend, PortSwigger's Web Security Academy (every server-side and client-side topic), Flask's tutorial and Learn React. After the JavaScript courses comes the Full-stack path, six numbered courses in order: TypeScript (the whole Handbook), a Node.js API with Fastify on a local PostgreSQL, React with TypeScript, Rust and WebAssembly, machine learning with the scikit-learn MOOC, and a capstone, a spending tracker that uses all of them. Next to them are single projects: a web server, sockets, mitmproxy, an AI chat loop and Tauri apps. Each card says whether it starts from scratch or uses some Python or SQL.
 - **Puzzles**: all of Advent of Code 2015 in Python, every OverTheWire Bandit level, and five picoCTF puzzles in each of its six categories.
 - **Homelab**: if you have a home server (a Raspberry Pi or an old laptop), understand and redo parts of it by hand: Pi-hole, WireGuard, network mapping, one self-hosted service and scanning your own server, with a lab notebook and a terminal for ssh.
 - **Nand2Tetris**: the 12 projects of the free Nand to Tetris course, from logic gates to a computer, an assembler, a VM translator, a game in Jack, a compiler and an OS. Projects 1-5 run in the course's online IDE. Projects 6-12 are written here (Python, and Jack for 9 and 12) and tested with the course's own tools, which need Java; setup downloads the course's desktop software (a zip under 1 MB on Google Drive) and checks its SHA-256 before unpacking it.
@@ -142,6 +142,12 @@ A course with several parts is declared in the file's `courses` list, so its sec
 2. List its activities in order in `parts`. They sit next to each other in the activities list, in that order, and each one after the first has `after` set to the part before it and `unlock_points` 0.
 3. Title each part "{course title}, {part_name} {n}: {short title}" and give it that `short_title`. Every part ends with a step that starts "Finished:" and names the part that opens next, and later parts may have 3 steps.
 4. Add `keep_going` links (at most 5) to the course, or to a single activity with no end, for what to do after it: a `url`, or a `course` id for another course in Hobby Hub.
+
+Courses meant to be taken in order can form a path, declared in the file's `paths` list. Its track on the section page then shows the path's blurb, a "Builds on" line, how many of its courses are finished and "Step n of N" on each card:
+
+1. Give it an `id` that is not an activity or course id, its `section` and `track`, and a one-sentence `blurb`.
+2. List 2 to 10 course ids in `courses`, in the order they sit in the catalog. Every activity of that section and track must be in one of them.
+3. Optionally name up to 3 courses outside the path in `builds_on`; they are linked from the "Builds on" line.
 
 `cargo test` checks the catalog: every range, read page and "below" or "from Docs" has to match something real, and every course's parts, titles and links have to follow the rules above. The Lesson, progress, checks and copy buttons then work as they do for the existing courses.
 
@@ -252,9 +258,10 @@ Live tests that need the network or Claude Code are ignored by default:
 
 ```sh
 cargo test --manifest-path src-tauri/Cargo.toml -- --ignored --test-threads=1
+cargo test --manifest-path src-tauri/Cargo.toml --test full_stack_live -- --ignored --test-threads=1  # set up the first part of each Full-stack path course
 ```
 
-They cover real installs, Claude explaining a sample project and declining to write code, book suggestions, feedback on a wrong program, Maya's reviews, and every seed book's Goodreads score. Each Claude test checks that Claude changed no file in the folder it read and that your Claude configuration is unchanged. Set `HOBBYHUB_LIVE_SETTINGS` to a `settings.json` to run them with that profile and those MCP tools.
+They cover real installs (the Full-stack path ones install `postgresql@18` and `wasm-pack` with Homebrew when they are missing, start each project's PostgreSQL in a temp folder and stop it again), Claude explaining a sample project and declining to write code, book suggestions, feedback on a wrong program, Maya's reviews, and every seed book's Goodreads score. Each Claude test checks that Claude changed no file in the folder it read and that your Claude configuration is unchanged. Set `HOBBYHUB_LIVE_SETTINGS` to a `settings.json` to run them with that profile and those MCP tools.
 
 `rust-toolchain.toml` pins Rust 1.94.1. App icons are generated from `src-tauri/app-icon.png` (drawn by `python3 scripts/make-icon.py`) with `npx tauri icon src-tauri/app-icon.png`.
 
@@ -264,7 +271,7 @@ A book appears only if its average rating on its own `https://www.goodreads.com/
 
 ## Network caveats
 
-Some parts need sites that a school or work network may block: tool installs (crates.io, npm, PyPI, Homebrew), Bandit over ssh on port 2220, Advent of Code, picoCTF, PortSwigger, Goodreads, the Nand2Tetris software download (Google Drive) and online IDE, Bellingcat, iFixit, GitHub, Fedora and Mozilla sites, and the Fedora ISO (about 3 GB). If one fails, do that activity on another network.
+Some parts need sites that a school or work network may block: tool installs (crates.io, npm, PyPI, Homebrew, which installs PostgreSQL and wasm-pack for the Full-stack path), wasm-pack's first build, which downloads wasm-bindgen's command-line tool from GitHub, the scikit-learn MOOC's datasets, which setup downloads from raw.githubusercontent.com, Bandit over ssh on port 2220, Advent of Code, picoCTF, PortSwigger, Goodreads, the Nand2Tetris software download (Google Drive) and online IDE, Bellingcat, iFixit, GitHub, Fedora and Mozilla sites, and the Fedora ISO (about 3 GB). If one fails, do that activity on another network.
 
 ## Credits
 
@@ -280,6 +287,7 @@ These are copied into the app, each with its own licence and attribution kept; `
 | [Rust by Example](https://doc.rust-lang.org/rust-by-example/) by the Rust Community ([rust-lang/rust-by-example](https://github.com/rust-lang/rust-by-example)) | MIT or Apache-2.0 |
 | [Open Source Guides](https://opensource.guide/) by the Open Source Guides authors ([github/opensource.guide](https://github.com/github/opensource.guide)) | CC BY 4.0 |
 | [OverTheWire Bandit](https://overthewire.org/wargames/bandit/) level pages ([OverTheWireOrg/OverTheWire-website](https://github.com/OverTheWireOrg/OverTheWire-website)) | MIT |
+| [The Rust and WebAssembly Book](https://rustwasm.github.io/docs/book/) by the Rust and WebAssembly Working Group ([rustwasm/book](https://github.com/rustwasm/book), archived) | MIT |
 
 ### Courses, games and guides linked from the activities
 
@@ -315,6 +323,15 @@ Shown as the live page or opened in your browser; nothing is copied.
 | [WireGuard](https://www.wireguard.com/), [Caddy](https://caddyserver.com/), [Nmap](https://nmap.org/), [systemd](https://www.freedesktop.org/wiki/Software/systemd/), [awesome-selfhosted](https://github.com/awesome-selfhosted/awesome-selfhosted) | Reference pages |
 | [Python](https://docs.python.org/3/), [Node.js](https://nodejs.org/), [RFC Editor](https://www.rfc-editor.org/), [Chrome DevTools](https://developer.chrome.com/docs/devtools), [OpenAI](https://platform.openai.com/docs) and [Anthropic](https://docs.anthropic.com/) API docs, [the HAR 1.2 spec](http://www.softwareishard.com/blog/har-12-spec/) | Reference pages |
 | [Fedora](https://fedoraproject.org/) (docs, wiki, Test Days, Bugzilla), [Mozilla](https://www.mozilla.org/) (Bugzilla, support, source docs, Firefox Nightly), [Discord testing clients](https://support.discord.com/hc/en-us/articles/360035675191-Discord-Testing-Clients), [UTM](https://getutm.app/), [VMware Fusion](https://www.vmware.com/products/desktop-hypervisor/workstation-and-fusion), [Linux Mint](https://linuxmint.com/), [ChromeOS Flex](https://chromeos.google/products/chromeos-flex/), [Arch wiki and AUR](https://wiki.archlinux.org/), [SQLFluff](https://github.com/sqlfluff/sqlfluff), [PyPI](https://pypi.org/), [goodfirstissue.dev](https://goodfirstissue.dev/), [Up For Grabs](https://up-for-grabs.net/), [GitHub Docs](https://docs.github.com/), [LeechBlock NG](https://addons.mozilla.org/firefox/addon/leechblock-ng/), [uBlock Origin](https://github.com/gorhill/uBlock) | Reference pages and tools |
+| [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html) and [TSConfig reference](https://www.typescriptlang.org/tsconfig/) | CC BY 4.0 (docs), MIT (code) |
+| [Fastify docs](https://fastify.dev/docs/latest/), [node-postgres docs](https://node-postgres.com/), [TanStack Query docs](https://tanstack.com/query/latest), [React TypeScript Cheatsheet](https://react-typescript-cheatsheet.netlify.app/), [Vitest](https://vitest.dev/), [Testing Library](https://testing-library.com/), [The Twelve-Factor App](https://12factor.net/) | MIT |
+| [PostgreSQL documentation](https://www.postgresql.org/docs/18/) | PostgreSQL Licence |
+| [wasm-bindgen guide](https://wasm-bindgen.github.io/wasm-bindgen/) and [wasm-pack docs](https://wasm-bindgen.github.io/wasm-pack/) | MIT or Apache-2.0 |
+| [scikit-learn MOOC](https://inria.github.io/scikit-learn-mooc/) by the scikit-learn developers at Inria | CC BY 4.0 |
+| [scikit-learn User Guide](https://scikit-learn.org/1.8/user_guide.html) and [skrub](https://skrub-data.org/stable/) | BSD-3-Clause |
+| The scikit-learn MOOC's datasets (downloaded by setup into your folder, not shipped): adult census and blood transfusion (UCI Machine Learning Repository), palmerpenguins, Ames housing | CC BY 4.0, CC BY 4.0, CC0 1.0, public domain |
+| [OWASP API Security Top 10](https://owasp.org/API-Security/) | CC BY-SA 4.0 |
+| [npm docs](https://docs.npmjs.com/) | CC BY 4.0 |
 | [Goodreads](https://www.goodreads.com/) | Book scores are read from its public book pages |
 
 ### Libraries shipped in the app

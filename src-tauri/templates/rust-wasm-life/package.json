@@ -1,0 +1,15 @@
+{
+  "name": "wasm-game-of-life-www",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "wasm": "wasm-pack build --target web --dev",
+    "dev": "npm run wasm && vite",
+    "build": "wasm-pack build --target web --release && vite build",
+    "check": "npm run wasm && node scripts/greet.mjs"
+  },
+  "devDependencies": {
+    "vite": "^8"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "csv-stats-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "wasm": "wasm-pack build ../csv-stats --target web --release",
+    "parse": "npm run wasm && node ../scripts/parse.mjs",
+    "readings": "node ../scripts/make-readings.mjs",
+    "dev": "npm run wasm && vite",
+    "typecheck": "tsc",
+    "build": "npm run wasm && tsc && vite build"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6",
+    "typescript": "^7",
+    "vite": "^8"
+  }
+}

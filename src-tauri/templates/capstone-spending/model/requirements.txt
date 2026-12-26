@@ -1,0 +1,5 @@
+# scikit-learn 1.8, as in the scikit-learn course; ~= allows bug-fix releases.
+scikit-learn~=1.8.0
+pandas>=2.2
+flask>=3.1
+pytest>=8

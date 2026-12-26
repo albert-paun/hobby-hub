@@ -3,7 +3,7 @@
 import { api, PROGRESS_EVENT, type Activity, type Catalog, type ContinueLink, type CourseDef, type Learning, type ProgressView, type SectionId } from "../api";
 import { lockLabel, openContinue, toGo } from "../components/activityCard";
 import { courseMeta, courseSetBar, openPart, partStepLine } from "../components/courseCard";
-import { courseEvenings, courseView, partLabel, partOf, partShort, type CourseView } from "../courses";
+import { courseEvenings, courseView, partLabel, partOf, partShort, pathOf, type CourseView } from "../courses";
 import { learning } from "../learning";
 import { pickButtonText, resumeStep } from "../motivation/tonight";
 import { href, navigate } from "../router";
@@ -169,8 +169,10 @@ export async function renderCourse(root: HTMLElement, section: SectionId, course
     const cv = courseView(course, catalog, view, l);
     clear(body);
     const links = course.keep_going ?? [];
+    const step = pathOf(course, catalog);
     body.append(
       metaRow(cv, catalog),
+      ...(step ? [h("p", { class: "course-path muted" }, h("a", { href: href(section) }, `${step.path.track}, step ${step.n} of ${step.total}`))] : []),
       h("p", { class: "blurb course-blurb" }, course.blurb),
       ...(notice ? [notice] : []),
       courseSetBar(cv),

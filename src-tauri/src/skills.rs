@@ -172,6 +172,8 @@ mod tests {
                 "rust",
                 "python",
                 "javascript",
+                "fullstack",
+                "ml",
                 "networking",
                 "security",
                 "linux",
@@ -415,6 +417,89 @@ mod tests {
             .filter(|x| x.kind == ExtraKind::Bonus)
             .count();
         (a.steps.len() + bonus) as u32
+    }
+    /// The full-stack skill's levels and the part each one ends at.
+    const FULLSTACK_ANCHORS: [(usize, &str); 8] = [
+        (1, "ts-3"),
+        (2, "ts-7"),
+        (3, "node-api-3"),
+        (4, "node-api-6"),
+        (5, "react-ts-3"),
+        (6, "react-ts-5"),
+        (7, "rust-wasm-5"),
+        (8, "capstone-6"),
+    ];
+    #[test]
+    fn fullstack_levels_sit_at_their_anchor() {
+        let (skills, catalog) = fixture();
+        let s = skills.iter().find(|s| s.id == "fullstack").unwrap();
+        assert!(
+            s.tracks.is_empty(),
+            "fullstack is mapped by activities only"
+        );
+        let acts = mapped(s, &catalog);
+        for (level, anchor) in FULLSTACK_ANCHORS {
+            // Every mapped part in catalog order, up to and with the anchor.
+            let end = acts.iter().position(|a| a.id == anchor).unwrap();
+            let want: u32 = acts[..=end].iter().map(|a| units(a)).sum();
+            assert_eq!(s.levels[level - 1].at, want, "fullstack level {level}");
+        }
+        assert_eq!(s.levels.len(), FULLSTACK_ANCHORS.len());
+        let javascript = skills.iter().find(|s| s.id == "javascript").unwrap();
+        let rust = skills.iter().find(|s| s.id == "rust").unwrap();
+        for a in &acts {
+            assert!(a.track == "Full-stack path", "{} is outside the path", a.id);
+            if ["ts-", "node-api", "react-ts"]
+                .iter()
+                .any(|p| a.id.starts_with(p))
+            {
+                assert!(javascript.activities.contains(&a.id), "{}", a.id);
+            }
+            if a.id.starts_with("rust-wasm") {
+                assert!(rust.activities.contains(&a.id), "{}", a.id);
+            }
+        }
+        // Every part of the capstone counts, and nothing outside the path.
+        let capstone = &catalog.course("full-stack-capstone").unwrap().parts;
+        for id in capstone {
+            assert!(s.activities.contains(id), "{id}");
+        }
+        assert_eq!(acts.last().map(|a| a.id.as_str()), Some("capstone-6"));
+    }
+    /// The machine learning skill's levels and the part each one ends at.
+    const ML_ANCHORS: [(usize, &str); 4] = [
+        (1, "sklearn-2"),
+        (2, "sklearn-4"),
+        (3, "sklearn-6"),
+        (4, "sklearn-7"),
+    ];
+    #[test]
+    fn ml_levels_sit_at_their_anchor() {
+        let (skills, catalog) = fixture();
+        let s = skills.iter().find(|s| s.id == "ml").unwrap();
+        assert!(s.tracks.is_empty(), "ml is mapped by activities only");
+        let acts = mapped(s, &catalog);
+        let ids: Vec<&str> = acts.iter().map(|a| a.id.as_str()).collect();
+        let mut want: Vec<&str> = catalog
+            .course("scikit-learn")
+            .unwrap()
+            .parts
+            .iter()
+            .map(String::as_str)
+            .collect();
+        want.push("capstone-5");
+        assert_eq!(ids, want);
+        for (level, anchor) in ML_ANCHORS {
+            let end = acts.iter().position(|a| a.id == anchor).unwrap();
+            let want: u32 = acts[..=end].iter().map(|a| units(a)).sum();
+            assert_eq!(s.levels[level - 1].at, want, "ml level {level}");
+        }
+        assert_eq!(s.levels.len(), ML_ANCHORS.len());
+        // The scikit-learn parts also count for Python.
+        let python = skills.iter().find(|s| s.id == "python").unwrap();
+        for id in &catalog.course("scikit-learn").unwrap().parts {
+            assert!(python.activities.contains(id), "{id}");
+        }
     }
     #[test]
     fn new_levels_sit_at_their_anchor() {

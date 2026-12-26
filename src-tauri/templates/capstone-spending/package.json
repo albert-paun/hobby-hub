@@ -1,0 +1,27 @@
+{
+  "name": "spending-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "api",
+    "web"
+  ],
+  "config": {
+    "database": "spending"
+  },
+  "scripts": {
+    "dev": "sh scripts/db.sh start && (npm run dev -w api & npm run dev -w web & wait)",
+    "test": "npm run --silent test -w api && npm run --silent test -w web",
+    "typecheck": "npm run --silent typecheck -w api && npm run --silent typecheck -w web",
+    "wasm": "wasm-pack build importer --target web --out-dir ../web/src/importer",
+    "parse": "npm run --silent wasm -- --release && node scripts/parse.mjs",
+    "build": "npm run wasm -- --release && npm run build -w api && npm run build -w web",
+    "check": "npm run wasm && npm run typecheck && npm test && cargo test --manifest-path importer/Cargo.toml && model/.venv/bin/python -m pytest model",
+    "db:setup": "sh scripts/db.sh setup",
+    "db:start": "sh scripts/db.sh start",
+    "db:stop": "sh scripts/db.sh stop",
+    "db:migrate": "sh scripts/db.sh migrate",
+    "psql": "sh scripts/db.sh psql"
+  }
+}

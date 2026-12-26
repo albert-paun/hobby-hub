@@ -66,6 +66,8 @@ const allLink = (course: CourseDef, n: number) =>
 export interface CourseCardOptions {
   /** The part a filter matched, when the course matched only through it. */
   match?: Activity | null;
+  /** Where the course sits in its path, drawn above the title. */
+  pathStep?: { n: number; total: number };
 }
 /**
  * One course on a section page. The state block is the first that holds:
@@ -78,6 +80,7 @@ export function courseCard(cv: CourseView, catalog: Catalog, view: ProgressView,
   const cls = ["card", "course", cv.state === "finished" ? "is-done" : "", cv.state === "locked" ? "locked" : ""].filter(Boolean).join(" ");
   const matched = opts.match ? partLabel(opts.match, catalog) : null;
   const head = [
+    opts.pathStep ? h("p", { class: "path-step" }, `Step ${opts.pathStep.n} of ${opts.pathStep.total}`) : null,
     h("h3", {}, h("a", { class: "course-title", href: href(course.section, course.id) }, course.title)),
     h("p", { class: "meta" }, courseMeta(course, catalog)),
     matched ? h("p", { class: "course-match" }, h("a", { href: href(course.section, course.id) }, `Matches ${matched}`)) : null,

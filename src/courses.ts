@@ -2,7 +2,7 @@
 // entries (courses and singles) a section page lists. Pure. Everything is
 // computed from `catalog.courses`; a catalog without it (the test
 // fixtures) has only singles. `Activity.course` is never read.
-import type { Activity, Catalog, CourseDef, Learning, PartName, ProgressView, SectionId } from "./api";
+import type { Activity, Catalog, CourseDef, Learning, PartName, PathDef, ProgressView, SectionId } from "./api";
 
 export interface CourseView {
   course: CourseDef;
@@ -32,6 +32,8 @@ interface Index {
   courseOf: Map<string, CourseDef>;
   /** Course id -> its parts, in order. */
   parts: Map<string, Activity[]>;
+  /** Course id -> its path. */
+  pathOf: Map<string, PathDef>;
 }
 const indexes = new WeakMap<Catalog, Index>();
 
@@ -39,12 +41,13 @@ function index(catalog: Catalog): Index {
   let ix = indexes.get(catalog);
   if (ix) return ix;
   const byId = new Map(catalog.activities.map((a) => [a.id, a]));
-  ix = { courseOf: new Map(), parts: new Map() };
+  ix = { courseOf: new Map(), parts: new Map(), pathOf: new Map() };
   for (const c of catalog.courses ?? []) {
     const parts = c.parts.map((id) => byId.get(id)).filter((a): a is Activity => !!a);
     ix.parts.set(c.id, parts);
     for (const p of parts) ix.courseOf.set(p.id, c);
   }
+  for (const path of catalog.paths ?? []) for (const id of path.courses) ix.pathOf.set(id, path);
   indexes.set(catalog, ix);
   return ix;
 }
@@ -59,6 +62,16 @@ export function partsOf(c: CourseDef, catalog: Catalog): Activity[] {
   return index(catalog).parts.get(c.id) ?? [];
 }
 
+/** The path that fills a section's track, or null. */
+export function pathFor(catalog: Catalog, section: SectionId, track: string): PathDef | null {
+  return (catalog.paths ?? []).find((p) => p.section === section && p.track === track) ?? null;
+}
+/** Where a course sits in its path: `n` is 1-based ("Step 3 of 6"). Null when it is in none. */
+export function pathOf(course: CourseDef, catalog: Catalog): { path: PathDef; n: number; total: number } | null {
+  const path = index(catalog).pathOf.get(course.id);
+  if (!path) return null;
+  return { path, n: path.courses.indexOf(course.id) + 1, total: path.courses.length };
+}
 /**
  * Where `a` sits in its course: `n` counts from the course's `number_from`
  * and `total` is the last part's number ("Project 6 of 12"); `index` is

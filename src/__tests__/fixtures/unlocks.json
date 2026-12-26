@@ -41,6 +41,47 @@
         "triage-reproduce"
       ],
       "bugs-nightly": [],
+      "capstone": [
+        "rustlings",
+        "capstone-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-2": [
+        "rustlings",
+        "capstone-3",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-3": [
+        "rustlings",
+        "capstone-4",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-4": [
+        "rustlings",
+        "capstone-5",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-5": [
+        "rustlings",
+        "capstone-6",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-6": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
       "code-docs-alternative": [
         "rustlings",
         "flask-first-app",
@@ -198,7 +239,9 @@
       "js-guide-5": [
         "js-guide-6"
       ],
-      "js-guide-6": [],
+      "js-guide-6": [
+        "ts-start"
+      ],
       "lgb-2": [
         "lgb-3"
       ],
@@ -284,6 +327,28 @@
         "flask-first-app",
         "picoctf",
         "wireguard-by-hand"
+      ],
+      "node-api": [
+        "rustlings",
+        "node-api-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-api-2": [
+        "node-api-3"
+      ],
+      "node-api-3": [
+        "node-api-4"
+      ],
+      "node-api-4": [
+        "node-api-5"
+      ],
+      "node-api-5": [
+        "node-api-6"
+      ],
+      "node-api-6": [
+        "react-ts"
       ],
       "node-basics": [
         "js-guide-1"
@@ -426,6 +491,23 @@
         "picoctf",
         "wireguard-by-hand"
       ],
+      "react-ts": [
+        "rustlings",
+        "react-ts-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "react-ts-2": [
+        "react-ts-3"
+      ],
+      "react-ts-3": [
+        "react-ts-4"
+      ],
+      "react-ts-4": [
+        "react-ts-5"
+      ],
+      "react-ts-5": [],
       "repair-01-safety": [
         "repair-02-find",
         "repair-07-restart-party"
@@ -474,7 +556,8 @@
         "wireguard-by-hand"
       ],
       "rust-book-ch13": [
-        "rust-book-ch14"
+        "rust-book-ch14",
+        "rust-wasm"
       ],
       "rust-book-ch14": [
         "rust-book-ch15"
@@ -528,6 +611,29 @@
       "rust-guessing-game": [
         "rust-book-ch3"
       ],
+      "rust-wasm": [
+        "rustlings",
+        "rust-wasm-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "rust-wasm-2": [
+        "rust-wasm-3"
+      ],
+      "rust-wasm-3": [
+        "rust-wasm-4"
+      ],
+      "rust-wasm-4": [
+        "rust-wasm-5"
+      ],
+      "rust-wasm-5": [
+        "rustlings",
+        "capstone",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
       "rustlings": [
         "rustlings",
         "rustlings-2",
@@ -563,6 +669,25 @@
         "picoctf",
         "wireguard-by-hand"
       ],
+      "sklearn-2": [
+        "sklearn-3"
+      ],
+      "sklearn-3": [
+        "sklearn-4"
+      ],
+      "sklearn-4": [
+        "sklearn-5"
+      ],
+      "sklearn-5": [
+        "sklearn-6"
+      ],
+      "sklearn-6": [
+        "sklearn-7"
+      ],
+      "sklearn-7": [],
+      "sklearn-start": [
+        "sklearn-2"
+      ],
       "tauri-from-scratch": [
         "rustlings",
         "flask-first-app",
@@ -576,6 +701,27 @@
         "wireguard-by-hand"
       ],
       "triage-reproduce": [],
+      "ts-2": [
+        "ts-3"
+      ],
+      "ts-3": [
+        "ts-4"
+      ],
+      "ts-4": [
+        "ts-5"
+      ],
+      "ts-5": [
+        "ts-6"
+      ],
+      "ts-6": [
+        "ts-7"
+      ],
+      "ts-7": [
+        "node-api"
+      ],
+      "ts-start": [
+        "ts-2"
+      ],
       "wireguard-by-hand": [
         "rustlings",
         "flask-first-app",
@@ -587,6 +733,7 @@
     "unlocked": [
       "rust-book",
       "node-basics",
+      "sklearn-start",
       "python-http-by-hand",
       "portswigger-academy",
       "aoc-archive",
@@ -652,6 +799,47 @@
         "triage-reproduce"
       ],
       "bugs-nightly": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone": [
+        "rustlings",
+        "capstone-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-2": [
+        "rustlings",
+        "capstone-3",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-3": [
+        "rustlings",
+        "capstone-4",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-4": [
+        "rustlings",
+        "capstone-5",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-5": [
+        "rustlings",
+        "capstone-6",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-6": [
         "rustlings",
         "flask-first-app",
         "picoctf",
@@ -881,7 +1069,9 @@
       "js-guide-5": [
         "js-guide-6"
       ],
-      "js-guide-6": [],
+      "js-guide-6": [
+        "ts-start"
+      ],
       "lgb-2": [
         "lgb-3"
       ],
@@ -992,6 +1182,32 @@
       ],
       "network-segmentation": [
         "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-api": [
+        "rustlings",
+        "node-api-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-api-2": [
+        "node-api-3"
+      ],
+      "node-api-3": [
+        "node-api-4"
+      ],
+      "node-api-4": [
+        "node-api-5"
+      ],
+      "node-api-5": [
+        "node-api-6"
+      ],
+      "node-api-6": [
+        "rustlings",
+        "react-ts",
         "flask-first-app",
         "picoctf",
         "wireguard-by-hand"
@@ -1150,6 +1366,28 @@
         "picoctf",
         "wireguard-by-hand"
       ],
+      "react-ts": [
+        "rustlings",
+        "react-ts-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "react-ts-2": [
+        "react-ts-3"
+      ],
+      "react-ts-3": [
+        "react-ts-4"
+      ],
+      "react-ts-4": [
+        "react-ts-5"
+      ],
+      "react-ts-5": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
       "repair-01-safety": [
         "repair-02-find",
         "repair-07-restart-party"
@@ -1200,7 +1438,8 @@
         "wireguard-by-hand"
       ],
       "rust-book-ch13": [
-        "rust-book-ch14"
+        "rust-book-ch14",
+        "rust-wasm"
       ],
       "rust-book-ch14": [
         "rust-book-ch15"
@@ -1258,6 +1497,29 @@
       "rust-guessing-game": [
         "rust-book-ch3"
       ],
+      "rust-wasm": [
+        "rustlings",
+        "rust-wasm-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "rust-wasm-2": [
+        "rust-wasm-3"
+      ],
+      "rust-wasm-3": [
+        "rust-wasm-4"
+      ],
+      "rust-wasm-4": [
+        "rust-wasm-5"
+      ],
+      "rust-wasm-5": [
+        "rustlings",
+        "capstone",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
       "rustlings": [
         "rustlings",
         "rustlings-2",
@@ -1293,6 +1555,29 @@
         "picoctf",
         "wireguard-by-hand"
       ],
+      "sklearn-2": [
+        "sklearn-3"
+      ],
+      "sklearn-3": [
+        "sklearn-4"
+      ],
+      "sklearn-4": [
+        "sklearn-5"
+      ],
+      "sklearn-5": [
+        "sklearn-6"
+      ],
+      "sklearn-6": [
+        "sklearn-7"
+      ],
+      "sklearn-7": [],
+      "sklearn-start": [
+        "rustlings",
+        "sklearn-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
       "tauri-from-scratch": [
         "rustlings",
         "flask-first-app",
@@ -1311,6 +1596,31 @@
         "picoctf",
         "wireguard-by-hand"
       ],
+      "ts-2": [
+        "ts-3"
+      ],
+      "ts-3": [
+        "ts-4"
+      ],
+      "ts-4": [
+        "ts-5"
+      ],
+      "ts-5": [
+        "ts-6"
+      ],
+      "ts-6": [
+        "ts-7"
+      ],
+      "ts-7": [
+        "node-api"
+      ],
+      "ts-start": [
+        "rustlings",
+        "ts-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
       "wireguard-by-hand": [
         "rustlings",
         "flask-first-app",
@@ -1323,6 +1633,7 @@
       "rust-book",
       "rust-guessing-game",
       "node-basics",
+      "sklearn-start",
       "python-http-by-hand",
       "portswigger-academy",
       "aoc-archive",
@@ -1434,6 +1745,53 @@
         "flask-first-app",
         "picoctf",
         "wireguard-by-hand"
+      ],
+      "capstone": [
+        "rustlings",
+        "capstone-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-2": [
+        "rustlings",
+        "capstone-3",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-3": [
+        "rustlings",
+        "capstone-4",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-4": [
+        "rustlings",
+        "capstone-5",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-5": [
+        "rustlings",
+        "capstone-6",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-6": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
       ],
       "code-docs-alternative": [
         "rustlings",
@@ -1754,6 +2112,7 @@
       ],
       "js-guide-6": [
         "rustlings",
+        "ts-start",
         "flask-first-app",
         "picoctf",
         "wireguard-by-hand"
@@ -1921,6 +2280,48 @@
         "wireguard-by-hand",
         "network-segmentation"
       ],
+      "node-api": [
+        "rustlings",
+        "node-api-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-api-2": [
+        "rustlings",
+        "node-api-3",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-api-3": [
+        "rustlings",
+        "node-api-4",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-api-4": [
+        "rustlings",
+        "node-api-5",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-api-5": [
+        "rustlings",
+        "node-api-6",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-api-6": [
+        "rustlings",
+        "react-ts",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
       "node-basics": [
         "rustlings",
         "js-guide-1",
@@ -2221,6 +2622,40 @@
         "picoctf",
         "wireguard-by-hand"
       ],
+      "react-ts": [
+        "rustlings",
+        "react-ts-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "react-ts-2": [
+        "rustlings",
+        "react-ts-3",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "react-ts-3": [
+        "rustlings",
+        "react-ts-4",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "react-ts-4": [
+        "rustlings",
+        "react-ts-5",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "react-ts-5": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
       "repair-01-safety": [
         "rustlings",
         "flask-first-app",
@@ -2293,6 +2728,7 @@
       "rust-book-ch13": [
         "rust-book-ch14",
         "rustlings",
+        "rust-wasm",
         "flask-first-app",
         "picoctf",
         "wireguard-by-hand"
@@ -2402,6 +2838,41 @@
         "picoctf",
         "wireguard-by-hand"
       ],
+      "rust-wasm": [
+        "rustlings",
+        "rust-wasm-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "rust-wasm-2": [
+        "rustlings",
+        "rust-wasm-3",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "rust-wasm-3": [
+        "rustlings",
+        "rust-wasm-4",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "rust-wasm-4": [
+        "rustlings",
+        "rust-wasm-5",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "rust-wasm-5": [
+        "rustlings",
+        "capstone",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
       "rustlings": [
         "rustlings",
         "rustlings-2",
@@ -2470,6 +2941,54 @@
         "picoctf",
         "wireguard-by-hand"
       ],
+      "sklearn-2": [
+        "rustlings",
+        "sklearn-3",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "sklearn-3": [
+        "rustlings",
+        "sklearn-4",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "sklearn-4": [
+        "rustlings",
+        "sklearn-5",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "sklearn-5": [
+        "rustlings",
+        "sklearn-6",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "sklearn-6": [
+        "rustlings",
+        "sklearn-7",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "sklearn-7": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "sklearn-start": [
+        "rustlings",
+        "sklearn-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
       "tauri-from-scratch": [
         "rustlings",
         "node-web-server",
@@ -2500,6 +3019,55 @@
         "picoctf",
         "wireguard-by-hand"
       ],
+      "ts-2": [
+        "rustlings",
+        "ts-3",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "ts-3": [
+        "rustlings",
+        "ts-4",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "ts-4": [
+        "rustlings",
+        "ts-5",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "ts-5": [
+        "rustlings",
+        "ts-6",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "ts-6": [
+        "rustlings",
+        "ts-7",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "ts-7": [
+        "rustlings",
+        "node-api",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "ts-start": [
+        "rustlings",
+        "ts-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
       "wireguard-by-hand": [
         "rustlings",
         "flask-first-app",
@@ -2513,6 +3081,7 @@
       "rust-guessing-game",
       "rust-book-ch3",
       "node-basics",
+      "sklearn-start",
       "python-http-by-hand",
       "portswigger-academy",
       "aoc-archive",
@@ -2623,6 +3192,53 @@
         "flask-first-app",
         "picoctf",
         "wireguard-by-hand"
+      ],
+      "capstone": [
+        "rustlings",
+        "capstone-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-2": [
+        "rustlings",
+        "capstone-3",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-3": [
+        "rustlings",
+        "capstone-4",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-4": [
+        "rustlings",
+        "capstone-5",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-5": [
+        "rustlings",
+        "capstone-6",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "capstone-6": [
+        "rustlings",
+        "node-web-server",
+        "python-dns-lookup",
+        "python-har-reader",
+        "python-agent-loop",
+        "flask-first-app",
+        "react-from-zero",
+        "picoctf",
+        "wireguard-by-hand",
+        "network-segmentation"
       ],
       "code-docs-alternative": [
         "rustlings",
@@ -2943,6 +3559,7 @@
       ],
       "js-guide-6": [
         "rustlings",
+        "ts-start",
         "flask-first-app",
         "picoctf",
         "wireguard-by-hand"
@@ -3102,6 +3719,48 @@
         "picoctf",
         "wireguard-by-hand",
         "network-segmentation"
+      ],
+      "node-api": [
+        "rustlings",
+        "node-api-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-api-2": [
+        "rustlings",
+        "node-api-3",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-api-3": [
+        "rustlings",
+        "node-api-4",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-api-4": [
+        "rustlings",
+        "node-api-5",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-api-5": [
+        "rustlings",
+        "node-api-6",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "node-api-6": [
+        "rustlings",
+        "react-ts",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
       ],
       "node-basics": [
         "rustlings",
@@ -3403,6 +4062,40 @@
         "picoctf",
         "wireguard-by-hand"
       ],
+      "react-ts": [
+        "rustlings",
+        "react-ts-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "react-ts-2": [
+        "rustlings",
+        "react-ts-3",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "react-ts-3": [
+        "rustlings",
+        "react-ts-4",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "react-ts-4": [
+        "rustlings",
+        "react-ts-5",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "react-ts-5": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
       "repair-01-safety": [
         "rustlings",
         "flask-first-app",
@@ -3482,6 +4175,7 @@
       "rust-book-ch13": [
         "rust-book-ch14",
         "rustlings",
+        "rust-wasm",
         "flask-first-app",
         "picoctf",
         "wireguard-by-hand"
@@ -3598,6 +4292,41 @@
         "picoctf",
         "wireguard-by-hand"
       ],
+      "rust-wasm": [
+        "rustlings",
+        "rust-wasm-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "rust-wasm-2": [
+        "rustlings",
+        "rust-wasm-3",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "rust-wasm-3": [
+        "rustlings",
+        "rust-wasm-4",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "rust-wasm-4": [
+        "rustlings",
+        "rust-wasm-5",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "rust-wasm-5": [
+        "rustlings",
+        "capstone",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
       "rustlings": [
         "rustlings",
         "rustlings-2",
@@ -3666,6 +4395,54 @@
         "picoctf",
         "wireguard-by-hand"
       ],
+      "sklearn-2": [
+        "rustlings",
+        "sklearn-3",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "sklearn-3": [
+        "rustlings",
+        "sklearn-4",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "sklearn-4": [
+        "rustlings",
+        "sklearn-5",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "sklearn-5": [
+        "rustlings",
+        "sklearn-6",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "sklearn-6": [
+        "rustlings",
+        "sklearn-7",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "sklearn-7": [
+        "rustlings",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "sklearn-start": [
+        "rustlings",
+        "sklearn-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
       "tauri-from-scratch": [
         "rustlings",
         "node-web-server",
@@ -3696,6 +4473,55 @@
         "picoctf",
         "wireguard-by-hand"
       ],
+      "ts-2": [
+        "rustlings",
+        "ts-3",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "ts-3": [
+        "rustlings",
+        "ts-4",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "ts-4": [
+        "rustlings",
+        "ts-5",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "ts-5": [
+        "rustlings",
+        "ts-6",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "ts-6": [
+        "rustlings",
+        "ts-7",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "ts-7": [
+        "rustlings",
+        "node-api",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
+      "ts-start": [
+        "rustlings",
+        "ts-2",
+        "flask-first-app",
+        "picoctf",
+        "wireguard-by-hand"
+      ],
       "wireguard-by-hand": [
         "rustlings",
         "flask-first-app",
@@ -3707,6 +4533,7 @@
     "unlocked": [
       "rust-book",
       "node-basics",
+      "sklearn-start",
       "python-http-by-hand",
       "portswigger-academy",
       "aoc-archive",

@@ -1,0 +1,31 @@
+{
+  "name": "weather-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "config": {
+    "database": "weather"
+  },
+  "scripts": {
+    "dev": "sh scripts/db.sh start && node --env-file=.env --watch src/server.ts",
+    "test": "sh scripts/db.sh start && node --env-file=.env.test --test --test-concurrency=1 --test-reporter=spec \"test/**/*.test.ts\"",
+    "test:part": "sh scripts/db.sh start && node --env-file=.env.test --test --test-concurrency=1 --test-reporter=spec",
+    "typecheck": "tsc",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "sh scripts/db.sh start && node --env-file=.env dist/server.js",
+    "db:setup": "sh scripts/db.sh setup",
+    "db:start": "sh scripts/db.sh start",
+    "db:stop": "sh scripts/db.sh stop",
+    "db:migrate": "sh scripts/db.sh migrate",
+    "psql": "sh scripts/db.sh psql"
+  },
+  "dependencies": {
+    "fastify": "^5",
+    "pg": "^8"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/pg": "^8",
+    "typescript": "^7"
+  }
+}

@@ -179,6 +179,89 @@ fn plans_list_tauri_flask_and_react_installs() {
     assert!(react.steps.iter().any(|s| s.kind == "scaffold" && s.needed));
 }
 
+#[test]
+fn plans_list_the_full_stack_installs() {
+    let catalog = catalog::load().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let ws = Workspace::new(dir.path());
+    let path = finder_path();
+    let argv = |args: &[&str]| args.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let api = setup::plan(catalog.get("node-api").unwrap(), &ws, &path).unwrap();
+    let tools: Vec<_> = api.steps.iter().filter_map(|s| s.tool.clone()).collect();
+    assert_eq!(
+        tools,
+        ["Node.js 22.18 or later", "Homebrew", "postgresql@18"].map(String::from)
+    );
+    assert!(api
+        .steps
+        .iter()
+        .any(|s| s.tool.as_deref() == Some("postgresql@18")
+            && s.argv == argv(&["brew", "install", "postgresql@18"])));
+    let runs: Vec<_> = api
+        .steps
+        .iter()
+        .filter(|s| s.kind == "run")
+        .map(|s| (s.argv.clone(), s.needed))
+        .collect();
+    assert_eq!(
+        runs,
+        vec![
+            (argv(&["npm", "install"]), true),
+            (argv(&["sh", "scripts/db.sh", "setup"]), true),
+        ]
+    );
+    assert!(api.steps.iter().any(|s| s.kind == "scaffold" && s.needed));
+    let ts = setup::plan(catalog.get("ts-start").unwrap(), &ws, &path).unwrap();
+    assert!(ts
+        .steps
+        .iter()
+        .any(|s| s.kind == "run" && s.argv == argv(&["npm", "install"]) && s.needed));
+    let react = setup::plan(catalog.get("react-ts").unwrap(), &ws, &path).unwrap();
+    assert!(react
+        .steps
+        .iter()
+        .any(|s| s.kind == "run" && s.argv == argv(&["npm", "install"]) && s.needed));
+    let wasm = setup::plan(catalog.get("rust-wasm").unwrap(), &ws, &path).unwrap();
+    let tools: Vec<_> = wasm.steps.iter().filter_map(|s| s.tool.clone()).collect();
+    assert_eq!(
+        tools,
+        ["cargo", "rustup", "node", "Homebrew", "wasm-pack"].map(String::from)
+    );
+    assert!(wasm
+        .steps
+        .iter()
+        .any(|s| s.tool.as_deref() == Some("wasm-pack")
+            && s.argv == argv(&["brew", "install", "wasm-pack"])));
+    let runs: Vec<_> = wasm
+        .steps
+        .iter()
+        .filter(|s| s.kind == "run")
+        .map(|s| s.argv.clone())
+        .collect();
+    assert_eq!(
+        runs,
+        vec![
+            argv(&["rustup", "target", "add", "wasm32-unknown-unknown"]),
+            argv(&["npm", "install"]),
+            argv(&["wasm-pack", "build", "--target", "web", "--dev"]),
+        ]
+    );
+    // Later parts need no installs, so they can be set up quietly.
+    for id in [
+        "ts-2",
+        "ts-7",
+        "node-api-2",
+        "node-api-6",
+        "react-ts-2",
+        "react-ts-5",
+        "rust-wasm-2",
+        "rust-wasm-4",
+        "rust-wasm-5",
+    ] {
+        let p = setup::plan(catalog.get(id).unwrap(), &ws, &path).unwrap();
+        assert!(p.steps.iter().all(|s| s.kind != "run"), "{id}");
+    }
+}
 /// Needs PyPI and the public npm registry.
 #[test]
 #[ignore]

@@ -1,10 +1,11 @@
-import { api, PROGRESS_EVENT, type Activity, type ExtraNotice, type Notice, type ProgressView, type SectionId } from "../api";
+import { api, PROGRESS_EVENT, type Activity, type Catalog, type CourseDef, type ExtraNotice, type Notice, type PathDef, type ProgressView, type SectionId } from "../api";
 import { activityCard } from "../components/activityCard";
 import { courseCard } from "../components/courseCard";
 import { fillBar } from "../components/progressBar";
-import { courseView, entries, entryMatches, entryStatus, MAX_QUERY, type Entry, type EntryStatus } from "../courses";
+import { courseView, entries, entryMatches, entryStatus, MAX_QUERY, pathFor, pathOf, type Entry, type EntryStatus } from "../courses";
 import { setText, trackKey, trackProgress } from "../motivation/milestone";
 import { courseProgress, learning, loadContentIndex } from "../learning";
+import { href } from "../router";
 import { clear, h } from "../ui/dom";
 import { externalLink } from "../ui/icons";
 
@@ -40,6 +41,16 @@ export function noticeBox(notice: Notice | null | undefined, extras: ExtraNotice
   );
 }
 
+/** "A, B and C". */
+const andList = <T>(items: T[], sep: (last: boolean) => string): (T | string)[] =>
+  items.flatMap((x, i) => (i === 0 ? [x] : [sep(i === items.length - 1), x]));
+/** "Builds on JavaScript with Node, React and The Rust Book.", each a link to its course page. */
+function buildsOnLine(path: PathDef, catalog: Catalog): HTMLElement | null {
+  const courses = (path.builds_on ?? []).map((id) => catalog.courses?.find((c) => c.id === id)).filter((c): c is CourseDef => !!c);
+  if (courses.length === 0) return null;
+  const links = courses.map((c) => h("a", { href: href(path.section, c.id) }, c.title));
+  return h("p", { class: "path-builds-on muted" }, "Builds on ", andList(links, (last) => (last ? " and " : ", ")), ".");
+}
 /** Sections with at least this many entries (courses and singles) get the filter row. */
 export const FILTER_MIN_ENTRIES = 10;
 type StatusFilter = "all" | EntryStatus;
@@ -100,24 +111,41 @@ export async function renderSection(root: HTMLElement, section: SectionId): Prom
       if (state.status === "not-started") list = [...list.filter(({ e }) => entryUnlocked(e, view)), ...list.filter(({ e }) => !entryUnlocked(e, view))];
       if (list.length === 0) continue;
       shown += list.length;
+      const path = pathFor(catalog, section, track);
       // The track is a set only when it holds no course; a course's own bar is the set there.
-      const set = sets.get(trackKey({ section, track }));
+      // A path track is a set of its courses.
+      const set = path ? null : sets.get(trackKey({ section, track }));
       const label = set ? setText(set) : null;
+      const pathDone = path
+        ? path.courses.filter((id) => {
+            const c = catalog.courses?.find((x) => x.id === id);
+            return !!c && courseView(c, catalog, view, l).state === "finished";
+          }).length
+        : 0;
+      const pathLabel = path ? `${pathDone} of ${path.courses.length} courses finished` : null;
       body.append(
         h(
           "section",
           { class: "track" },
           // One track: the h1 already says what it is.
           tracks.length > 1 ? h("h2", {}, track) : null,
+          path && pathLabel
+            ? [h("span", { class: "track-set" }, pathLabel), fillBar(path.courses.length > 0 ? pathDone / path.courses.length : 0, `${track}: ${pathLabel}`)]
+            : null,
+          // Under the heading row, above the cards.
+          path && !active ? h("div", { class: "path-intro" }, h("p", { class: "path-blurb muted" }, path.blurb), buildsOnLine(path, catalog)) : null,
           set && label ? [h("span", { class: "track-set" }, label), fillBar(set.total > 0 ? set.finished / set.total : 0, `${track}: ${label}`)] : null,
           h(
             "div",
             { class: "card-grid" },
-            list.map(({ e, m }) =>
-              e.kind === "course"
-                ? courseCard(courseView(e.course, catalog, view, l), catalog, view, l, { match: m.part })
-                : activityCard(e.activity, view, catalog, progressOf(e.activity, view)),
-            ),
+            list.map(({ e, m }) => {
+              if (e.kind === "single") return activityCard(e.activity, view, catalog, progressOf(e.activity, view));
+              const step = pathOf(e.course, catalog);
+              return courseCard(courseView(e.course, catalog, view, l), catalog, view, l, {
+                match: m.part,
+                ...(step ? { pathStep: { n: step.n, total: step.total } } : {}),
+              });
+            }),
           ),
         ),
       );

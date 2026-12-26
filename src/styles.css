@@ -4009,6 +4009,32 @@ a.goodreads:hover {
 .course-match a {
   color: var(--muted);
 }
+/* A path: its order on each card, its blurb and what it builds on under the track heading. */
+.path-step {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.track > .path-intro {
+  flex-basis: 100%;
+}
+.path-blurb,
+.path-builds-on {
+  max-width: 760px;
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+.path-builds-on a {
+  color: var(--text);
+}
+.course-path {
+  margin: 0;
+  font-size: 13px;
+}
+.course-path a {
+  color: var(--muted);
+}
 /* Now and Next: a fixed 40 px label column, then one line each. */
 .course-row,
 .course-now-block {

@@ -4,7 +4,7 @@
       "id": "rust",
       "title": "Rust",
       "tracks": ["coding/Rust", "coding/Tauri"],
-      "activities": [],
+      "activities": ["rust-wasm", "rust-wasm-2", "rust-wasm-3", "rust-wasm-4", "rust-wasm-5"],
       "levels": [
         { "at": 4, "can": "Build and run a Cargo project and read the compiler's errors" },
         { "at": 12, "can": "Write a program that reads input, handles bad values and loops until it is right" },
@@ -20,7 +20,7 @@
       "id": "python",
       "title": "Python",
       "tracks": ["coding/Networking", "coding/AI from scratch", "puzzles/Advent of Code"],
-      "activities": ["flask-first-app", "python-har-reader", "flask-tutorial-1", "flask-tutorial-2", "flask-tutorial-3", "flask-tutorial-4"],
+      "activities": ["flask-first-app", "python-har-reader", "flask-tutorial-1", "flask-tutorial-2", "flask-tutorial-3", "flask-tutorial-4", "sklearn-start", "sklearn-2", "sklearn-3", "sklearn-4", "sklearn-5", "sklearn-6", "sklearn-7"],
       "levels": [
         { "at": 4, "can": "Run a Python script and read its traceback" },
         { "at": 14, "can": "Talk to a network service from Python with sockets and plain bytes" },
@@ -36,7 +36,7 @@
       "id": "javascript",
       "title": "JavaScript",
       "tracks": ["coding/JavaScript", "coding/Tauri"],
-      "activities": ["react-from-zero", "react-2", "react-3", "react-4", "react-5"],
+      "activities": ["react-from-zero", "react-2", "react-3", "react-4", "react-5", "ts-start", "ts-2", "ts-3", "ts-4", "ts-5", "ts-6", "ts-7", "node-api", "node-api-2", "node-api-3", "node-api-4", "node-api-5", "node-api-6", "react-ts", "react-ts-2", "react-ts-3", "react-ts-4", "react-ts-5"],
       "levels": [
         { "at": 4, "can": "Run a JavaScript file with Node and read its errors" },
         { "at": 12, "can": "Write small Node programs with functions, arrays and objects" },
@@ -46,6 +46,34 @@
         { "at": 65, "can": "Write modern JavaScript with classes, promises, modules and iterators" },
         { "at": 76, "can": "Build interactive React pages that respond to input" },
         { "at": 87, "can": "Manage state across a React app and step outside it with refs and effects" }
+      ]
+    },
+    {
+      "id": "fullstack",
+      "title": "Full stack",
+      "tracks": [],
+      "activities": ["ts-start", "ts-2", "ts-3", "ts-4", "ts-5", "ts-6", "ts-7", "node-api", "node-api-2", "node-api-3", "node-api-4", "node-api-5", "node-api-6", "react-ts", "react-ts-2", "react-ts-3", "react-ts-4", "react-ts-5", "rust-wasm", "rust-wasm-2", "rust-wasm-3", "rust-wasm-4", "rust-wasm-5", "capstone", "capstone-2", "capstone-3", "capstone-4", "capstone-5", "capstone-6"],
+      "levels": [
+        { "at": 19, "can": "Write typed functions, unions and object types, and read what tsc reports" },
+        { "at": 42, "can": "Use generics, type operators, classes and modules in a strict TypeScript project" },
+        { "at": 62, "can": "Serve a validated JSON API from Node on a PostgreSQL schema you migrate" },
+        { "at": 81, "can": "Build a tested API with transactions, SQL summaries and a production build" },
+        { "at": 102, "can": "Build a typed React front end that reads and changes data through your own API" },
+        { "at": 116, "can": "Test a React and TypeScript app and build it for production" },
+        { "at": 151, "can": "Compile Rust to WebAssembly and call it from a web page and a Web Worker" },
+        { "at": 192, "can": "Build, test and ship an app with an API, a database, a front end and a model" }
+      ]
+    },
+    {
+      "id": "ml",
+      "title": "Machine learning",
+      "tracks": [],
+      "activities": ["sklearn-start", "sklearn-2", "sklearn-3", "sklearn-4", "sklearn-5", "sklearn-6", "sklearn-7", "capstone-5"],
+      "levels": [
+        { "at": 15, "can": "Fit, score and cross-validate a scikit-learn pipeline on a table" },
+        { "at": 30, "can": "Encode mixed columns and tune a model without fooling yourself" },
+        { "at": 44, "can": "Choose between linear models, trees and ensembles for a problem" },
+        { "at": 52, "can": "Judge a model with the right metric and avoid data leakage" }
       ]
     },
     {

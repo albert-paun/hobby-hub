@@ -1,0 +1,25 @@
+{
+  "name": "api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "sh ../scripts/db.sh start && node --env-file=../.env --watch src/server.ts",
+    "test": "sh ../scripts/db.sh start && node --env-file=../.env.test --test --test-concurrency=1 --test-reporter=spec \"test/**/*.test.ts\"",
+    "test:part": "sh ../scripts/db.sh start && node --env-file=../.env.test --test --test-concurrency=1 --test-reporter=spec",
+    "typecheck": "tsc",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "sh ../scripts/db.sh start && node --env-file=../.env dist/server.js"
+  },
+  "dependencies": {
+    "@fastify/type-provider-typebox": "^6",
+    "fastify": "^5",
+    "pg": "^8",
+    "typebox": "^1"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/pg": "^8",
+    "typescript": "^7"
+  }
+}

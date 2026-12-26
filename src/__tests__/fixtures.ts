@@ -1,4 +1,4 @@
-import type { Activity, BooksView, Catalog, CourseManifest, GuideStep, Journal, ProgressView, Session, SkillDef, StepCheck, WritingItem } from "../api";
+import type { Activity, BooksView, Catalog, CourseDef, CourseManifest, GuideStep, Journal, ProgressView, Session, SkillDef, StepCheck, WritingItem } from "../api";
 const step = (text: string, command: string | null = null, new_terminal = false): GuideStep => ({ text, command, new_terminal });
 const steps = [step("Read the page."), step("Write it down."), step("Finished: it is written down.")];
 
@@ -657,3 +657,57 @@ const RUST_BOOK = "/home/me/HobbyHub/activities/rust-book";
 export const midCourse = (): ProgressView => courseProgressView({ completed: ["ch1", "ch2"], setup_done: { ch1: RUST_BOOK, ch2: RUST_BOOK, ch3: RUST_BOOK } });
 /** Chapter 3 just finished: chapter 4 is open and not set up yet. */
 export const afterChapter3 = (): ProgressView => courseProgressView({ completed: ["ch1", "ch2", "ch3"], setup_done: { ch1: RUST_BOOK, ch2: RUST_BOOK, ch3: RUST_BOOK } });
+// ---- A path: courseCatalog plus a three-course "Full-stack path" track after JavaScript ----
+const pathCourse = (id: string, title: string, parts: string[]): CourseDef => ({
+  id,
+  section: "coding",
+  track: "Full-stack path",
+  title,
+  blurb: `${title}, in one sentence.`,
+  part_name: "part",
+  number_from: 1,
+  parts,
+});
+const pathPart = (id: string, course: string, n: number, short: string, after: string): Activity =>
+  courseActivity(id, "coding", "Full-stack path", `${course}, part ${n}: ${short}`, { short_title: short, after });
+const afterNodeServer = courseCatalog.activities.findIndex((a) => a.id === "node-web-server") + 1;
+export const pathCatalog: Catalog = {
+  ...courseCatalog,
+  courses: [
+    ...(courseCatalog.courses ?? []),
+    pathCourse("typescript", "TypeScript", ["ts1", "ts2"]),
+    pathCourse("node-api", "Node API with PostgreSQL", ["api1", "api2"]),
+    pathCourse("react-typescript", "React with TypeScript", ["rt1", "rt2"]),
+  ],
+  activities: [
+    ...courseCatalog.activities.slice(0, afterNodeServer),
+    pathPart("ts1", "TypeScript", 1, "Types", "js2"),
+    pathPart("ts2", "TypeScript", 2, "Generics", "ts1"),
+    pathPart("api1", "Node API with PostgreSQL", 1, "Routes", "ts2"),
+    pathPart("api2", "Node API with PostgreSQL", 2, "Tests", "api1"),
+    pathPart("rt1", "React with TypeScript", 1, "Typed components", "api2"),
+    pathPart("rt2", "React with TypeScript", 2, "Fetching data", "rt1"),
+    ...courseCatalog.activities.slice(afterNodeServer),
+  ],
+  paths: [
+    {
+      id: "full-stack",
+      section: "coding",
+      track: "Full-stack path",
+      blurb: "From TypeScript to a typed API and a React front end.",
+      courses: ["typescript", "node-api", "react-typescript"],
+      builds_on: ["javascript-with-node", "the-rust-book"],
+    },
+  ],
+};
+/** progress_get's answer for pathCatalog, with the same unlock rule as progress::is_unlocked. */
+export function pathProgressView(overrides: Partial<ProgressView["progress"]> = {}, points = 30): ProgressView {
+  const progress = { ...progressView().progress, completed: [], ...overrides };
+  return {
+    progress,
+    points,
+    unlocked: pathCatalog.activities.filter((a) => a.unlock_points <= points && (!a.after || progress.completed.includes(a.after))).map((a) => a.id),
+  };
+}
+/** JavaScript and TypeScript finished: the Node API is open. */
+export const afterTypeScript = (): ProgressView => pathProgressView({ completed: ["js1", "js2", "ts1", "ts2"] });

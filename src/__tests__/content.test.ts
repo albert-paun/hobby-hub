@@ -41,8 +41,8 @@ function anchors(md: string): Set<string> {
 }
 
 describe("bundled course content", () => {
-  it("has the four sources", () => {
-    expect(index.map((m) => m.id).sort()).toEqual(["bandit", "opensource-guide", "rust-book", "rust-by-example"]);
+  it("has the five sources", () => {
+    expect(index.map((m) => m.id).sort()).toEqual(["bandit", "opensource-guide", "rust-book", "rust-by-example", "rust-wasm-book"]);
   });
 
   it("every contents page exists and is fully converted", () => {

@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "src-tauri" / "content"
 
 # Images bigger than this are left out (alt text instead) to keep the app small.
+# A source may set a lower "max_image_bytes".
 MAX_IMAGE_BYTES = 200 * 1024
 IMAGE_LEFT_OUT = "(picture left out to keep the app small)"
 
@@ -87,6 +88,25 @@ SOURCES = {
         "base_url": "https://overthewire.org/wargames/bandit/",
         "url_style": "html",
         "kind": "bandit",
+    },
+    "rust-wasm-book": {
+        "repo": "rustwasm/book",
+        # The last commit; the repo was archived on 2025-08-25.
+        "commit": "fd0e80576e334ead48481e855312729430227648",
+        "title": "The Rust and WebAssembly Book",
+        "short_title": "Rust and WebAssembly",
+        "attribution": "the Rust and WebAssembly Working Group",
+        "licence": "MIT",
+        "licence_files": ["LICENSE"],
+        "changes": "Converted to plain Markdown, large pictures left out. The Hobby Hub "
+        "steps use Vite and wasm-pack build --target web where the book uses webpack "
+        "and create-wasm-app, and wasm-pack test --node where it uses a headless browser.",
+        "base_url": "https://rustwasm.github.io/docs/book/",
+        "url_style": "html",
+        "kind": "mdbook",
+        # Its profiler screenshots would double the bundle; over 100 KB each
+        # becomes a link to the live picture.
+        "max_image_bytes": 100 * 1024,
     },
 }
 
@@ -202,7 +222,7 @@ MIME = {".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg",
         ".jpeg": "image/jpeg", ".gif": "image/gif"}
 
 
-def inline_images(text, base_dir):
+def inline_images(text, base_dir, max_bytes=MAX_IMAGE_BYTES):
     """Turn local images into data: URIs; big ones become their alt text."""
 
     def load(src):
@@ -215,7 +235,7 @@ def inline_images(text, base_dir):
 
     def data_uri(path):
         raw = path.read_bytes()
-        if len(raw) > MAX_IMAGE_BYTES:
+        if len(raw) > max_bytes:
             return None
         return f"data:{MIME[path.suffix.lower()]};base64,{base64.b64encode(raw).decode()}"
 
@@ -345,12 +365,18 @@ def parse_summary(src_dir):
     for line in (src_dir / "SUMMARY.md").read_text(encoding="utf-8").split("\n"):
         m = re.match(r"^(\s*)(- )?\[(.+)\]\(([^)]*)\)\s*$", line)
         if m and m.group(4):
-            rows.append((len(m.group(1).expandtabs(4)), bool(m.group(2)), m.group(3), m.group(4)))
-    unit = min((i for i, _, _, _ in rows if i > 0), default=2)
-    toc, counters = [], []
+            file = m.group(4).removeprefix("./")
+            rows.append((len(m.group(1).expandtabs(4)), bool(m.group(2)), m.group(3), file))
+    # Depth counts the open ancestors, so a book may indent one chapter's
+    # pages by 4 spaces and another's by 2.
+    toc, counters, open_indents = [], [], []
     for indent, bullet, title, file in rows:
+        while open_indents and open_indents[-1] > indent:
+            open_indents.pop()
+        if not open_indents or open_indents[-1] < indent:
+            open_indents.append(indent)
         entry = {"page": file[:-3] if file.endswith(".md") else file,
-                 "title": plain_title(title), "depth": indent // unit}
+                 "title": plain_title(title), "depth": len(open_indents) - 1}
         if bullet:
             depth = entry["depth"]
             counters = counters[: depth + 1]
@@ -371,7 +397,7 @@ def build_mdbook(src, top, out_pages):
         text = md.read_text(encoding="utf-8")
         text = resolve_includes(text, md.parent)
         text = convert_listings(text)
-        text = inline_images(text, md.parent)
+        text = inline_images(text, md.parent, src.get("max_image_bytes", MAX_IMAGE_BYTES))
         text = transform_lines(text, make_link_fixer(src, page, md_links=True), True)
         write_page(out_pages, page, text)
     return toc, toc[0]["page"]
@@ -535,6 +561,7 @@ redistributed inside an AGPL-3.0 repository.
 | Rust by Example, by the Rust Community ([rust-lang/rust-by-example](https://github.com/rust-lang/rust-by-example) @ `{rust_by_example}`) | MIT or Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | `rust-by-example/` | Every page; examples are shown, not runnable. | Allowed: MIT and Apache-2.0 are permissive and compatible with AGPL-3.0; the licence files are kept. |
 | Open Source Guides, by the Open Source Guides authors ([github/opensource.guide](https://github.com/github/opensource.guide) @ `{opensource_guide}`) | CC BY 4.0 (`LICENSE`, `notices.md`) | `opensource-guide/` | The English articles. Changes: converted to plain Markdown, quote boxes shown as quotes, avatars and pictures left out, checklists as plain lists, a contents page added. | Allowed: CC BY 4.0 permits redistribution with attribution and a note of changes. It is shipped as separate content under its own licence, not relicensed, with the attribution, licence and changes kept. |
 | OverTheWire Bandit level pages ([OverTheWireOrg/OverTheWire-website](https://github.com/OverTheWireOrg/OverTheWire-website) @ `{bandit}`, `wargames/bandit/`) | MIT, Copyright (c) 2017 OverTheWire.org (`LICENSE`) | `bandit/` | The game page and every level page. | Allowed: MIT is permissive and compatible with AGPL-3.0; the licence file is kept. |
+| The Rust and WebAssembly Book, by the Rust and WebAssembly Working Group ([rustwasm/book](https://github.com/rustwasm/book) @ `{rust_wasm_book}`, the last commit before the repository was archived) | MIT, Copyright (c) 2018 Aaron Turon (`LICENSE`) | `rust-wasm-book/` | Every page: the tutorial and the reference. Changes: converted to plain Markdown, pictures over 100 KB (the profiler screenshots) left out and linked to the live picture; the course steps use Vite and `wasm-pack build --target web` where the book uses webpack and create-wasm-app. | Allowed: MIT is permissive and compatible with AGPL-3.0; the licence file is kept. |
 
 ## Written for Hobby Hub
 
@@ -561,16 +588,42 @@ conditions on this repository.
 | GitHub Skills (Introduction to GitHub, Resolve merge conflicts, Review pull requests) | MIT | The course runs in the learner's own copy on GitHub; the steps appear as they go. |
 | Learn Git Branching | MIT | Interactive. |
 | First Contributions | MIT | Done on GitHub. |
-| react.dev, Tauri docs, Flask docs | CC BY 4.0, MIT, BSD-3-Clause | Reference pages built from MDX with live sandboxes, Astro components and Sphinx; not step-by-step text. |
+| react.dev (Learn React and its four chapters, and Using TypeScript), Tauri docs, Flask docs (the quickstart and the tutorial) | CC BY 4.0, MIT, BSD-3-Clause | Pages built from MDX with live sandboxes, Astro components and Sphinx; the Learn React challenges run in their sandboxes. |
 | mitmproxy docs, Vite guide | MIT, MIT (GitHub licence API for mitmproxy/mitmproxy and vitejs/vite) | Reference pages. |
+| wasm-bindgen guide, wasm-pack docs (wasm-bindgen/wasm-bindgen, wasm-bindgen/wasm-pack) | MIT or Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`; GitHub licence API, checked 2026-12-26) | Maintained reference; read live, it matches the installed versions. |
+| TanStack Query docs, React TypeScript Cheatsheet, Vitest docs, Testing Library docs (TanStack/query, typescript-cheatsheets/react, vitest-dev/vitest, testing-library/testing-library-docs) | MIT (GitHub licence API, checked 2026-12-26) | Reference pages; read live, they match the installed versions. |
 | Pi-hole docs, OWASP WSTG, Docker docs | CC BY-SA 4.0, CC BY-SA 4.0, Apache-2.0 | Reference pages. |
-| MDN | Prose CC BY-SA 2.5; code examples CC0 (added on or after 20 August 2010) or MIT (before); confirmed from mdn/content `LICENSE.md` | Reference pages. |
+| MDN, including every chapter of the JavaScript Guide | Prose CC BY-SA 2.5; code examples CC0 (added on or after 20 August 2010) or MIT (before); confirmed from mdn/content `LICENSE.md` | Reference pages; the guide is read live, so it stays current. |
+| OverTheWire Leviathan and Natas | No licence found for the level pages of these games | Continuation links after Bandit; the games are played over SSH and in the browser. |
+| Pro Git, by Scott Chacon and Ben Straub | CC BY-NC-SA 3.0 | Continuation link after Learn Git Branching. The non-commercial terms are not compatible with redistribution under AGPL-3.0. |
+| Rust Atomics and Locks, by Mara Bos | All rights reserved; free to read online | Continuation link after the Rust Book. |
+| TypeScript Handbook and TSConfig reference (microsoft/TypeScript-Website) | Docs CC BY 4.0 (`LICENSE`), code MIT (`LICENSE-CODE`), GitHub licence API, checked 2026-12-26 | The pages' compiler errors and type readouts are made by twoslash when the site is built and are not in the Markdown, so a bundle would lose what the text points at. |
+| Fastify docs (fastify/fastify `docs/`), node-postgres docs (brianc/node-postgres `docs/`) | MIT, MIT (GitHub licence API, checked 2026-12-26) | Reference pages built with Docusaurus and Nextra; read live, they match the installed versions. |
+| PostgreSQL documentation | PostgreSQL Licence (`COPYRIGHT` in postgres/postgres, checked 2026-12-26) | A large reference written in SGML; the Node API course links the version 18 pages. |
+| The scikit-learn MOOC, by the scikit-learn developers at Inria (INRIA/scikit-learn-mooc) | CC BY 4.0 (`LICENSE`, GitHub licence API, checked 2026-12-26) | A Jupyter Book: the outputs, tables and plots are made when the book is built and are not in its source, so a bundle would lose what the text points at. The course runs its code as scripts in the activity folder. |
+| scikit-learn User Guide and examples (scikit-learn/scikit-learn `doc/`), skrub docs (skrub-data/skrub) | BSD-3-Clause, BSD-3-Clause (`COPYING`, `LICENSE.txt`, GitHub licence API, checked 2026-12-26) | Sphinx pages with generated plots, like the Flask docs; the course links the version 1.8 pages, the version it installs. |
+| OWASP API Security Top 10 (OWASP/API-Security) | CC BY-SA 4.0 (`LICENSE`, checked 2026-12-26) | Read and continuation link in the full-stack capstone. |
+| The Twelve-Factor App (heroku/12factor) | MIT (GitHub licence API, checked 2026-12-26) | Read and continuation link in the full-stack capstone. |
 | PortSwigger Web Security Academy | Proprietary, all rights reserved (no open licence; the terms URL returned 404) | Not allowed to copy; labs need a login. |
 | Advent of Code | "Free to use, not free to copy" (about page) | Not allowed to copy. Sign in with GitHub in the pane; Google blocks sign-in in embedded views. |
 | Bellingcat articles, toolkit and Challenge site | No open licence found | Not allowed to copy. `www.bellingcat.com` may not load on some school or work networks. |
 | Implement DNS in a weekend, picoCTF, Coursera, egghead, GeoHints, Plonkit, Sofia Santos's exercises, OpenAI and Anthropic docs, the HAR spec post, WireGuard, Caddy, the Oh My Git! site, UTM docs, the InVID-WeVerify plugin page, The Restart Project, Olio, Freecycle | Proprietary or no licence found | A live view needs no licence; nothing is copied. |
-| Python, Node.js, RFC Editor, systemd, Nmap, Fedora docs, wiki and Bugzilla, Arch wiki and AUR, SQLFluff, PyPI, GitHub Docs, Chrome DevTools, Mozilla (Bugzilla, SUMO, firefox-source-docs), awesome-selfhosted, uBlock wiki, goodfirstissue.dev, Up For Grabs, OSM Search, Overpass Turbo, SunCalc, Google Maps and Earth, Linux Mint, ChromeOS Flex, VMware, Fedora download, rustup, Adoptium Temurin | Various | Reference pages and tools, not course text. |
+| Python, Node.js, npm docs, RFC Editor, systemd, Nmap, Fedora docs, wiki and Bugzilla, Arch wiki and AUR, SQLFluff, PyPI, GitHub Docs, Chrome DevTools, Mozilla (Bugzilla, SUMO, firefox-source-docs), awesome-selfhosted, uBlock wiki, goodfirstissue.dev, Up For Grabs, OSM Search, Overpass Turbo, SunCalc, Google Maps and Earth, Linux Mint, ChromeOS Flex, VMware, Fedora download, rustup, Adoptium Temurin | Various | Reference pages and tools, not course text. |
 
+## Downloaded at setup, not bundled
+The scikit-learn course's setup runs `get_datasets.py` in the learner's
+folder, which downloads these CSV files from the MOOC's repository
+(INRIA/scikit-learn-mooc @ `3335e1195dc0f3782d4e084ae3de2fd4b627f716`,
+`datasets/`) and checks each one's SHA-256. Nothing is redistributed by this
+repository. Licences from the MOOC's `datasets/README.md`:
+| Files | Source | Licence |
+|---|---|---|
+| `adult-census.csv`, `adult-census-numeric.csv`, `adult-census-numeric-test.csv`, `adult-census-numeric-all.csv` | Adult, Becker and Kohavi (1996), UCI Machine Learning Repository, via OpenML | CC BY 4.0 |
+| `blood_transfusion.csv` | Blood Transfusion Service Center, Yeh (2008), UCI Machine Learning Repository | CC BY 4.0 |
+| `penguins.csv`, `penguins_classification.csv`, `penguins_regression.csv` | palmerpenguins, Horst, Hill and Gorman (2020) | CC0 1.0 |
+| `ames_housing_no_missing.csv`, `house_prices.csv` | Ames housing, De Cock (2011), via OpenML | Public domain |
+The full-stack capstone's `data/make-sample.py` writes made-up transactions
+with a fixed seed in the learner's folder; no real data is involved.
 ## Always opened in the browser
 
 | Source | Why |
